@@ -153,12 +153,20 @@ const unavailable=checked();unavailable.tasks.task1.model_answer='model answer';
 await verifyCorrections(unavailable,full,['task1'],async()=>{throw Error('offline')});
 assert.equal(unavailable.tasks.task1.model_answer,'');
 assert.deepEqual(unavailable.tasks.task1.mistakes,[]);
+assert.deepEqual(unavailable.tasks.task1.suggested_corrections,checked().tasks.task1.mistakes);
+assert.equal(unavailable.tasks.task1.corrections_checked,false);
+assert.equal(unavailable.tasks.task1.omitted_corrections,checked().tasks.task1.omitted_corrections);
+assert.equal(audited.tasks.task1.suggested_corrections,undefined);
 assert.deepEqual(unavailable.tasks.task1.range,{lower:'B1',upper:'B2'});
 for (const invalid of [[0,0],[99]]) {
   const data=checked();
   await verifyCorrections(data,full,['task1'],async()=>({task1:{accepted:invalid,remaining_errors:[],model_answer_ok:true}}));
   assert.deepEqual(data.tasks.task1.mistakes,[]);
 }
+const partial=checked();
+await verifyCorrections(partial,full,['task1'],async()=>({task1:{accepted:[1],remaining_errors:['inexact quote'],model_answer_ok:true}}));
+assert.deepEqual(partial.tasks.task1.mistakes.map(m=>m.original_text),['réponse']);
+assert.equal(partial.tasks.task1.suggested_corrections,undefined);
 const leftover=checked();
 await verifyCorrections(leftover,full,['task1'],async()=>({task1:{accepted:[0,1,2],remaining_errors:['une lettre'],model_answer_ok:true}}));
 assert.ok(leftover.tasks.task1.validation_warnings.some(w=>w.includes('une lettre')));

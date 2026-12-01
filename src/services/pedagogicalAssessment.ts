@@ -28,6 +28,7 @@ export interface PedagogicalTask {
   omitted_corrections?: number;
   corrections_incomplete?: boolean;
   corrections_checked?: boolean;
+  suggested_corrections?: MistakeItem[];
   level_evidence?: { quote:string; domain:'linguistic'|'pragmatic'|'sociolinguistic'; explanation:string }[];
   mistakes: MistakeItem[];
 }
@@ -109,7 +110,7 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
 
   for (const key of keys) {
     const task = raw.tasks[key]; const req = result.combination.tasks[key];
-    if (task) { task.validation_warnings=[]; task.omitted_corrections=0; task.corrections_incomplete=false; }
+    if (task) { delete task.suggested_corrections; task.validation_warnings=[]; task.omitted_corrections=0; task.corrections_incomplete=false; }
     if (task && ['score', 'clb_level', 'nclc_level', 'official_score'].some(k => task[k] != null)) throw new Error('Task scores and NCLC estimates are not allowed.');
     if (!task || typeof task.feedback !== 'string' || !task.feedback.trim()) throw new Error(`Missing feedback: ${key}`);
     if (requireDiagnostic) {

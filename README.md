@@ -72,7 +72,7 @@ Gemini uses `src/services/evaluationInstructions.ts`, the supplied
 A task receives a pedagogical CEFR range only when supporting excerpts can be
 verified against the learner's original text. Full-mock NCLC projections remain
 broad, optional and non-official. An isolated task does not determine final /20
-or NCLC. A separate Flash request checks proposed edits, examples and the edited text. A rejected edit triggers a final check of the retained edits. Verification failures preserve grading feedback and omit unchecked edits.
+or NCLC. A separate Flash request checks proposed edits, examples and the edited text. A rejected edit triggers a final check of the retained edits. If the second check is unavailable, the report labels edits anchored to the submitted text as first-pass suggestions.
 
 There are no automatic evaluation requests. Matching saved reviews are reused
 only when the requested starting model, answer fingerprint and rubric match.

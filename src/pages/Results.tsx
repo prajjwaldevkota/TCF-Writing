@@ -75,6 +75,11 @@ export function Results({
   const unknown = en ? "Not recorded" : "Non renseigné";
   const assessment = chosen?.pedagogical;
   const feedback = assessment?.tasks[active];
+  const suggestions = feedback?.suggested_corrections ?? [];
+  const corrections = suggestions.length ? suggestions : feedback?.mistakes ?? [];
+  const suggestionNote = en
+    ? "These are the grader’s first-pass suggestions. The independent check was unavailable."
+    : "Ces suggestions proviennent de la première lecture. La vérification indépendante était indisponible.";
   const hasFeedback = Boolean(feedback || (chosen && !assessment));
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
   useEffect(() => {
@@ -236,7 +241,7 @@ export function Results({
       {hasFeedback && <div className="report-sections" role="group" aria-label={en ? "Review sections" : "Rubriques du bilan"}>
         <button aria-pressed={visibleSection === "feedback"} onClick={() => setSection("feedback")}>{en ? "Assessment" : "Évaluation"}</button>
         {!wide && <button aria-pressed={visibleSection === "answer"} onClick={() => setSection("answer")}>{en ? "Your text" : "Votre texte"}</button>}
-        {feedback && <button aria-pressed={visibleSection === "corrections"} onClick={() => setSection("corrections")}>Corrections <span>{feedback.mistakes.length}</span></button>}
+        {feedback && <button aria-pressed={visibleSection === "corrections"} onClick={() => setSection("corrections")}>Corrections <span>{!corrections.length && feedback.corrections_incomplete ? (en ? "Incomplete" : "Incomplet") : corrections.length}</span></button>}
         {feedback && <button aria-pressed={visibleSection === "examples"} onClick={() => setSection("examples")}>{en ? "Examples" : "Exemples"}</button>}
       </div>}
 
@@ -270,7 +275,8 @@ export function Results({
               en={en}
             />
           )}
-          <AnnotatedAnswer key={active} answer={result.answers[active]} mistakes={feedback?.mistakes} en={en} />
+          {suggestions.length > 0 && <p className="notice">{suggestionNote}</p>}
+          <AnnotatedAnswer key={active} answer={result.answers[active]} mistakes={feedback ? corrections : chosen?.tasks?.[active]?.mistakes} en={en} />
           <details className="review-prompt">
             <summary>
               {en ? "See the prompt" : "Revoir la consigne"}
@@ -513,14 +519,15 @@ export function Results({
                 {en ? "Corrections to remember" : "Les corrections à retenir"}
               </h2>
             </div>
-            <button className="text-button" onClick={onNotebook}>
+            {feedback.mistakes.length > 0 && <button className="text-button" onClick={onNotebook}>
               {en ? "Practise my corrections" : "Réviser mes corrections"}
               <ArrowRight size={15} />
-            </button>
+            </button>}
           </div>
-          {feedback.mistakes.length ? (
+          {suggestions.length > 0 && <p className="notice">{suggestionNote}</p>}
+          {corrections.length ? (
             <div className="correction-grid">
-              {feedback.mistakes.map((m, i) => (
+              {corrections.map((m, i) => (
                 <article className="correction-card" key={i}>
                   <span className="badge neutral">{m.kind === 'improvement' ? (en ? "Optional improvement" : "Amélioration facultative") : m.category}</span>
                   <CorrectionPassage card={m} answer={result.answers[active]} />
@@ -536,8 +543,8 @@ export function Results({
             <p className="muted text-small">
               {feedback.corrections_incomplete
                 ? en
-                  ? "No corrections could be verified. This does not mean the text is error-free."
-                  : "Aucune correction n’a pu être vérifiée. Cela ne signifie pas que le texte est sans faute."
+                  ? "This review has no saved corrections to show. Request a new Gemini review under Review options to check this answer again."
+                  : "Ce bilan ne contient aucune correction enregistrée. Dans Options de correction, demandez une nouvelle correction Gemini pour faire relire ce texte."
                 : en
                   ? "The reviewer returned no corrections for this task."
                   : "Le bilan ne contient pas de correction pour cette tâche."}

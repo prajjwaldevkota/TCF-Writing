@@ -33,12 +33,12 @@ function verificationRequest(data: Record<string, unknown>) {
 
 type Verdict = { accepted: number[]; remaining_errors: string[]; model_answer_ok: boolean };
 
-function validVerdict(value: unknown, size: number, revised: string): value is Verdict {
+function validVerdict(value: unknown, size: number): value is Verdict {
   const v = value as Verdict | undefined;
   return !!v && Array.isArray(v.accepted) && new Set(v.accepted).size === v.accepted.length &&
     v.accepted.every(i => Number.isInteger(i) && i >= 0 && i < size) &&
     typeof v.model_answer_ok === 'boolean' && Array.isArray(v.remaining_errors) &&
-    v.remaining_errors.every(quote => typeof quote === 'string' && !!quote.trim() && revised.includes(quote));
+    v.remaining_errors.every(quote => typeof quote === 'string' && !!quote.trim());
 }
 
 export async function verifyCorrections(assessment: PedagogicalAssessment, result: ExamResult, keys: TaskKey[], dispatch: Dispatch) {
@@ -59,16 +59,17 @@ export async function verifyCorrections(assessment: PedagogicalAssessment, resul
   const followup: Record<string, typeof entries[number]['data']> = {};
   for (const { key, task, data } of entries) {
     const v = verdicts?.[key];
-    const ok = validVerdict(v, task.mistakes.length, data.revised);
+    const ok = validVerdict(v, task.mistakes.length);
     task.corrections_checked = ok;
     const retained = task.mistakes.filter((_, i) => ok && v.accepted.includes(i));
+    if (!ok) task.suggested_corrections = task.mistakes;
     if (!ok || retained.length !== task.mistakes.length) {
-      task.omitted_corrections = (task.omitted_corrections || 0) + task.mistakes.length - retained.length;
+      if (ok) task.omitted_corrections = (task.omitted_corrections || 0) + task.mistakes.length - retained.length;
       task.corrections_incomplete = true;
       task.validation_warnings ??= [];
       task.validation_warnings.push(ok
         ? (en ? 'The second review rejected one or more proposed edits.' : 'La seconde lecture a écarté une ou plusieurs modifications.')
-        : (en ? 'Correction verification was unavailable. Unchecked edits were omitted.' : 'Vérification des corrections indisponible. Les modifications non vérifiées ont été écartées.'));
+        : (en ? 'The second review was unavailable. Any first-pass suggestions are marked in the report.' : 'La seconde lecture est indisponible. Les suggestions de la première lecture sont signalées dans le bilan.'));
       if (ok) followup[key] = { ...data, revised: applyEdits(data.original, retained), proposals: [] };
     }
     task.mistakes = retained;
@@ -78,21 +79,23 @@ export async function verifyCorrections(assessment: PedagogicalAssessment, resul
       task.model_answer = '';
       task.model_answer_warning = en ? 'The example did not pass independent review.' : 'L’exemple n’a pas été validé à la seconde lecture.';
     }
-    if (ok && !followup[key]) recordResiduals(task, v.remaining_errors, en);
+    if (ok && !followup[key]) recordResiduals(task, v.remaining_errors, data.revised, en);
   }
   if (Object.keys(followup).length) {
     const checked = await check(followup);
     for (const { key, task } of entries) {
       if (!followup[key]) continue;
       const v = checked?.[key];
-      if (validVerdict(v, 0, followup[key].revised)) recordResiduals(task, v.remaining_errors, en);
+      if (validVerdict(v, 0)) recordResiduals(task, v.remaining_errors, followup[key].revised, en);
     }
   }
 }
 
-function recordResiduals(task: PedagogicalTask, excerpts: string[], en: boolean) {
+function recordResiduals(task: PedagogicalTask, excerpts: string[], revised: string, en: boolean) {
   if (!excerpts.length) return;
   task.corrections_incomplete = true;
+  excerpts = excerpts.filter(quote => revised.includes(quote));
+  if (!excerpts.length) return;
   task.validation_warnings ??= [];
   task.validation_warnings.push((en ? 'Possible errors remaining after the edits: ' : 'Erreurs possibles après correction : ') +
     [...new Set(excerpts)].map(quote => '« ' + quote + ' »').join(', '));

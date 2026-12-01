@@ -2,7 +2,7 @@
 
 Gemini returns a pedagogical CEFR estimate for each assessed task. A supported estimate requires two distinct quotations from the learner’s response. The validator withholds the level for missing instructions, a blank answer, or a Tâche 3 response without both documents. Eligible full mocks can also receive a separate NCLC writing projection. The [evaluation guide](tcf-writing-evaluation-guide.md) describes the rubric.
 
-A second Gemini request checks proposed edits in context, the revised text for remaining errors, and the illustrative answer. If verification is unavailable, the review omits unchecked edits. The app records the grading model, rubric version and request fingerprint with the review.
+A second Gemini request checks proposed edits in context, the revised text for remaining errors, and the illustrative answer. If the second check is unavailable, the report labels edits anchored to the submitted text as first-pass suggestions. The app records the grading model, rubric version and request fingerprint with the review.
 
 ## Measuring agreement with a human rater
 
