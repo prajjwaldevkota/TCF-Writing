@@ -1,10 +1,11 @@
+import { CorrectionPassage } from "./CorrectionPassage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
 import type { MistakeItem, SavedMistake } from "../types/aiEvaluation";
 import { dueCorrections, matchesCorrection, scheduleCorrection } from "../utils/correctionDrill";
 
-export function CorrectionDrill({ en, focus }: { en: boolean; focus?: { cards: MistakeItem[]; description: string } }) {
+export function CorrectionDrill({ en, focus }: { en: boolean; focus?: { cards: (MistakeItem & { answer: string })[]; description: string } }) {
   const { store, getStoredMistakes } = useWorkspace();
   const [dueCards, setCards] = useState<SavedMistake[]>([]);
   const [stage, setStage] = useState<"ready" | "active" | "done">("ready");
@@ -61,16 +62,16 @@ export function CorrectionDrill({ en, focus }: { en: boolean; focus?: { cards: M
     </div>
     {stage === "ready" && <>
       <p>{focus ? focus.description : en ? "Rewrite up to three passages from your notebook from memory." : "Corrigez de mémoire jusqu’à trois passages de votre carnet."}</p>
-      {focus && <blockquote lang="fr">{cards[0].original_text}</blockquote>}
+      {focus && <CorrectionPassage card={cards[0]} answer={focus.cards[0].answer} />}
       <button className="button secondary" onClick={() => {
         setStage("active"); setIndex(0); setScore(0); setSaveError(false);
       }}>{en ? "Start drill" : "Commencer la révision"} <ArrowRight size={15} /></button>
     </>}
     {stage === "active" && current && <>
       <p className="muted" role="status">{index + 1} / {cards.length} · {current.category}</p>
-      <blockquote lang="fr">{current.original_text}</blockquote>
+      <CorrectionPassage card={current} answer={focus?.cards[index]?.answer} />
       <form onSubmit={event => { event.preventDefault(); if (attempt.trim()) check(false); }}>
-        <label htmlFor="drill-answer">{en ? "Your correction" : "Votre correction"}</label>
+        <label htmlFor="drill-answer">{en ? "Rewrite the highlighted text" : "Réécrivez le passage surligné"}</label>
         <textarea id="drill-answer" ref={field} lang="fr" spellCheck={false} value={attempt}
           readOnly={matched !== null} onChange={event => setAttempt(event.target.value)} />
         {matched === null && <div className="row wrap">

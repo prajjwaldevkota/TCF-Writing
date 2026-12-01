@@ -362,3 +362,12 @@ button, input, textarea, select { accent-color: var(--teal); }
   .exam-workspace .writing-reference { position: relative; }
   .exam-workspace .writing-reference-scroll { flex: 1 1 0; min-height: 0; }
 }
+
+.correction-passage { white-space: pre-wrap; overflow-wrap: anywhere; }
+.correction-passage mark {
+  color: inherit;
+  background: var(--sage-surface);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}

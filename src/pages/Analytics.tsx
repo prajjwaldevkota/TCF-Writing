@@ -57,7 +57,7 @@ export function Analytics({ submissions, onOpen, onPractice }: {
       <button className="button secondary" onClick={onPractice}>{en ? "Browse topics" : "Parcourir les sujets"}</button>
     </section> : <>
       {recommendation ? <CorrectionDrill key={filter + recommendation.category} en={en} focus={{
-        cards: recommendation.cards,
+        cards: recommendation.cards.map(card => ({ ...card, answer: card.result.answers[card.key] })),
         description: en
           ? `${CATEGORY_INFO[recommendation.category].en} came up in ${recommendation.reviewCount} of your last ${practiceSessions} reviewed sessions. Try correcting your own wording from memory.`
           : `${CATEGORY_INFO[recommendation.category].fr} · Ce domaine revient dans ${recommendation.reviewCount} de vos ${practiceSessions} dernières séances évaluées. Essayez de corriger votre formulation de mémoire.`,

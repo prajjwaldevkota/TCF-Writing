@@ -1,3 +1,4 @@
+import { CorrectionPassage } from "../components/CorrectionPassage";
 import { useWorkspace } from "../context/WorkspaceContext";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -522,7 +523,7 @@ export function Results({
               {feedback.mistakes.map((m, i) => (
                 <article className="correction-card" key={i}>
                   <span className="badge neutral">{m.kind === 'improvement' ? (en ? "Optional improvement" : "Amélioration facultative") : m.category}</span>
-                  <p className="before-text">{m.original_text}</p>
+                  <CorrectionPassage card={m} answer={result.answers[active]} />
                   <p className="after-text">
                     <ArrowRight size={14} />
                     {m.corrected_text}

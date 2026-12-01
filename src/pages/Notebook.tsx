@@ -1,3 +1,4 @@
+import { CorrectionPassage } from "../components/CorrectionPassage";
 import { useWorkspace } from "../context/WorkspaceContext";
 import React, { useEffect, useState } from "react";
 import {
@@ -126,8 +127,8 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
           <h1>{en ? "Correction notebook" : "Carnet de corrections"}</h1>
           <p>
             {en
-              ? "Rewrite a sentence, reveal the correction, then decide what needs another pass. No AI call required."
-              : "Réécrivez une phrase, révélez la correction, puis décidez quoi revoir. Aucun appel IA nécessaire."}
+              ? "Correct the highlighted passage, reveal the correction, then decide what needs another pass. No AI call required."
+              : "Corrigez le passage surligné, révélez la correction, puis décidez quoi revoir. Aucun appel IA nécessaire."}
           </p>
         </div>
         <span className="outline-badge">
@@ -275,12 +276,12 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
               </div>
               <p className="eyebrow revision-label">
                 {en
-                  ? "HOW WOULD YOU IMPROVE THIS?"
-                  : "COMMENT AMÉLIORER CETTE PHRASE ?"}
+                  ? "WHICH WORDS WOULD YOU USE HERE?"
+                  : "QUELS MOTS EMPLOIERIEZ-VOUS ICI ?"}
               </p>
-              <blockquote>« {current.original_text} »</blockquote>
+              <CorrectionPassage card={current} />
               <label className="field-label">
-                {en ? "Your corrected version" : "Votre version corrigée"}
+                {en ? "Rewrite the highlighted text" : "Réécrivez le passage surligné"}
                 <textarea
                   value={attempt}
                   onChange={(e) => setAttempt(e.target.value)}
