@@ -84,6 +84,10 @@ export async function handler(request: Request): Promise<Response> {
     await log({ stage: "request", code: "invalid_request", http_status: 400 });
     return jsonError("Invalid Gemini request.", 400);
   }
+  // New clients share one remaining budget across model/key attempts.
+  const timeoutMs = Number.isSafeInteger(body.timeoutMs)
+    ? Math.max(1, Math.min(120_000, body.timeoutMs)) : 120_000;
+  const deadline = body.timeoutMs === undefined ? Infinity : Date.now() + timeoutMs;
   let modelUnavailable = false;
   for (let index = 0; index < keys.length; index++) {
     const key = keys[index];
@@ -98,7 +102,7 @@ export async function handler(request: Request): Promise<Response> {
             "x-goog-api-key": key.value,
           },
           body: JSON.stringify(prepareGeminiRequest(body.model, body.request)),
-          signal: AbortSignal.timeout(120000),
+          signal: AbortSignal.timeout(Math.max(1, Math.min(timeoutMs, deadline - started))),
         },
       );
       const text = await response.text();

@@ -51,7 +51,7 @@ globalThis.__geminiFixture = {
 const source = compile("src/services/geminiEvaluator.ts")
   .replace(/^import .*;\n/gm, "")
   .replace(/^export \{.*\} from .*;\n/gm, "");
-const setup = `import {prepareGeminiRequest} from ${JSON.stringify(url(compile("server/geminiRequest.ts")))};
+const setup = `import {prepareGeminiRequest,gradingAttemptMs,singleTaskGradingMs,verificationMs} from ${JSON.stringify(url(compile("server/geminiRequest.ts")))};
 import {safeParseGeminiJson} from ${JSON.stringify(parserUrl)};
 import {getRateLimitDeadline,recordRateLimit,rateLimitMessage} from ${JSON.stringify(rateUrl)};
 import {getGeminiModel,getGeminiModelChain} from ${JSON.stringify(settingsUrl)};
@@ -118,15 +118,17 @@ try {
   const audited = await evaluate(input);
   assert.equal(audited.pedagogical.tasks.task1.corrections_checked,true);
   assert.equal(calls.length,2);
+  assert.equal(calls[0].body.timeoutMs,90000);
+  assert.equal(calls[1].body.timeoutMs,40000);
   assert.equal(calls[1].body.model,"gemini-3.6-flash");
   delete globalThis.__geminiFixture.checkEdits;
   globalThis.__geminiEnv.VITE_GEMINI_MODEL = "gemini-3.5-flash-lite";
   assert.equal(settings.getGeminiModel(), "gemini-3.5-flash-lite");
   delete globalThis.__geminiEnv.VITE_GEMINI_MODEL;
-  assert.equal(settings.getGeminiModel(["task1"]), "gemini-4-hydrogen");
-  assert.equal(settings.getGeminiModel(["task3"]), "gemini-4-hydrogen");
+  assert.equal(settings.getGeminiModel(["task1"]), "gemini-3.6-flash");
+  assert.equal(settings.getGeminiModel(["task3"]), "gemini-3.6-flash");
+  assert.equal(settings.getGeminiModel(["task1", "task2"]), "gemini-4-hydrogen");
   globalThis.__geminiEnv.VITE_GEMINI_MODEL = "gemini-4-hydrogen";
-  delete globalThis.__geminiEnv.VITE_GEMINI_MODEL;
   arrange("", "", [503, 503].map(status => new Response("{}", { status })).concat(success()));
   assert.equal((await evaluate(input)).model, "gemini-3.8-flash");
   assert.deepEqual(calls.map(call => call.body.model), ["gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.8-flash"]);

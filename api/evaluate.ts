@@ -1,3 +1,4 @@
+import { isSingleTaskReview } from "../server/geminiRequest.js";
 import { limitedBody } from "../server/requestBody.js";
 import { reviewAccount } from "../server/reviewAuth.js";
 import {
@@ -75,7 +76,7 @@ export async function handler(request: Request): Promise<Response> {
         return json({ error: "job_conflict" }, 409);
     }
     if (!job.message_id && !terminal(job.status)) {
-      const messageId = await publishJob(job.id);
+      const messageId = await publishJob(job.id, isSingleTaskReview(job.input.request));
       // Only metadata is patched: a fast worker may already have completed.
       await database(`evaluation_jobs?id=eq.${job.id}`, {
         method: "PATCH", body: JSON.stringify({ message_id: messageId }),

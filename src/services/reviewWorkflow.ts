@@ -16,9 +16,18 @@ export async function resumeSubmissionReview(result: ExamResult, owner?: string)
   const language = localStorage.getItem("tcf_language") === "en" ? "en" : "fr";
   const instructions = buildEvaluationInstructions(result, getActiveEvaluatedTasks(result), language);
   const fingerprint = await instructionFingerprint(instructions.systemPrompt + "\n" + instructions.userPrompt);
-  if (!pendingEvaluationJobMatches(result.id, getGeminiModel(getActiveEvaluatedTasks(result)), fingerprint, owner)) return null;
+  const model = reviewModel(result, fingerprint, owner);
+  if (!pendingEvaluationJobMatches(result.id, model, fingerprint, owner)) return null;
   return reviewSubmission(result, true, owner);
 }
+function reviewModel(result: ExamResult, fingerprint: string, owner?: string) {
+  const model = getGeminiModel(getActiveEvaluatedTasks(result));
+  // Collect a single-task job started before the default model changed.
+  if (model === "gemini-3.6-flash" && pendingEvaluationJobMatches(result.id, "gemini-4-hydrogen", fingerprint, owner))
+    return "gemini-4-hydrogen";
+  return model;
+}
+
 export async function reviewSubmission(
   result: ExamResult,
   force = false,
@@ -33,7 +42,7 @@ export async function reviewSubmission(
   const hash = await instructionFingerprint(
     instructions.systemPrompt + "\n" + instructions.userPrompt,
   );
-  const model = getGeminiModel(getActiveEvaluatedTasks(result));
+  const model = reviewModel(result, hash, owner);
   const saved = savedGeminiReview(result);
   if (
     !force &&

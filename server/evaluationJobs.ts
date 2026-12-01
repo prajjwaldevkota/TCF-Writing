@@ -11,6 +11,7 @@ export const json = (value: unknown, status = 200, extra: Record<string, string>
   } });
 
 export interface EvaluationJob {
+  created_at: string;
   id: string;
   user_id: string | null;
   token_hash: string;
@@ -114,7 +115,7 @@ export function workerAuthorized(request: Request): boolean {
   return received.length === expected.length && timingSafeEqual(received, expected);
 }
 
-export async function publishJob(id: string): Promise<string> {
+export async function publishJob(id: string, singleTask: boolean): Promise<string> {
   const { token, secret, origin } = queueConfig();
   const qstashBase = (process.env.QSTASH_URL || "https://qstash.upstash.io").trim().replace(/\/$/, "");
   const headers = {
@@ -122,7 +123,7 @@ export async function publishJob(id: string): Promise<string> {
     "Upstash-Forward-Authorization": `Bearer ${secret}`,
     "Upstash-Deduplication-Id": id,
     "Upstash-Retries": "8",
-    "Upstash-Retry-Delay": "min(300000, 30000 * pow(2, retried))",
+    "Upstash-Retry-Delay": singleTask ? "min(10000, 2000 * pow(2, retried))" : "min(300000, 30000 * pow(2, retried))",
     "Upstash-Timeout": "150s",
     "Upstash-Failure-Callback": `${origin}/api/evaluation-worker?failed=${id}`,
     "Upstash-Failure-Callback-Forward-Authorization": `Bearer ${secret}`,

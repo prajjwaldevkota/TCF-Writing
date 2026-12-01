@@ -1,4 +1,4 @@
-import { prepareGeminiRequest } from "../server/geminiRequest.js";
+import { prepareGeminiRequest, isSingleTaskReview, gradingAttemptMs, singleTaskGradingMs } from "../server/geminiRequest.js";
 import { randomUUID } from "node:crypto";
 import {
   UUID, json, database, getJob, terminal, workerAuthorized, attemptPlan,
@@ -57,6 +57,13 @@ export async function handler(request: Request): Promise<Response> {
       return json({ ok: true });
     }
     const started = Date.now();
+    const single = isSingleTaskReview(job.input.request);
+    const deadline = single ? Date.parse(job.created_at) + singleTaskGradingMs : Infinity;
+    const remaining = deadline - started;
+    if (remaining <= 0) {
+      await update({ status: "failed", error_code: "timeout" });
+      return json({ ok: true });
+    }
     let payload: unknown;
     let status = 0;
     let code = "network_error";
@@ -67,7 +74,7 @@ export async function handler(request: Request): Promise<Response> {
       // Exactly one provider request per invocation; QStash owns retries/backoff.
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": attempt.value },
-        body: JSON.stringify(prepareGeminiRequest(attempt.model, job.input.request)), signal: AbortSignal.timeout(120_000),
+        body: JSON.stringify(prepareGeminiRequest(attempt.model, job.input.request)), signal: AbortSignal.timeout(Math.min(remaining, gradingAttemptMs(attempt.model, single))),
       });
       status = response.status;
       const text = await response.text();
@@ -108,7 +115,8 @@ export async function handler(request: Request): Promise<Response> {
     // Advance past both keys when the provider cannot serve this model.
     if (code === "timeout" || [502, 503, 504].includes(status))
       while (plan[next]?.model === attempt.model) next++;
-    const exhausted = !retryable || next >= plan.length || job.attempts >= 8;
+    const nextDelivery = Date.now() + (retryAfter ?? 2) * 1000;
+    const exhausted = nextDelivery >= deadline || !retryable || next >= plan.length || job.attempts >= 8;
     await update({ status: exhausted ? "failed" : "retrying", next_step: next,
       error_code: code === "http_error" ? `provider_http_${status}` : code,
       model: attempt.model, key_source: attempt.source,

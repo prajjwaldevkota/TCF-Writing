@@ -52,7 +52,7 @@ Configure `GEMINI_API_KEY` and optionally `GEMINI_BACKUP_KEY` in Vercel (or
 `.env.local` for local development). The function also accepts the existing
 `VITE_GEMINI_API_KEY` and `GEMINI_BACKUP_API_KEY` names for compatibility; their
 values are excluded from browser builds. Existing browser-entered keys are ignored.
-All writing tasks start with Gemini 4 Hydrogen by default. Set `GEMINI_MODEL` to override the starting model.
+Single-task reviews start with Gemini 3.6 Flash. Multi-task reviews start with Gemini 4 Hydrogen. Set `GEMINI_MODEL` to override the starting model.
 
 See [LOCAL-SETUP.md](LOCAL-SETUP.md) for optional account storage and Vercel setup.
 
@@ -79,12 +79,12 @@ only when the requested starting model, answer fingerprint and rubric match.
 A successful fallback review is reused rather than restarting the chain. The actual
 model and original requested model are saved separately and shown with the review. Concurrent identical
 requests share one in-flight call. For each model, the optional backup key is tried at most once after a supported
-HTTP error. The model chain runs automatically: **4 Hydrogen → 3.6 Flash → 3.8 Flash →
+HTTP error. Single-task reviews start at 3.6 Flash in the automatic chain: **4 Hydrogen → 3.6 Flash → 3.8 Flash →
 3.5 Flash-Lite**. HTTP 404 (model unavailable) and 429 (quota) advance after available keys are exhausted.
 A confirmed provider 502, 503 or 504 moves directly to the next model. Hosting gateway 504 responses are
 logged as timeouts and stop with a saved-writing message. There
 are at most four models and two keys per model. It stops on the first successful
-response. A server-observed 120-second provider deadline also advances directly
+response. A server-observed provider deadline also advances directly
 to the next model; invalid assessments and ambiguous connection failures do not
 trigger more calls.
 The Vercel function reads both keys at request time and tries the backup on the

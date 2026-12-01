@@ -75,7 +75,7 @@ try {
     }
     assert.equal(url.pathname, "/rest/v1/evaluation_jobs");
     if (options.method === "POST") {
-      if (!jobs.has(body.id)) jobs.set(body.id, { status: "queued", attempts: 0, next_step: 0, message_id: null, lease_token: null, lease_until: null, response: null, error_code: null, ...body });
+      if (!jobs.has(body.id)) jobs.set(body.id, { created_at: new Date().toISOString(), status: "queued", attempts: 0, next_step: 0, message_id: null, lease_token: null, lease_until: null, response: null, error_code: null, ...body });
       return response([]);
     }
     const id = url.searchParams.get("id")?.slice(3);
@@ -142,6 +142,16 @@ try {
   await failureCallback(first.id);
   assert.equal(jobs.get(first.id).status, "completed", "Late failure callback cannot erase success");
   assert.deepEqual((await (await status(first)).json()).response, { candidates: [] });
+
+  const single = requestBody();
+  single.request.generationConfig = { responseSchema: { properties: { tasks: { properties: { task1: {} } } } } };
+  await enqueue(single);
+  assert.equal(publications.at(-1).options.headers["Upstash-Retry-Delay"], "min(10000, 2000 * pow(2, retried))");
+  jobs.get(single.id).created_at = new Date(Date.now() - 151_000).toISOString();
+  const attemptsBeforeExpiry = providerCalls.length;
+  assert.equal((await work(single.id)).status, 200);
+  assert.equal(jobs.get(single.id).error_code, "timeout");
+  assert.equal(providerCalls.length, attemptsBeforeExpiry);
 
   const timeoutJob = requestBody();
   await enqueue(timeoutJob);

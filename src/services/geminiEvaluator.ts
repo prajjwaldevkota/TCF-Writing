@@ -1,4 +1,4 @@
-import { prepareGeminiRequest } from "../../server/geminiRequest";
+import { prepareGeminiRequest, gradingAttemptMs, singleTaskGradingMs, verificationMs } from "../../server/geminiRequest";
 import { supabase } from "../lib/supabase";
 import {
   createLogRequestId,
@@ -147,6 +147,8 @@ async function evaluateGeminiRequest(
   let modelName = queued?.model || requestedModel;
   let lastError: Error | null = null;
   const modelChain = getGeminiModelChain(requestedModel);
+  const single = activeTaskKeys.length === 1;
+  const gradingDeadline = single ? started + singleTaskGradingMs : Infinity;
   modelAttempts: for (const candidateModel of queued ? [] : modelChain) {
     modelName = candidateModel;
     let modelUnavailable = false;
@@ -166,7 +168,11 @@ async function evaluateGeminiRequest(
       const sessionToken = !owner || session?.user.id === owner ? session?.access_token : undefined;
       if (server && !sessionToken) throw new Error(feedbackLanguage === "en"
         ? "Please sign in again to request a review." : "Reconnectez-vous pour demander une correction.");
-      // A timeout or network failure can follow accepted work. Do not replay it.
+      const remaining = gradingDeadline - Date.now();
+      if (remaining <= 0) break modelAttempts;
+      const timeoutMs = Math.min(remaining, gradingAttemptMs(modelName, single));
+      // Give the proxy time to relay a confirmed provider deadline.
+      const transportMs = single ? timeoutMs + (server ? 5000 : 0) : (server ? 270000 : 120000);
       let response: Response;
       try {
         response = await fetch(
@@ -188,11 +194,9 @@ async function evaluateGeminiRequest(
                 : {}),
               ...(!server ? { "x-goog-api-key": key.value } : {}),
             },
-            // Server transport includes primary + backup attempts (120s each)
-            // and logging, within the function's 300s execution budget.
-            signal: AbortSignal.timeout(server ? 270000 : 120000),
+            signal: AbortSignal.timeout(transportMs),
             body: JSON.stringify(
-              server ? { model: modelName, request: requestBody } : prepareGeminiRequest(modelName, requestBody),
+              server ? { model: modelName, request: requestBody, ...(single && { timeoutMs }) } : prepareGeminiRequest(modelName, requestBody),
             ),
           },
         );
@@ -368,6 +372,7 @@ async function evaluateGeminiRequest(
     );
     if (assessment.feedback_language !== feedbackLanguage)
       throw new Error("AI returned the wrong feedback language.");
+    const verificationDeadline = Date.now() + verificationMs;
     await verifyCorrections(assessment, result, activeTaskKeys, async request => {
       const model = "gemini-3.6-flash";
       const personalKey = customApiKey?.trim();
@@ -376,10 +381,12 @@ async function evaluateGeminiRequest(
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (personalKey) headers["x-goog-api-key"] = personalKey;
       else headers.Authorization = `Bearer ${session!.access_token}`;
+      const timeoutMs = single ? verificationDeadline - Date.now() : (personalKey ? 120000 : 270000);
+      if (timeoutMs <= 0) throw new Error("Verification deadline exceeded");
       const response = await fetch(personalKey
         ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent` : "/api/gemini", {
-        method: "POST", headers, signal: AbortSignal.timeout(personalKey ? 120000 : 270000),
-        body: JSON.stringify(personalKey ? request : { model, request }),
+        method: "POST", headers, signal: AbortSignal.timeout(timeoutMs),
+        body: JSON.stringify(personalKey ? request : { model, request, ...(single && { timeoutMs }) }),
       });
       if (!response.ok) throw new Error("Verification unavailable");
       const candidate = (await response.json()).candidates?.[0];

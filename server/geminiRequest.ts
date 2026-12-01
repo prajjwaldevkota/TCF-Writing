@@ -1,4 +1,18 @@
-// Apply model-specific settings at dispatch so queued fallbacks use their own defaults.
+// The grading schema names the tasks actually under review, including for resumed jobs.
+export function isSingleTaskReview(request: Record<string, unknown>): boolean {
+  const config = request.generationConfig as {
+    responseSchema?: { properties?: { tasks?: { properties?: Record<string, unknown> } } };
+  } | undefined;
+  return Object.keys(config?.responseSchema?.properties?.tasks?.properties ?? {}).length === 1;
+}
+
+export function gradingAttemptMs(model: string, singleTask: boolean) {
+  if (!singleTask) return 120_000;
+  return model === "gemini-4-hydrogen" ? 55_000 : 90_000;
+}
+export const singleTaskGradingMs = 150_000;
+export const verificationMs = 40_000;
+
 export function prepareGeminiRequest(model: string, request: Record<string, unknown>) {
   if (model !== "gemini-4-hydrogen") return request;
   const config = request.generationConfig;

@@ -6,14 +6,14 @@
 2. Open the printed URL. No account or database is required to practise.
 3. For feedback, configure `GEMINI_API_KEY` in `.env.local` before starting Vite.
    The development server provides the same `/api/gemini` route as Vercel.
-   Learners do not enter keys in Settings. The model chain is automatic:
+   Learners do not enter keys in Settings. Single-task reviews start at 3.6 Flash in the automatic chain:
    4 Hydrogen → 3.6 Flash → 3.8 Flash → 3.5 Flash-Lite.
 4. Write a guided task or a full mock. Request feedback only when ready.
 5. Export your writing from Settings regularly. Clearing browser data removes
    local submissions, correction review status, and drafts.
 
 Copy `.env.example` to `.env.local` for local feedback credentials or optional
-account storage. `GEMINI_MODEL` optionally overrides the chain starting point (default: Hydrogen for every task).
+account storage. `GEMINI_MODEL` optionally overrides the chain starting point (default: 3.6 Flash for one task, Hydrogen for multiple tasks).
 Model accessibility must match your own provider account. These identifiers are
 public configuration and do not establish grading accuracy.
 
@@ -97,7 +97,7 @@ review route until the queue is explicitly enabled. To enable it:
    owner/admin read policies, and the Realtime publication entry.
 2. Create a QStash token. Use a QStash plan with a maximum HTTP response duration
    of at least **150 seconds** and support for **8 retries**. Each worker call
-   gives Gemini 120 seconds; QStash waits up to 150 seconds, and the database
+   gives Gemini up to 120 seconds; QStash waits up to 150 seconds, and the database
    lease lasts 180 seconds. Verify your plan's current limits before enabling.
 3. Configure these server environment variables in Vercel:
 
@@ -128,7 +128,7 @@ language or model, opening the page does not start a new review automatically.
 
 Each delivery makes one provider attempt. Supported provider rejections advance
 through the available keys and models; a deadline skips the remaining key for
-that model. QStash applies exponential backoff (30 seconds, capped at 5 minutes)
+that model. Single-task jobs have a 150-second grading budget and exponential backoff starting at two seconds, capped at ten seconds. Multi-task jobs use exponential backoff starting at 30 seconds, capped at five minutes,
 or the provider's Retry-After, capped at one hour. Duplicate deliveries share an
 atomic lease. Worker crashes leave a lease that expires for a later delivery;
 terminal jobs are never regenerated. Permanent request errors and malformed
@@ -156,7 +156,7 @@ another Gemini request or QStash delivery. The visible-tab interval uses 90%
 fewer periodic status requests than the previous 3-second interval. Polled
 results may take up to one polling interval to appear after completion.
 
-All tasks default to `gemini-4-hydrogen`, followed by 3.6 Flash, 3.8 Flash and 3.5 Flash-Lite. Flash-Lite reviews withhold levels. Remove a deployment `GEMINI_MODEL` override and rebuild to use the default.
+Single-task reviews start with 3.6 Flash. Multi-task reviews start with Hydrogen. Both can fall back to 3.8 Flash and 3.5 Flash-Lite. Flash-Lite reviews withhold levels. Remove a deployment `GEMINI_MODEL` override and rebuild to use the default.
 
 References: [QStash publishing](https://upstash.com/docs/qstash/api-reference/messages/publish-a-message),
 [QStash retries](https://upstash.com/docs/qstash/features/retry), and
