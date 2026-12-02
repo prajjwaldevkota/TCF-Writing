@@ -11,7 +11,7 @@ export function gradingAttemptMs(model: string, singleTask: boolean) {
   return model === "gemini-4-hydrogen" ? 55_000 : 90_000;
 }
 export const singleTaskGradingMs = 150_000;
-export const verificationMs = 40_000;
+export const verificationMs = 120_000;
 
 export function prepareGeminiRequest(model: string, request: Record<string, unknown>) {
   if (model !== "gemini-4-hydrogen") return request;

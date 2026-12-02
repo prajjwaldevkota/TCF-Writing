@@ -121,8 +121,16 @@ try {
   assert.equal(calls[0].body.model,"gemini-4-hydrogen");
   assert.equal(calls[0].body.timeoutMs,110000);
   assert.equal(calls[0].body.attemptMs,55000);
-  assert.equal(calls[1].body.timeoutMs,40000);
+  assert.equal(calls[1].body.timeoutMs,120_000);
   assert.equal(calls[1].body.model,"gemini-4-hydrogen");
+  const verdict = () => success(JSON.stringify({ task1: { accepted: [], remaining_errors: [], model_answer_ok: true } }));
+  const unavailable = () => new Response("{}", { status: 503, headers: { "X-TCF-Error-Source": "provider" } });
+  arrange("", "", [success(), unavailable(), verdict()]);
+  assert.equal((await evaluate(input)).pedagogical.tasks.task1.corrections_checked, true);
+  assert.deepEqual(calls.map(call => call.body.model), ["gemini-4-hydrogen", "gemini-4-hydrogen", "gemini-3.6-flash"]);
+  arrange("", "", [unavailable(), success(), verdict()]);
+  assert.equal((await evaluate(input)).pedagogical.tasks.task1.corrections_checked, true);
+  assert.deepEqual(calls.map(call => call.body.model), ["gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.6-flash"]);
   delete globalThis.__geminiFixture.checkEdits;
   globalThis.__geminiEnv.VITE_GEMINI_MODEL = "gemini-3.5-flash-lite";
   assert.equal(settings.getGeminiModel(), "gemini-3.5-flash-lite");

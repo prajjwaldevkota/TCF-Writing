@@ -376,24 +376,29 @@ async function evaluateGeminiRequest(
       throw new Error("AI returned the wrong feedback language.");
     const verificationDeadline = Date.now() + verificationMs;
     await verifyCorrections(assessment, result, activeTaskKeys, async request => {
-      const model = requestedModel;
       const personalKey = customApiKey?.trim();
       const session = personalKey ? undefined : (await supabase?.auth.getSession())?.data.session;
       if (!personalKey && (!session?.access_token || (owner && session.user.id !== owner))) throw new Error("Session expired");
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (personalKey) headers["x-goog-api-key"] = personalKey;
       else headers.Authorization = `Bearer ${session!.access_token}`;
-      const timeoutMs = single ? verificationDeadline - Date.now() : (personalKey ? 120000 : 270000);
-      if (timeoutMs <= 0) throw new Error("Verification deadline exceeded");
-      const response = await fetch(personalKey
-        ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent` : "/api/gemini", {
-        method: "POST", headers, signal: AbortSignal.timeout(timeoutMs),
-        body: JSON.stringify(personalKey ? prepareGeminiRequest(model, request) : { model, request, ...(single && { timeoutMs }) }),
-      });
-      if (!response.ok) throw new Error("Verification unavailable");
-      const candidate = (await response.json()).candidates?.[0];
-      if (candidate?.finishReason !== "STOP") throw new Error("Incomplete verification");
-      return safeParseGeminiJson(candidate.content.parts.filter((p: any) => !p.thought).map((p: any) => p.text).join(""));
+      // Start with the model that completed grading. Keep any retry inside the same deadline.
+      for (const model of getGeminiModelChain(modelName).slice(0, single ? 2 : 1)) {
+        const timeoutMs = single ? verificationDeadline - Date.now() : (personalKey ? 120000 : 270000);
+        if (timeoutMs <= 0) throw new Error("Verification deadline exceeded");
+        const response = await fetch(personalKey
+          ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent` : "/api/gemini", {
+          method: "POST", headers, signal: AbortSignal.timeout(timeoutMs),
+          body: JSON.stringify(personalKey ? prepareGeminiRequest(model, request) : { model, request, ...(single && { timeoutMs }) }),
+        });
+        if (single && response.status === 503 &&
+            (personalKey || response.headers.get("X-TCF-Error-Source") === "provider")) continue;
+        if (!response.ok) throw new Error("Verification unavailable");
+        const candidate = (await response.json()).candidates?.[0];
+        if (candidate?.finishReason !== "STOP") throw new Error("Incomplete verification");
+        return safeParseGeminiJson(candidate.content.parts.filter((p: any) => !p.thought).map((p: any) => p.text).join(""));
+      }
+      throw new Error("Verification unavailable");
     });
     const tasks: AIEvaluation["tasks"] = {};
     for (const key of activeTaskKeys) {
