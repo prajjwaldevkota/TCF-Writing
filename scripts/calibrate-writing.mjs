@@ -65,7 +65,7 @@ let differentRange = 0;
 for (const c of heldOut) {
   const estimates = [];
   const keys = [c.task];
-  const model = process.env.GEMINI_MODEL || getGeminiModel(keys);
+  const model = process.env.GEMINI_MODEL || getGeminiModel();
   const result = { isPracticeMode: true, answers: { [c.task]: c.answer }, combination: { tasks: { [c.task]: c.requirement } } };
   const { systemPrompt, userPrompt, generationConfig } = buildEvaluationInstructions(result, keys, 'fr');
   // Reference labels and examiner rationales stay outside the provider request.

@@ -21,10 +21,11 @@ export async function resumeSubmissionReview(result: ExamResult, owner?: string)
   return reviewSubmission(result, true, owner);
 }
 function reviewModel(result: ExamResult, fingerprint: string, owner?: string) {
-  const model = getGeminiModel(getActiveEvaluatedTasks(result));
+  const model = getGeminiModel();
   // Collect a single-task job started before the default model changed.
-  if (model === "gemini-3.6-flash" && pendingEvaluationJobMatches(result.id, "gemini-4-hydrogen", fingerprint, owner))
-    return "gemini-4-hydrogen";
+  if (model === "gemini-4-hydrogen" && !pendingEvaluationJobMatches(result.id, model, fingerprint, owner) &&
+      pendingEvaluationJobMatches(result.id, "gemini-3.6-flash", fingerprint, owner))
+    return "gemini-3.6-flash";
   return model;
 }
 

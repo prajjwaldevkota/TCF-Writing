@@ -16,6 +16,7 @@ let calls = 0,
 let hash = "same";
 let model = "gemini-test";
 let lastForce = false;
+let lastModel;
 const review = {
   id: "review",
   model: "gemini-test",
@@ -33,6 +34,7 @@ globalThis.__reviewFixture = {
   getGeminiModel: () => model,
   matchingJob: false,
   evaluateTcfSubmissionWithGemini: (_result, _key, _model, force) => {
+    lastModel = _model;
     lastForce = force;
     calls++;
     return new Promise((resolve) => {
@@ -48,7 +50,7 @@ const source = compile("src/services/reviewWorkflow.ts").replace(
 );
 const setup = `import {savedGeminiReview} from ${JSON.stringify(state)};
 const {buildEvaluationInstructions,instructionFingerprint,getActiveEvaluatedTasks,evaluateTcfSubmissionWithGemini,getGeminiModel}=globalThis.__reviewFixture;
-const pendingEvaluationJobMatches=()=>globalThis.__reviewFixture.matchingJob;
+const pendingEvaluationJobMatches=(_id, model)=>globalThis.__reviewFixture.matchingJob === true || globalThis.__reviewFixture.matchingJob === model;
 `;
 try {
   const { reviewSubmission, resumeSubmissionReview } = await import(url(setup + source));
@@ -100,6 +102,13 @@ try {
   assert.equal(calls, beforeResume + 1, "Recover a requested job even when older feedback is saved");
   release();
   assert.equal(await resumed, review);
+  model = "gemini-4-hydrogen";
+  globalThis.__reviewFixture.matchingJob = "gemini-3.6-flash";
+  const legacy = resumeSubmissionReview(result);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(lastModel, "gemini-3.6-flash", "Resume the pending Flash job after the default changes");
+  release();
+  assert.equal(await legacy, review);
 } finally {
   globalThis.localStorage = storage;
   delete globalThis.__reviewFixture;

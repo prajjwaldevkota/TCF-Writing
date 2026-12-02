@@ -52,7 +52,7 @@ Configure `GEMINI_API_KEY` and optionally `GEMINI_BACKUP_KEY` in Vercel (or
 `.env.local` for local development). The function also accepts the existing
 `VITE_GEMINI_API_KEY` and `GEMINI_BACKUP_API_KEY` names for compatibility; their
 values are excluded from browser builds. Existing browser-entered keys are ignored.
-Single-task reviews start with Gemini 3.6 Flash. Multi-task reviews start with Gemini 4 Hydrogen. Set `GEMINI_MODEL` to override the starting model.
+All reviews start with Gemini 4 Hydrogen by default. Set `GEMINI_MODEL` to override the starting model.
 
 See [LOCAL-SETUP.md](LOCAL-SETUP.md) for optional account storage and Vercel setup.
 
@@ -72,14 +72,14 @@ Gemini uses `src/services/evaluationInstructions.ts`, the supplied
 A task receives a pedagogical CEFR range only when supporting excerpts can be
 verified against the learner's original text. Full-mock NCLC projections remain
 broad, optional and non-official. An isolated task does not determine final /20
-or NCLC. A separate Flash request checks proposed edits, examples and the edited text. A rejected edit triggers a final check of the retained edits. If the second check is unavailable, the report labels edits anchored to the submitted text as first-pass suggestions.
+or NCLC. A separate request to the starting model checks proposed edits, examples and the edited text. A rejected edit triggers a final check of the retained edits. If the second check is unavailable, the report labels edits anchored to the submitted text as first-pass suggestions.
 
 There are no automatic evaluation requests. Matching saved reviews are reused
 only when the requested starting model, answer fingerprint and rubric match.
 A successful fallback review is reused rather than restarting the chain. The actual
 model and original requested model are saved separately and shown with the review. Concurrent identical
 requests share one in-flight call. For each model, the optional backup key is tried at most once after a supported
-HTTP error. Single-task reviews start at 3.6 Flash in the automatic chain: **4 Hydrogen → 3.6 Flash → 3.8 Flash →
+HTTP error. The default grading order is **4 Hydrogen → 3.6 Flash → 3.8 Flash →
 3.5 Flash-Lite**. HTTP 404 (model unavailable) and 429 (quota) advance after available keys are exhausted.
 A confirmed provider 502, 503 or 504 moves directly to the next model. Hosting gateway 504 responses are
 logged as timeouts and stop with a saved-writing message. There

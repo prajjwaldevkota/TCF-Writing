@@ -73,7 +73,7 @@ export function mapScoreToTcfCanadaLevels(score: number): {
 export async function evaluateTcfSubmissionWithGemini(
   result: ExamResult,
   customApiKey?: string,
-  requestedModel = getGeminiModel(getActiveEvaluatedTasks(result)),
+  requestedModel = getGeminiModel(),
   force = false,
   owner?: string,
 ): Promise<AIEvaluation> {
@@ -374,7 +374,7 @@ async function evaluateGeminiRequest(
       throw new Error("AI returned the wrong feedback language.");
     const verificationDeadline = Date.now() + verificationMs;
     await verifyCorrections(assessment, result, activeTaskKeys, async request => {
-      const model = "gemini-3.6-flash";
+      const model = requestedModel;
       const personalKey = customApiKey?.trim();
       const session = personalKey ? undefined : (await supabase?.auth.getSession())?.data.session;
       if (!personalKey && (!session?.access_token || (owner && session.user.id !== owner))) throw new Error("Session expired");
@@ -386,7 +386,7 @@ async function evaluateGeminiRequest(
       const response = await fetch(personalKey
         ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent` : "/api/gemini", {
         method: "POST", headers, signal: AbortSignal.timeout(timeoutMs),
-        body: JSON.stringify(personalKey ? request : { model, request, ...(single && { timeoutMs }) }),
+        body: JSON.stringify(personalKey ? prepareGeminiRequest(model, request) : { model, request, ...(single && { timeoutMs }) }),
       });
       if (!response.ok) throw new Error("Verification unavailable");
       const candidate = (await response.json()).candidates?.[0];
