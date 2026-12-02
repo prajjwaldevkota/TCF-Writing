@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check, Copy, X } from "lucide-react";
+import { Check, Copy, ExternalLink, X } from "lucide-react";
 import type { ExamResult } from "../types/exam";
 import { useLanguage } from "../context/LanguageContext";
 import { submissionExport } from "../utils/submissionExport";
@@ -46,6 +46,21 @@ export function SubmissionExport({ result }: { result: ExamResult }) {
       >
         {copied ? <Check size={16} /> : <Copy size={16} />}
         {copied ? (en ? "Copied" : "Copié") : en ? "Copy all" : "Copier tout"}
+      </button>
+      <button
+        type="button"
+        className="button secondary"
+        onClick={() => {
+          const instructions = en
+            ? "Review my French TCF writing against each task's instructions and word limits. Quote each mistake, explain it in English, and give a corrected French version that preserves my meaning. List optional style improvements separately."
+            : "Corrigez ma rédaction du TCF selon la consigne et les limites de mots de chaque tâche. Citez chaque erreur, expliquez-la en français et proposez une version corrigée qui préserve le sens. Présentez les suggestions de style séparément.";
+          const url = new URL("https://chatgpt.com/");
+          url.searchParams.set("q", instructions + "\n\n" + text);
+          window.open(url.href, "_blank", "noopener,noreferrer");
+        }}
+      >
+        <ExternalLink size={16} />
+        {en ? "Review in ChatGPT" : "Corriger avec ChatGPT"}
       </button>
       <span className="sr-only" role="status">
         {copied
