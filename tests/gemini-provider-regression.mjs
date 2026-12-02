@@ -119,7 +119,8 @@ try {
   assert.equal(audited.pedagogical.tasks.task1.corrections_checked,true);
   assert.equal(calls.length,2);
   assert.equal(calls[0].body.model,"gemini-4-hydrogen");
-  assert.equal(calls[0].body.timeoutMs,55000);
+  assert.equal(calls[0].body.timeoutMs,110000);
+  assert.equal(calls[0].body.attemptMs,55000);
   assert.equal(calls[1].body.timeoutMs,40000);
   assert.equal(calls[1].body.model,"gemini-4-hydrogen");
   delete globalThis.__geminiFixture.checkEdits;

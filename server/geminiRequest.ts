@@ -24,3 +24,15 @@ export function prepareGeminiRequest(model: string, request: Record<string, unkn
     },
   };
 }
+
+export function invalidGeminiKey(status: number, responseBody: string): boolean {
+  if (status !== 400) return false;
+  try {
+    const error = JSON.parse(responseBody)?.error;
+    return Array.isArray(error?.details) && error.details.some(
+      (detail: { reason?: string } | null) => detail?.reason === "API_KEY_INVALID"
+    );
+  } catch {
+    return false;
+  }
+}

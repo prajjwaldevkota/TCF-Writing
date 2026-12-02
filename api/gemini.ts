@@ -1,6 +1,6 @@
 import { MODEL_IDS } from "../server/geminiModels.js";
 import { limitedBody } from "../server/requestBody.js";
-import { prepareGeminiRequest } from "../server/geminiRequest.js";
+import { prepareGeminiRequest, invalidGeminiKey } from "../server/geminiRequest.js";
 import { reviewAccount } from "../server/reviewAuth.js";
 import {
   persistErrorLog,
@@ -88,10 +88,17 @@ export async function handler(request: Request): Promise<Response> {
   const timeoutMs = Number.isSafeInteger(body.timeoutMs)
     ? Math.max(1, Math.min(120_000, body.timeoutMs)) : 120_000;
   const deadline = body.timeoutMs === undefined ? Infinity : Date.now() + timeoutMs;
+  const hydrogen = body.model === "gemini-4-hydrogen";
+  const perKeyMs = Number.isSafeInteger(body.attemptMs)
+    ? Math.max(1, Math.min(timeoutMs, body.attemptMs)) : timeoutMs;
   let modelUnavailable = false;
   for (let index = 0; index < keys.length; index++) {
     const key = keys[index];
     const started = Date.now();
+    const hasBackup = hydrogen && index + 1 < keys.length;
+    const remaining = deadline - started;
+    // Reserve time for the backup even when verification has a short shared budget.
+    const attemptMs = Math.min(perKeyMs, hasBackup ? Math.ceil(remaining / 2) : remaining);
     try {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(body.model)}:generateContent`,
@@ -102,7 +109,7 @@ export async function handler(request: Request): Promise<Response> {
             "x-goog-api-key": key.value,
           },
           body: JSON.stringify(prepareGeminiRequest(body.model, body.request)),
-          signal: AbortSignal.timeout(Math.max(1, Math.min(timeoutMs, deadline - started))),
+          signal: AbortSignal.timeout(Math.max(1, attemptMs)),
         },
       );
       const text = await response.text();
@@ -123,13 +130,10 @@ export async function handler(request: Request): Promise<Response> {
         provider_code: providerCode(text),
       });
       if ([404, 429, 502, 503, 504].includes(response.status)) modelUnavailable = true;
-      // Provider gateway, availability and deadline errors advance models.
-      // A provider deadline is model-specific; another key does not make the
-      // same request faster. Let the client advance to the next model instead.
-      // Only a definitive HTTP rejection can trigger a backup attempt.
+      // Hydrogen gets its backup attempt before any model fallback.
       if (
-        [401, 403, 404, 429, 500].includes(response.status) &&
-        index + 1 < keys.length
+        (hasBackup && ([502, 503, 504].includes(response.status) || invalidGeminiKey(response.status, text))) ||
+        (index + 1 < keys.length && [401, 403, 404, 429, 500].includes(response.status))
       )
         continue;
       // Provider diagnostics can contain credentials; relay only a status.
@@ -154,15 +158,14 @@ export async function handler(request: Request): Promise<Response> {
         duration_ms: Date.now() - started,
         error_type: type,
       });
-      // A server-observed provider deadline advances to a different model.
-      // Never repeat that model with the backup key or replay ambiguous network failures.
+      if (hasBackup && Date.now() < deadline) continue;
       if (type === "TimeoutError" || type === "AbortError")
         return jsonError("Gemini provider deadline exceeded.", 504, {
           "X-TCF-Error-Source": "provider",
           "X-TCF-Model-Unavailable": "1",
         });
       return jsonError(
-        "Gemini request could not finish. No automatic retry was made.",
+        "Gemini request could not finish.",
         502,
         { "X-TCF-No-Retry": "1" },
       );

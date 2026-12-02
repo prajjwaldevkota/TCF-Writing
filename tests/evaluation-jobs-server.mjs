@@ -133,10 +133,10 @@ try {
   assert.equal(jobs.get(first.id).status, "retrying");
   assert.equal((await work(first.id)).status, 200);
   assert.equal(jobs.get(first.id).status, "completed");
-  assert.equal(providerCalls.at(-1).options.headers["x-goog-api-key"], "primary-sentinel");
+  assert.equal(providerCalls.at(-1).options.headers["x-goog-api-key"], "backup-sentinel");
   assert.equal(JSON.parse(providerCalls[0].options.body).generationConfig.thinkingConfig.thinkingLevel, "HIGH");
-  assert.equal(JSON.parse(providerCalls[1].options.body).generationConfig?.thinkingConfig, undefined);
-  assert.equal(jobs.get(first.id).model, "gemini-3.6-flash");
+  assert.equal(JSON.parse(providerCalls[1].options.body).generationConfig.thinkingConfig.thinkingLevel, "HIGH");
+  assert.equal(jobs.get(first.id).model, "gemini-4-hydrogen");
   assert.equal((await work(first.id)).status, 200);
   assert.equal(providerCalls.length, 2, "Duplicate completed delivery does not spend quota");
   await failureCallback(first.id);
@@ -158,9 +158,9 @@ try {
   const timeout = new Error("primary-sentinel"); timeout.name = "TimeoutError";
   providerResponses = [timeout, response({ candidates: [] })];
   assert.equal((await work(timeoutJob.id)).status, 503);
-  assert.equal(jobs.get(timeoutJob.id).next_step, 2, "Deadline skips the same model's backup key");
+  assert.equal(jobs.get(timeoutJob.id).next_step, 1, "Hydrogen deadline retries the backup key");
   assert.equal((await work(timeoutJob.id)).status, 200);
-  assert(providerCalls.at(-1).url.includes("gemini-3.6-flash"));
+  assert(providerCalls.at(-1).url.includes("gemini-4-hydrogen"));
 
   // Headers can arrive before the provider's body finishes. A 200 header
   // must not turn a body deadline into a permanent job failure.
@@ -172,9 +172,23 @@ try {
   ];
   assert.equal((await work(stalledBodyJob.id)).status, 503);
   assert.equal(jobs.get(stalledBodyJob.id).status, "retrying");
-  assert.equal(jobs.get(stalledBodyJob.id).next_step, 2);
+  assert.equal(jobs.get(stalledBodyJob.id).next_step, 1);
   assert.equal((await work(stalledBodyJob.id)).status, 200);
-  assert.equal(jobs.get(stalledBodyJob.id).model, "gemini-3.6-flash");
+  assert.equal(jobs.get(stalledBodyJob.id).model, "gemini-4-hydrogen");
+
+  const bothKeysFail = requestBody();
+  await enqueue(bothKeysFail);
+  const start = providerCalls.length;
+  providerResponses = [response({}, 503), timeout, response({ candidates: [] })];
+  for (const expectedStatus of [503, 503, 200]) {
+    assert.equal((await work(bothKeysFail.id)).status, expectedStatus);
+  }
+  assert.deepEqual(providerCalls.slice(start).map(call => [
+    new URL(call.url).pathname.split("/").pop().split(":")[0], call.options.headers["x-goog-api-key"],
+  ]), [
+    ["gemini-4-hydrogen", "primary-sentinel"], ["gemini-4-hydrogen", "backup-sentinel"],
+    ["gemini-3.6-flash", "primary-sentinel"],
+  ]);
 
   const lite = { ...requestBody(), model: "gemini-3.5-flash-lite" };
   await enqueue(lite);

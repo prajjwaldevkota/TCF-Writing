@@ -127,8 +127,7 @@ new review after a terminal failure starts a new job. If you change the answer,
 language or model, opening the page does not start a new review automatically.
 
 Each delivery makes one provider attempt. Supported provider rejections advance
-through the available keys and models; a deadline skips the remaining key for
-that model. Single-task jobs have a 150-second grading budget and exponential backoff starting at two seconds, capped at ten seconds. Multi-task jobs use exponential backoff starting at 30 seconds, capped at five minutes,
+through the available keys and models. Hydrogen retries a provider deadline with the backup key before advancing to Flash. Single-task jobs have a 150-second grading budget and exponential backoff starting at two seconds, capped at ten seconds. Multi-task jobs use exponential backoff starting at 30 seconds, capped at five minutes,
 or the provider's Retry-After, capped at one hour. Duplicate deliveries share an
 atomic lease. Worker crashes leave a lease that expires for a later delivery;
 terminal jobs are never regenerated. Permanent request errors and malformed

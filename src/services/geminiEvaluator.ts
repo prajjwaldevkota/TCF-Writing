@@ -170,7 +170,9 @@ async function evaluateGeminiRequest(
         ? "Please sign in again to request a review." : "Reconnectez-vous pour demander une correction.");
       const remaining = gradingDeadline - Date.now();
       if (remaining <= 0) break modelAttempts;
-      const timeoutMs = Math.min(remaining, gradingAttemptMs(modelName, single));
+      const attemptMs = gradingAttemptMs(modelName, single);
+      const keySlots = server && modelName === "gemini-4-hydrogen" ? 2 : 1;
+      const timeoutMs = Math.min(remaining, attemptMs * keySlots);
       // Give the proxy time to relay a confirmed provider deadline.
       const transportMs = single ? timeoutMs + (server ? 5000 : 0) : (server ? 270000 : 120000);
       let response: Response;
@@ -196,7 +198,7 @@ async function evaluateGeminiRequest(
             },
             signal: AbortSignal.timeout(transportMs),
             body: JSON.stringify(
-              server ? { model: modelName, request: requestBody, ...(single && { timeoutMs }) } : prepareGeminiRequest(modelName, requestBody),
+              server ? { model: modelName, request: requestBody, ...(single && { timeoutMs, attemptMs }) } : prepareGeminiRequest(modelName, requestBody),
             ),
           },
         );

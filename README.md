@@ -81,12 +81,10 @@ model and original requested model are saved separately and shown with the revie
 requests share one in-flight call. For each model, the optional backup key is tried at most once after a supported
 HTTP error. The default grading order is **4 Hydrogen → 3.6 Flash → 3.8 Flash →
 3.5 Flash-Lite**. HTTP 404 (model unavailable) and 429 (quota) advance after available keys are exhausted.
-A confirmed provider 502, 503 or 504 moves directly to the next model. Hosting gateway 504 responses are
+Hydrogen also tries the distinct backup key after a provider 502, 503, 504, timeout or connection failure. Hosting gateway 504 responses are
 logged as timeouts and stop with a saved-writing message. There
 are at most four models and two keys per model. It stops on the first successful
-response. A server-observed provider deadline also advances directly
-to the next model; invalid assessments and ambiguous connection failures do not
-trigger more calls.
+response. Flash models advance directly after a provider deadline.
 The Vercel function reads both keys at request time and tries the backup on the
 same model after a supported HTTP rejection. No browser key or build-time
 credential flag is required. Missing server credentials produce a deployment
