@@ -40,9 +40,9 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
     },
     {
       titleEn: "Synthesizing pedagogical review",
-      titleFr: "Synthèse du bilan et projection NCLC",
-      descEn: "Preparing actionable priorities, strengths, and NCLC range.",
-      descFr: "Préparation des priorités de progrès et de l’estimation NCLC.",
+      titleFr: "Synthèse du bilan pédagogique",
+      descEn: "Preparing your task grade, strengths, and next steps.",
+      descFr: "Préparation du niveau estimé, des points forts et des priorités.",
     },
   ];
 

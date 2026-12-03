@@ -1,3 +1,4 @@
+import { taskGrade } from "../utils/taskGrade";
 import React, { useState } from "react";
 import {
   ArrowRight,
@@ -44,6 +45,12 @@ export function Progress({
   );
   const projected = summary.latestProjection;
   const projection = projected?.aiEvaluation?.pedagogical?.mock_projection;
+  const latestTask = [...reviewed]
+    .sort((a, b) => resultTimestamp(b) - resultTimestamp(a))
+    .find(s => {
+      const keys = practicedKeys(s);
+      return keys.length === 1 && taskGrade(s.aiEvaluation, keys[0]);
+    });
   const history = [...submissions]
     .filter((s) => s.aiEvaluation?.pedagogical?.mock_projection)
     .sort((a, b) => resultTimestamp(a) - resultTimestamp(b))
@@ -154,20 +161,16 @@ export function Progress({
                 </div>
               )}
             </>
+          ) : latestTask ? (
+            <>
+              <p className="big-nclc">{en ? "CEFR" : "CECRL"} <em>{taskGrade(latestTask.aiEvaluation, practicedKeys(latestTask)[0])}</em></p>
+              <p>{en ? "Task" : "Tâche"} {TASK_INFO[practicedKeys(latestTask)[0]].number} · {formatSessionDate(latestTask, language)}</p>
+              <button className="text-button" onClick={() => onOpen(latestTask)}>
+                {en ? "Read the review" : "Lire le bilan"} <ArrowUpRight size={15} />
+              </button>
+            </>
           ) : (
-            <div className="empty-inline compact">
-              <Target size={28} />
-              <h3>
-                {en
-                  ? "Start with a full mock."
-                  : "Commencez par un examen blanc."}
-              </h3>
-              <p>
-                {en
-                  ? "An NCLC estimate needs a supported review of all three tasks. No estimate is shown until one is available."
-                  : "Une estimation NCLC nécessite un bilan étayé des trois tâches. Aucune valeur n’est affichée tant qu’elle n’est pas disponible."}
-              </p>
-            </div>
+            <p>{en ? "Review a writing task to see your estimated CEFR grade." : "Faites évaluer une rédaction pour voir votre niveau CECRL estimé."}</p>
           )}
           <p className="footnote">
             {en

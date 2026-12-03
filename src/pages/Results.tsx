@@ -1,3 +1,4 @@
+import { taskGrade } from "../utils/taskGrade";
 import { CorrectionPassage } from "../components/CorrectionPassage";
 import { useWorkspace } from "../context/WorkspaceContext";
 import React, { useEffect, useRef, useState } from "react";
@@ -356,26 +357,13 @@ export function Results({
             <>
               <div className="feedback-level panel">
                 <div>
-                  <span className="eyebrow">
-                    {en
-                      ? "Pedagogical level range for this task:"
-                      : "Plage de niveau pédagogique pour cette tâche :"}
-                  </span>
-                  <h2>
-                    {feedback.range
-                      ? `${feedback.range.lower}–${feedback.range.upper}`
-                      : en
-                        ? "Range withheld"
-                        : "Niveau suspendu"}
-                  </h2>
+                  <span className="eyebrow">{en ? "Estimated CEFR grade" : "Niveau CECRL estimé"}</span>
+                  <h2>{taskGrade(chosen, active) ?? (en ? "Insufficient evidence" : "Éléments insuffisants")}</h2>
                 </div>
-                {feedback.best_estimate && <p>{en ? "Best estimate" : "Niveau le plus probable"} · {feedback.best_estimate}</p>}
+                {feedback.best_estimate && feedback.range && feedback.range.lower !== feedback.range.upper && (
+                  <p>{en ? "Estimated range" : "Plage estimée"} · {feedback.range.lower}–{feedback.range.upper}</p>
+                )}
                 <p>{feedback.feedback}</p>
-                <small>{en ? "This assessment is not official." : "Cette évaluation n’est pas officielle."}{" "}
-                  {fullMock
-                    ? (en ? "Only an official TCF Canada result determines the final /20 score and NCLC level." : "Seul un résultat officiel du TCF Canada détermine la note finale sur 20 et le niveau NCLC.")
-                    : (en ? "One isolated task cannot determine the final /20 score or NCLC level." : "Une tâche isolée ne permet pas de déterminer la note finale sur 20 ni le niveau NCLC.")}
-                </small>
                 {feedback.withholding_reason && (
                   <p className="notice warning">
                     {feedback.withholding_reason}
@@ -581,8 +569,8 @@ export function Results({
                   <ArrowUpRight size={16} aria-hidden="true" />
                   <span>
                     {en
-                      ? "NCLC 7+ phrasing upgrades (B1 → B2/C1)"
-                      : "Tournures NCLC 7+ (passer de B1 à B2/C1)"}
+                      ? "Phrasing upgrades (B1 → B2/C1)"
+                      : "Tournures pour passer de B1 à B2/C1"}
                   </span>
                 </span>
                 <ChevronDown size={15} />
@@ -611,7 +599,7 @@ export function Results({
       </div>
       </div>
       </section>
-      {!result.isPracticeMode && !projection && (
+      {!result.isPracticeMode && practicedKeys(result).length > 1 && !projection && (
         <details className="review-options panel mock-estimate">
           <summary>{en ? "Full mock NCLC estimate" : "Estimation NCLC de l’examen blanc"} <ChevronDown size={16} /></summary>
           <div className="review-nclc">

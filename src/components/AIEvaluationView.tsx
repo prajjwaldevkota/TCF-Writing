@@ -50,6 +50,8 @@ const LegacyAIEvaluationView: React.FC<AIEvaluationViewProps> = ({
   const [copiedUser, setCopiedUser] = useState<boolean>(false);
 
   const currentTask: TaskEvaluation | undefined = evaluation.tasks[activeTaskKey];
+  const singleTask = availableTasks.length === 1;
+  const displayLevel = (singleTask && currentTask?.estimated_level) || evaluation.estimated_cefr_level;
   const taskReq = combination?.tasks?.[activeTaskKey];
   const userText = userAnswers?.[activeTaskKey] || '';
   const currentWordCount = wordCounts?.[activeTaskKey] || countFrenchWords(userText);
@@ -147,13 +149,15 @@ const LegacyAIEvaluationView: React.FC<AIEvaluationViewProps> = ({
             )}
 
             {/* CEFR / CLB Level Badge */}
-            <div className={`px-4 py-2.5 rounded-xl border text-center shadow-2xs min-w-[135px] whitespace-nowrap shrink-0 ${CEFR_STYLES[evaluation.estimated_cefr_level || 'A1']?.bg || 'bg-indigo-50'} ${CEFR_STYLES[evaluation.estimated_cefr_level || 'A1']?.border || 'border-indigo-300'}`}>
+            <div className={`px-4 py-2.5 rounded-xl border text-center shadow-2xs min-w-[135px] whitespace-nowrap shrink-0 ${CEFR_STYLES[displayLevel || 'A1']?.bg || 'bg-indigo-50'} ${CEFR_STYLES[displayLevel || 'A1']?.border || 'border-indigo-300'}`}>
               <div className="text-[10px] uppercase font-bold text-slate-500 tracking-wider whitespace-nowrap">
-                {availableTasks.length === 1 ? t('Niveau CLB / CECRL') : t('Niveau estimé')}
+                {singleTask ? (language === 'en' ? 'Estimated CEFR grade' : 'Niveau CECRL estimé') : t('Niveau estimé')}
               </div>
-              <div className={`text-xl sm:text-2xl font-black ${CEFR_STYLES[evaluation.estimated_cefr_level || 'A1']?.text || 'text-indigo-800'} whitespace-nowrap mt-0.5 flex items-baseline justify-center gap-1.5`}>
+              <div className={`text-xl sm:text-2xl font-black ${CEFR_STYLES[displayLevel || 'A1']?.text || 'text-indigo-800'} whitespace-nowrap mt-0.5 flex items-baseline justify-center gap-1.5`}>
+                {singleTask ? <span>{displayLevel || '—'}</span> : <>
                 <span className="whitespace-nowrap">{evaluation.clb_level || ((evaluation.overall_score ?? 0) >= 10 ? 'CLB 7' : 'CLB 6')}</span>
                 <span className="text-xs sm:text-sm font-bold opacity-80 whitespace-nowrap">({evaluation.estimated_cefr_level})</span>
+                </>}
               </div>
             </div>
           </div>

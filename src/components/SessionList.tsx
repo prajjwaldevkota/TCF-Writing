@@ -1,3 +1,4 @@
+import { taskGrade } from "../utils/taskGrade";
 import React from "react";
 import {
   ArrowUpRight,
@@ -22,6 +23,7 @@ export function SessionList({
       {sessions.map((s, i) => {
         const keys = practicedKeys(s);
         const range = s.aiEvaluation?.pedagogical?.mock_projection;
+        const grade = keys.length === 1 ? taskGrade(s.aiEvaluation, keys[0]) : null;
         return (
           <button
             className="session-row"
@@ -47,7 +49,7 @@ export function SessionList({
                     : "Réécriture"
                   : s.isPracticeMode
                     ? keys
-                        .map((k) => `Tâche ${TASK_INFO[k].number}`)
+                        .map((k) => `${en ? "Task" : "Tâche"} ${TASK_INFO[k].number}`)
                         .join(" + ")
                     : en
                       ? "Full mock exam"
@@ -60,7 +62,7 @@ export function SessionList({
               </small>
             </div>
             <span className={`badge ${s.aiEvaluation ? "sage" : "sand"}`}>
-              {range
+              {grade || (range
                 ? `NCLC ${range.lower === 3 ? "<4" : range.lower}–${range.upper === 10 ? "10+" : range.upper}`
                 : s.aiEvaluation
                   ? en
@@ -68,7 +70,7 @@ export function SessionList({
                     : "Corrigé"
                   : en
                     ? "Ready for feedback"
-                    : "À corriger"}
+                    : "À corriger")}
             </span>
             <ArrowUpRight size={17} />
           </button>
