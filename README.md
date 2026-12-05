@@ -70,7 +70,7 @@ are excluded. See [setup details](LOCAL-SETUP.md#error-logs).
 
 ## Grading and reliability
 
-Both graders use `src/services/evaluationInstructions.ts`, the supplied
+The browser sends the catalog reference, answers, practice task selection and feedback language. Vercel resolves the question from the catalog, builds the grading and verification requests, and returns the checked assessment. Both graders use `src/services/evaluationInstructions.ts`, the supplied
 [assessment guide](docs/tcf-writing-evaluation-guide.md), and the evidence validator.
 A task receives a pedagogical CEFR range only when supporting excerpts can be
 verified against the learner's original text. Full-mock NCLC projections remain
@@ -78,7 +78,7 @@ broad, optional and non-official. An isolated task does not determine final /20
 or NCLC. A separate request to the starting model checks proposed edits, examples and the edited text. A rejected edit triggers a final check of the retained edits. If the second check is unavailable, the report labels edits anchored to the submitted text as first-pass suggestions.
 
 There are no automatic evaluation requests. Matching saved reviews are reused
-only when the requested starting model, answer fingerprint and rubric match.
+when the submission, feedback language and rubric version match.
 A successful fallback review is reused rather than restarting the chain. The actual
 model and original requested model are saved separately and shown with the review. Concurrent identical
 requests share one in-flight call. For each model, the optional backup key is tried at most once after a supported

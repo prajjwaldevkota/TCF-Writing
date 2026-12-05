@@ -1,6 +1,6 @@
-import { ExamResult, TaskKey } from '../types/exam';
-import { countFrenchWords } from '../utils/wordCount';
-import type { DimensionScore, MistakeItem } from '../types/aiEvaluation';
+import { ExamResult, TaskKey } from '../types/exam.js';
+import { countFrenchWords } from '../utils/wordCount.js';
+import type { DimensionScore, MistakeItem } from '../types/aiEvaluation.js';
 
 export const LEVELS = ['A1 not achieved', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
 

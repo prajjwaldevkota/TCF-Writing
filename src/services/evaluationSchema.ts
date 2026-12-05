@@ -1,5 +1,5 @@
-import type { TaskKey } from '../types/exam';
-import { LEVELS } from './pedagogicalAssessment';
+import type { TaskKey } from '../types/exam.js';
+import { LEVELS } from './pedagogicalAssessment.js';
 
 const string = { type: 'STRING' };
 const array = (items: object) => ({ type: 'ARRAY', items });

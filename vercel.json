@@ -5,7 +5,7 @@
   "functions": {
     "api/**/*.ts": {
       "maxDuration": 300,
-      "includeFiles": "{server/**,src/types/**}"
+      "includeFiles": "{server/**,src/types/**,docs/tcf-writing-evaluation-guide.md,docs/tcf-task3-anchors.md,src/data/questions.json}"
     }
   },
   "rewrites": [

@@ -228,7 +228,7 @@ payloads still pass through the normal evidence validator before display.
 
 Cache expiry affects reuse, not deletion: expired jobs remain retrievable by
 their owner/capability and are retained until explicitly removed. Existing saved
-feedback continues to be reused when its model, prompt hash and rubric match.
+feedback continues to be reused when its submission fingerprint and rubric version match.
 Concurrent requests with different new job IDs can both miss the server cache;
 the existing browser in-flight deduplication still combines identical concurrent
 requests within that tab. Cache acknowledgement failures leave valid feedback

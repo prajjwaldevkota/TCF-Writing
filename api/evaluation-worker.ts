@@ -1,3 +1,4 @@
+import { prepareReview } from "../server/reviewSubmission.js";
 import { NOVA_MODEL } from "../server/geminiModels.js";
 import { requestNova } from "../server/novaRequest.js";
 import { invalidGeminiKey, prepareGeminiRequest, isSingleTaskReview, gradingAttemptMs, singleTaskGradingMs } from "../server/geminiRequest.js";
@@ -5,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import {
   UUID, json, database, getJob, terminal, workerAuthorized, attemptPlan,
   type EvaluationJob,
-  cacheableResponse,
+  cacheableResponse, gradingOutput,
 } from "../server/evaluationJobs.js";
 import { persistErrorLog, errorType, providerCode, retrySeconds } from "../server/errorLogs.js";
 
@@ -59,7 +60,12 @@ export async function handler(request: Request): Promise<Response> {
       return json({ ok: true });
     }
     const started = Date.now();
-    const single = isSingleTaskReview(job.input.request);
+    const gradingRequest = job.input.request ?? prepareReview(job.input.submission, job.input.combination)?.request;
+    if (!gradingRequest) {
+      await update({ status: "failed", error_code: "invalid_submission" });
+      return json({ ok: true });
+    }
+    const single = isSingleTaskReview(gradingRequest);
     const deadline = single ? Date.parse(job.created_at) + singleTaskGradingMs : Infinity;
     const remaining = deadline - started;
     if (remaining <= 0) {
@@ -77,10 +83,10 @@ export async function handler(request: Request): Promise<Response> {
       // Exactly one provider request per invocation; QStash owns retries/backoff.
       const signal = AbortSignal.timeout(Math.min(remaining, attempt.model === NOVA_MODEL ? 90_000 : gradingAttemptMs(attempt.model, single)));
       const response = attempt.model === NOVA_MODEL
-        ? await requestNova(attempt.model, job.input.request, attempt.value, signal)
+        ? await requestNova(attempt.model, gradingRequest, attempt.value, signal)
         : await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": attempt.value },
-        body: JSON.stringify(prepareGeminiRequest(attempt.model, job.input.request)), signal,
+        body: JSON.stringify(prepareGeminiRequest(attempt.model, gradingRequest)), signal,
       });
       status = response.status;
       const text = await response.text();
@@ -98,7 +104,7 @@ export async function handler(request: Request): Promise<Response> {
       code = type === "TimeoutError" || type === "AbortError" ? "timeout" : "network_error";
     }
     if (payload && typeof payload === "object") {
-      await update({ status: "completed", response: payload, model: attempt.model, key_source: attempt.source, error_code: null,
+      await update({ status: "completed", response: job.input.request ? payload : gradingOutput(payload), model: attempt.model, key_source: attempt.source, error_code: null,
         cache_key: cacheableResponse(payload) ? job.cache_key || null : null,
         // The browser must accept the evidence-validated assessment before
         // this completed provider response becomes a reusable cache entry.

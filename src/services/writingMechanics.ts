@@ -1,5 +1,5 @@
-import type { TaskKey, TaskRequirement } from '../types/exam';
-import { taskWordCount } from '../utils/wordCount';
+import type { TaskKey, TaskRequirement } from '../types/exam.js';
+import { taskWordCount } from '../utils/wordCount.js';
 
 function tokens(text: string) {
   return Array.from(text.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*/gu), match => ({

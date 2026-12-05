@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import ts from "typescript";
 const source = ts
-  .transpileModule(fs.readFileSync("api/gemini.ts", "utf8"), {
+  .transpileModule(fs.readFileSync("server/providerTransport.ts", "utf8"), {
     compilerOptions: {
       module: ts.ModuleKind.ESNext,
       target: ts.ScriptTarget.ES2022,
@@ -13,9 +13,10 @@ const source = ts
     /(["'])\.\.\/server\/errorLogs\.js\1/,
     JSON.stringify(errorLogsUrl),
   ).replace("../server/novaRequest.js", moduleUrl(compile("server/novaRequest.ts"))).replace("../server/geminiModels.js", modelsUrl).replace("../server/requestBody.js", moduleUrl(compile("server/requestBody.ts"))).replace("../server/geminiRequest.js", moduleUrl(compile("server/geminiRequest.ts"))).replace("../server/reviewAuth.js", moduleUrl(compile("server/reviewAuth.ts")));
-const { default: { fetch: handler } } = await import(
+const { callProvider } = await import(
   "data:text/javascript;base64," + Buffer.from(source).toString("base64")
 );
+const handler = async req => callProvider(req, await req.json());
 const names = [
   "aws_bearer_token_bedrock", "AWS_BEARER_TOKEN_BEDROCK",
   "ERGO_AWS_KEY",
@@ -65,15 +66,7 @@ function arrange(primary, backup, responses, legacy = "") {
 }
 const success = () => new Response('{"candidates":[]}', { status: 200 });
 try {
-  arrange("fixture", "", []);
-  assert.equal((await handler(request({ ...body, padding: "é".repeat(100_000) }))).status, 413);
-  assert.equal(calls.length, 0);
   arrange("", "", []);
-  for (const headers of [{}, { Authorization: "Bearer expired" }]) {
-    const denied = await handler(new Request("https://fixture/api/gemini", { method: "POST", headers }));
-    assert.equal(denied.status, 401);
-    assert.equal(calls.length, 0);
-  }
   const missing = await handler(request());
   assert.equal(missing.status, 503);
   assert.equal(missing.headers.get("X-TCF-Error"), "server_not_configured");
@@ -170,22 +163,6 @@ try {
     400,
   );
   assert.equal((await handler(request(null))).status, 400);
-  assert.equal(
-    (
-      await handler(
-        new Request("https://fixture/api/gemini", {
-          method: "POST",
-          headers: { Authorization: "Bearer fixture" },
-          body: "invalid",
-        }),
-      )
-    ).status,
-    400,
-  );
-  assert.equal(
-    (await handler(new Request("https://fixture/api/gemini"))).status,
-    405,
-  );
   assert.equal(calls.length, 0);
   arrange("primary-sentinel", "backup-sentinel", [
     new Response("primary-sentinel", { status: 429 }),

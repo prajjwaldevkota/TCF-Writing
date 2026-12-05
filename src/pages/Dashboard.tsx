@@ -11,7 +11,7 @@ import { MistakesView } from '../components/MistakesView';
 import { DashboardAnalytics } from '../components/DashboardAnalytics';
 
 import { useLanguage } from '../context/LanguageContext';
-import { mapScoreToTcfCanadaLevels } from '../services/geminiEvaluator';
+import { mapScoreToTcfCanadaLevels } from '../utils/scoreLevels';
 import {
   BarChart3,
   CheckCircle2,

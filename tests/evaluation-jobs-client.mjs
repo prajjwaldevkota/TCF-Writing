@@ -185,7 +185,7 @@ try {
   await queueEvaluation({ ...input, force: true });
   assert.notEqual(references.at(-1).id, cachedId, "Explicit fresh review creates a new job");
   assert.equal(references.at(-1).force, true, "Fresh-review intent reaches the server cache");
-  assert.equal(references.at(-1).rubricVersion, "test-v1");
+  assert.equal(references.at(-1).rubricVersion, undefined);
   const oldRubricJob = references.at(-1).id;
   await queueEvaluation({ ...input, rubricVersion: "test-v2" });
   assert.notEqual(references.at(-1).id, oldRubricJob, "A rubric change must invalidate browser job reuse");

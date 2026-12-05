@@ -1,5 +1,5 @@
-import type { ExamResult, TaskKey } from '../types/exam';
-import type { PedagogicalAssessment, PedagogicalTask } from './pedagogicalAssessment';
+import type { ExamResult, TaskKey } from '../types/exam.js';
+import type { PedagogicalAssessment, PedagogicalTask } from './pedagogicalAssessment.js';
 
 type Dispatch = (request: Record<string, unknown>) => Promise<unknown>;
 

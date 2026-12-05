@@ -1,8 +1,8 @@
-import { isSingleTaskReview } from "../server/geminiRequest.js";
+import { prepareReview } from "../server/reviewSubmission.js";
 import { limitedBody } from "../server/requestBody.js";
 import { reviewAccount } from "../server/reviewAuth.js";
 import {
-  UUID, MODELS, hash, json, database, getJob, getJobStatus, publicJob, queueConfig,
+  UUID, hash, json, database, getJob, getJobStatus, publicJob, queueConfig,
   publishJob, attemptPlan, terminal,
   cacheFingerprint, cachedJob, cacheableResponse,
 } from "../server/evaluationJobs.js";
@@ -46,19 +46,19 @@ export async function handler(request: Request): Promise<Response> {
     if (text === null) return json({ error: "request_too_large" }, 413);
     let body;
     try { body = JSON.parse(text); } catch { return json({ error: "invalid_request" }, 400); }
-    if (!body || !UUID.test(body.id) || !UUID.test(body.token) || !MODELS.includes(body.model) ||
-        !Array.isArray(body.request?.contents) || !body.submission?.answers)
+    if (!body || !UUID.test(body.id) || !UUID.test(body.token) || body.request || body.model)
       return json({ error: "invalid_request" }, 400);
-    if (!attemptPlan(body.model).length) return json({ error: "missing_credentials" }, 503);
-    const input = { model: body.model, request: body.request, submission: body.submission };
-    const inputHash = hash(JSON.stringify(input));
+    const review = prepareReview(body.submission);
+    if (!review) return json({ error: "invalid_submission" }, 400);
+    const input = { model: review.model, submission: review.submission, combination: review.result.combination };
+    const inputHash = hash(JSON.stringify(review.submission));
     let job = await getJob(body.id);
     if (job && ((job.user_id && job.user_id !== userId) || job.token_hash !== hash(body.token) || job.input_hash !== inputHash))
       return json({ error: "job_conflict" }, 409);
     if (!job) {
+      if (!attemptPlan(review.model).length) return json({ error: "missing_credentials" }, 503);
       const scope = `user:${userId}`;
-      const rubricVersion = typeof body.rubricVersion === "string" && body.rubricVersion.length <= 100 ? body.rubricVersion : null;
-      const cacheKey = rubricVersion ? cacheFingerprint(body.model, body.request, rubricVersion) : null;
+      const cacheKey = cacheFingerprint(review.model, review.request, review.rubricVersion);
       const cached = cacheKey && body.force !== true ? await cachedJob(scope, cacheKey) : undefined;
       // Ignore a concurrent insert of the same id, then verify its capability
       // and input below. Never overwrite another job or reset running work.
@@ -76,7 +76,7 @@ export async function handler(request: Request): Promise<Response> {
         return json({ error: "job_conflict" }, 409);
     }
     if (!job.message_id && !terminal(job.status)) {
-      const messageId = await publishJob(job.id, isSingleTaskReview(job.input.request));
+      const messageId = await publishJob(job.id, review.keys.length === 1);
       // Only metadata is patched: a fast worker may already have completed.
       await database(`evaluation_jobs?id=eq.${job.id}`, {
         method: "PATCH", body: JSON.stringify({ message_id: messageId }),

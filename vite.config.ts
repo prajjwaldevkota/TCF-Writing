@@ -34,6 +34,7 @@ export default defineConfig(({ mode }) => {
             "AWS_BEARER_TOKEN_BEDROCK",
             "aws_bearer_token_bedrock",
             "ERGO_AWS_KEY",
+            "GEMINI_MODEL",
             "GEMINI_API_KEY",
             "GEMINI_BACKUP_KEY",
             "GEMINI_BACKUP_API_KEY",

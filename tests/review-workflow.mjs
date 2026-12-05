@@ -48,9 +48,11 @@ const source = compile("src/services/reviewWorkflow.ts").replace(
   /^import .*;\n/gm,
   "",
 );
-const setup = `const NOVA_MODEL = "global.amazon.nova-2-lite-v1:0";
+const setup = `const RUBRIC_VERSION = "current"; const NOVA_MODEL = "global.amazon.nova-2-lite-v1:0";
 import {savedGeminiReview} from ${JSON.stringify(state)};
-const {buildEvaluationInstructions,instructionFingerprint,getActiveEvaluatedTasks,evaluateTcfSubmissionWithGemini,getGeminiModel}=globalThis.__reviewFixture;
+const {instructionFingerprint,evaluateTcfSubmissionWithGemini}=globalThis.__reviewFixture;
+const submissionData=()=>({});
+const requestReview=evaluateTcfSubmissionWithGemini;
 const pendingEvaluationJobMatches=(_id, model)=>globalThis.__reviewFixture.matchingJob === true || globalThis.__reviewFixture.matchingJob === model;
 `;
 try {
@@ -73,7 +75,6 @@ try {
   const duplicate = reviewSubmission({});
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(calls, 1);
-  assert.equal(lastModel, "global.amazon.nova-2-lite-v1:0", "New mock exams use Nova");
   release();
   assert.equal(await first, await duplicate);
   const force = reviewSubmission(result, true);
@@ -89,7 +90,7 @@ try {
   release();
   await changed;
   hash = "same";
-  model = "gemini-other";
+  hash = "another-input";
   const newModel = reviewSubmission(result);
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(calls, 4, "Changing model must not reuse an older model review");
@@ -104,13 +105,6 @@ try {
   assert.equal(calls, beforeResume + 1, "Recover a requested job even when older feedback is saved");
   release();
   assert.equal(await resumed, review);
-  model = "gemini-4-hydrogen";
-  globalThis.__reviewFixture.matchingJob = "gemini-3.6-flash";
-  const legacy = resumeSubmissionReview(result);
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(lastModel, "gemini-3.6-flash", "Resume the pending Flash job after the default changes");
-  release();
-  assert.equal(await legacy, review);
 } finally {
   globalThis.localStorage = storage;
   delete globalThis.__reviewFixture;

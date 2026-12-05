@@ -18,7 +18,7 @@ import {
 } from 'recharts';
 import { ExamResult } from '../types/exam';
 import { SavedMistake, CefrLevel } from '../types/aiEvaluation';
-import { mapScoreToTcfCanadaLevels } from '../services/geminiEvaluator';
+import { mapScoreToTcfCanadaLevels } from '../utils/scoreLevels';
 import { CANONICAL_CATEGORIES, normalizeCategory } from '../utils/mistakesStorage';
 import { useLanguage } from '../context/LanguageContext';
 import {

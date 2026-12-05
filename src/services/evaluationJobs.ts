@@ -1,6 +1,6 @@
 import { supabase } from "../lib/supabase";
 import { createLogRequestId } from "./errorLogging";
-import { instructionFingerprint } from "./evaluationInstructions";
+import { instructionFingerprint } from "../utils/reviewSubmission";
 import type { ExamResult } from "../types/exam";
 
 interface JobReference {
@@ -38,23 +38,29 @@ function read(key: string): JobReference | null {
     return ref && uuid.test(ref.id) && uuid.test(ref.token) ? ref : null;
   } catch { return null; }
 }
-export function hasPendingEvaluationJob(submissionId?: string, owner?: string): boolean {
-  if (!submissionId) return false;
+function pendingReference(submissionId?: string, owner?: string, legacyOnly = false): JobReference | null {
+  if (!submissionId) return null;
   try {
+    const prefix = jobPrefix(owner) + encodeURIComponent(submissionId) + ":";
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
-      if (key?.startsWith(jobPrefix(owner))) {
+      if (key?.startsWith(prefix) && (!legacyOnly || !key.startsWith(prefix + "server-v1:"))) {
         const ref = read(key);
-        if (ref?.submissionId === submissionId && ref.pending) return true;
+        if (ref?.pending && ref.submissionId === submissionId) return ref;
       }
     }
-  } catch { /* Storage may be unavailable; reviews still work for this tab. */ }
-  return false;
+  } catch { /* Storage may be unavailable. */ }
+  return null;
+}
+
+export function hasPendingEvaluationJob(submissionId?: string, owner?: string): boolean {
+  return !!pendingReference(submissionId, owner);
 }
 
 export function pendingEvaluationJobMatches(submissionId: string | undefined, model: string, fingerprint: string, owner?: string): boolean {
   const ref = read(referenceKey(submissionId, model, fingerprint, owner));
-  return !!ref?.pending && ref.submissionId === submissionId;
+  return (!!ref?.pending && ref.submissionId === submissionId) ||
+    (model === "server-v1" && !!pendingReference(submissionId, owner, true));
 }
 export async function queueEvaluation(input: {
   // Only requested jobs are created; page-open recovery checks the fingerprint first.
@@ -66,9 +72,10 @@ export async function queueEvaluation(input: {
   language: "en" | "fr";
   rubricVersion?: string;
   force?: boolean;
-}): Promise<{ payload: any; model: string; keySource: "primary" | "backup"; acceptCache: () => Promise<void>; rejectCache: () => void } | null> {
+}): Promise<{ job: { id: string; token: string }; payload: any; model: string; keySource: "primary" | "backup"; acceptCache: () => Promise<void>; rejectCache: () => void } | null> {
   const key = referenceKey(input.result.id, input.model, input.fingerprint, input.owner);
-  const previous = read(key);
+  const legacy = input.model === "server-v1" ? pendingReference(input.result.id, input.owner, true) : null;
+  const previous = legacy ?? read(key);
   const requestSignature = await instructionFingerprint(JSON.stringify(input.request));
   const reusable = previous?.pending || (!input.force && !previous?.failed && previous?.rubricVersion === input.rubricVersion && previous?.requestSignature === requestSignature);
   const ref: JobReference = previous && reusable ? previous : {
@@ -106,16 +113,12 @@ export async function queueEvaluation(input: {
   }
   let response: Response;
   try {
-    const r = input.result;
-    response = await fetch("/api/evaluate", {
+    response = legacy ? await fetch(`/api/evaluate?id=${ref.id}`, {
+      headers: { "X-TCF-Job-Token": ref.token }, signal: AbortSignal.timeout(10_000), cache: "no-store",
+    }) : await fetch("/api/evaluate", {
       method: "POST", headers: { "Content-Type": "application/json", ...auth },
       body: JSON.stringify({
-        id: ref.id, token: ref.token, model: input.model, request: input.request,
-        rubricVersion: input.rubricVersion, force: input.force === true || previous?.failed === true,
-        submission: {
-          id: r.id, answers: r.answers, combination: r.combination,
-          isPracticeMode: r.isPracticeMode, practiceTask: r.practiceTask, practiceTasks: r.practiceTasks,
-        },
+        id: ref.id, token: ref.token, submission: input.request, force: input.force === true || previous?.failed === true,
       }), signal: AbortSignal.timeout(20_000),
     });
   } catch { throw interrupted(); }
@@ -195,12 +198,19 @@ export async function queueEvaluation(input: {
     }
     ref.pending = false;
     ref.failed = current.status === "failed";
+    if (legacy) {
+      // Retire only the recovered legacy capability, leaving other submissions alone.
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const oldKey = localStorage.key(i);
+        if (oldKey && oldKey !== key && oldKey.startsWith(jobPrefix(input.owner)) && read(oldKey)?.id === ref.id) localStorage.removeItem(oldKey);
+      }
+    }
     save();
     if (current.status === "failed") throw new Error(en
       ? `The review could not finish (${current.error_code || "job_failed"}). Your writing is saved; you can request a new review.`
       : `La correction n’a pas abouti (${current.error_code || "job_failed"}). Votre texte est sauvegardé ; vous pouvez demander un nouveau bilan.`);
     return {
-      payload: current.response, model: current.model, keySource: current.key_source,
+      job: { id: ref.id, token: ref.token }, payload: current.response, model: current.model, keySource: current.key_source,
       acceptCache: async () => {
         if (current.cache_expires_at) return;
         try {

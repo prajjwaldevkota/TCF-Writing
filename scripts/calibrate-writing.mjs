@@ -24,7 +24,7 @@ const bundle = await build({
       ].map(path => `export * from "${path}";`).join('\n');
     },
   }],
-  build: { write: false, minify: false, lib: { entry: 'calibration-entry', formats: ['es'], fileName: 'calibration' } },
+  build: { rollupOptions: { external: ["node:fs"] }, write: false, minify: false, lib: { entry: 'calibration-entry', formats: ['es'], fileName: 'calibration' } },
 });
 const code = bundle[0].output.find(chunk => chunk.type === 'chunk' && chunk.isEntry).code;
 const { buildEvaluationInstructions, validatePedagogicalAssessment, safeParseGeminiJson,

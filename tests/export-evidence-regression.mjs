@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
-const compile = file => ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022}}).outputText;
+const compile = file => ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022}}).outputText.replace(/(from ['"])(\.[^'"]+)\.js(['"])/g,'$1$2$3');
 const url = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
 const practiceUrl = url(compile('src/utils/practice.ts'));
 const wordsUrl = url(compile('src/utils/wordCount.ts'));
@@ -33,7 +33,7 @@ const { findOriginalExcerpt,validatePedagogicalAssessment } = await import(pedag
 assert.equal(findOriginalExcerpt('Il a dit « oui ».', 'Il a dit " oui ".'), 'Il a dit « oui ».');
 assert.equal(findOriginalExcerpt('lʼappartement', "l'appartement"), 'lʼappartement');
 assert.equal(findOriginalExcerpt('je suis aller', 'je suis allé'), null, 'Never turn corrected wording into evidence');
-const instructionSource = compile('src/services/evaluationInstructions.ts')
+const instructionSource = compile('src/services/evaluationInstructions.ts').replace('../utils/reviewVersion', url(compile('src/utils/reviewVersion.ts')))
  .replace(/import anchors from [^;]+;/, () => `const anchors = ${JSON.stringify(fs.readFileSync('docs/tcf-task3-anchors.md','utf8'))};`)
  .replace(/(['"])\.\/writingMechanics\1/, () => JSON.stringify(url(compile('src/services/writingMechanics.ts').replace(/(['"])\.\.\/utils\/wordCount\1/,JSON.stringify(wordsUrl)))))
  .replace(/(['"])\.\/evaluationSchema\1/, () => JSON.stringify(url(compile('src/services/evaluationSchema.ts').replace(/(['"])\.\/pedagogicalAssessment\1/,JSON.stringify(pedagogicalUrl)))))

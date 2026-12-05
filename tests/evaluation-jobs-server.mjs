@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { serverRuntime } from "./helpers/server-runtime.mjs";
 
 const runtime = await serverRuntime();
-const envNames = ["aws_bearer_token_bedrock", "AWS_BEARER_TOKEN_BEDROCK", "ERGO_AWS_KEY", "EVALUATION_QUEUE_ENABLED", "EVALUATION_PUBLIC_URL", "EVALUATION_WORKER_SECRET", "QSTASH_TOKEN", "SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "GEMINI_API_KEY", "GEMINI_BACKUP_KEY", "GEMINI_BACKUP_API_KEY", "VITE_GEMINI_API_KEY"];
+const envNames = ["GEMINI_MODEL", "aws_bearer_token_bedrock", "AWS_BEARER_TOKEN_BEDROCK", "ERGO_AWS_KEY", "EVALUATION_QUEUE_ENABLED", "EVALUATION_PUBLIC_URL", "EVALUATION_WORKER_SECRET", "QSTASH_TOKEN", "SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "GEMINI_API_KEY", "GEMINI_BACKUP_KEY", "GEMINI_BACKUP_API_KEY", "VITE_GEMINI_API_KEY"];
 const savedEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 const oldFetch = globalThis.fetch;
 const oldWarn = console.warn;
@@ -18,9 +18,9 @@ let claimFails = false;
 const response = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const clone = value => JSON.parse(JSON.stringify(value));
 const requestBody = () => ({
-  id: randomUUID(), token: randomUUID(), model: "gemini-4-hydrogen",
-  request: { contents: [{ role: "user", parts: [{ text: "private essay" }] }] },
-  submission: { id: "local-submission", answers: { task1: "private essay" } },
+  id: randomUUID(), token: randomUUID(),
+  submission: { year: "2026", month: "Août", combinationNumber: 1, practiceTasks: ["task1"], language: "en",
+    answers: {task1:"private essay",task2:"",task3:""} },
 });
 const enqueue = (body, headers = { Authorization: "Bearer valid-session" }) => runtime.evaluate(new Request("https://app.example/api/evaluate", {
   method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body),
@@ -112,7 +112,9 @@ try {
   assert.equal(publications[0].options.headers["Upstash-Timeout"], "150s");
   assert.equal((await enqueue(first)).status, 202);
   assert.equal(publications.length, 1, "Lost acknowledgements reuse the published job");
-  assert.equal((await enqueue({ ...first, request: { contents: [] } })).status, 409);
+  assert.equal((await enqueue({ ...first, request: { contents: [] } })).status, 400);
+  assert.equal((await enqueue({ ...first, submission: { ...first.submission, language: "fr" } })).status, 409);
+  assert.equal(jobs.get(first.id).input.request, undefined);
   assert.equal((await status(first, randomUUID())).status, 404);
   const visible = await (await status(first)).json();
   assert(!JSON.stringify(visible).includes("private essay"));
@@ -141,10 +143,9 @@ try {
   assert.equal(providerCalls.length, 2, "Duplicate completed delivery does not spend quota");
   await failureCallback(first.id);
   assert.equal(jobs.get(first.id).status, "completed", "Late failure callback cannot erase success");
-  assert.deepEqual((await (await status(first)).json()).response, { candidates: [] });
+  assert.equal((await (await status(first)).json()).response, null);
 
   const single = requestBody();
-  single.request.generationConfig = { responseSchema: { properties: { tasks: { properties: { task1: {} } } } } };
   await enqueue(single);
   assert.equal(publications.at(-1).options.headers["Upstash-Retry-Delay"], "min(10000, 2000 * pow(2, retried))");
   jobs.get(single.id).created_at = new Date(Date.now() - 151_000).toISOString();
@@ -190,7 +191,8 @@ try {
     ["gemini-3.6-flash", "primary-sentinel"],
   ]);
 
-  const lite = { ...requestBody(), model: "gemini-3.5-flash-lite" };
+  process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
+  const lite = requestBody();
   await enqueue(lite);
   const beforeLite = providerCalls.length;
   providerResponses = [response({}, 503), response({}, 503), response({ candidates: [] })];
@@ -203,13 +205,14 @@ try {
   assert.equal(jobs.get(lite.id).status, "completed");
 
   // Resume a pre-deployment Lite job after its primary model returned 503.
-  const resumed = { ...requestBody(), model: "gemini-3.5-flash-lite" };
+  const resumed = requestBody();
   await enqueue(resumed);
   Object.assign(jobs.get(resumed.id), { status: "retrying", attempts: 1, next_step: 2 });
   providerResponses = [response({ candidates: [] })];
   assert.equal((await work(resumed.id)).status, 200);
   assert.equal(jobs.get(resumed.id).model, "gemini-3.6-flash");
 
+  delete process.env.GEMINI_MODEL;
   const concurrent = requestBody();
   await enqueue(concurrent);
   let release;
@@ -272,7 +275,7 @@ try {
   const duplicate = { ...cacheRequest, id: randomUUID(), token: randomUUID(), submission: { ...cacheRequest.submission, id: "another-copy" } };
   const hit = await enqueue(duplicate, privateCache);
   assert.equal(hit.status, 200);
-  assert.deepEqual((await hit.json()).response, cachePayload);
+  assert.equal((await hit.json()).response, null, "The polling client receives no provider envelope");
   assert.equal(publications.length, beforeCache, "A cache hit must not publish another queue message");
   assert.equal(providerCalls.length, providerCount, "A cache hit must not call Gemini");
   assert.equal(jobs.get(duplicate.id).attempts, 0);
@@ -283,11 +286,8 @@ try {
   assert.equal((await status(duplicate, cacheRequest.token)).status, 404);
 
   for (const change of [
-    { request: { contents: [{ role: "user", parts: [{ text: "changed essay or question" }] }] } },
-    { model: "gemini-3.6-flash" },
-    { rubricVersion: "rubric-v2" },
-    { request: { ...cacheRequest.request, generationConfig: { temperature: 0.9 } } },
-    { request: { ...cacheRequest.request, systemInstruction: { parts: [{ text: "Reply in French" }] } } },
+    { submission: { ...cacheRequest.submission, language: "fr" } },
+    { submission: { ...cacheRequest.submission, answers: {task1:"changed essay",task2:"",task3:""} } },
     { force: true },
   ]) {
     const changed = { ...cacheRequest, ...change, id: randomUUID(), token: randomUUID() };
@@ -307,7 +307,7 @@ try {
   assert.equal((await enqueue({ ...ownerCache, id: randomUUID(), token: randomUUID() }, { Authorization: "Bearer other-session" })).status, 202, "Owners must not share private cache entries");
   assert.equal((await enqueue({ ...ownerCache, id: randomUUID(), token: randomUUID() }, { Authorization: "Bearer forged-session" })).status, 401);
 
-  const blocked = { ...requestBody(), rubricVersion: "blocked-rubric" };
+  const blocked = { ...requestBody(), force: true };
   await enqueue(blocked, privateCache);
   providerResponses = [response({ candidates: [{ finishReason: "MAX_TOKENS", content: cachePayload.candidates[0].content }] })];
   await work(blocked.id);
@@ -316,9 +316,7 @@ try {
 
   process.env.AWS_BEARER_TOKEN_BEDROCK = "nova-sentinel";
   const novaExam = requestBody();
-  novaExam.model = "global.amazon.nova-2-lite-v1:0";
-  novaExam.request.systemInstruction = { parts: [{ text: "Grade this exam" }] };
-  novaExam.request.generationConfig = { responseSchema: { type: "OBJECT", required: ["tasks"], properties: { tasks: { type: "OBJECT" } } } };
+  novaExam.submission.practiceTasks = null;
   for (const firstResponse of [response({}, 429), response({ stopReason: "end_turn", output: { message: { content: [{ text: "{}" }] } } })]) {
     const exam = { ...novaExam, id: randomUUID() };
     assert.equal((await enqueue(exam)).status, 202);

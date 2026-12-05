@@ -31,7 +31,7 @@ export interface ExamAnswers {
   task3: string;
 }
 
-import { AIEvaluation } from './aiEvaluation';
+import { AIEvaluation } from './aiEvaluation.js';
 
 export interface DualAiEvaluation {
   gemini: AIEvaluation | null;

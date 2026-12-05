@@ -17,7 +17,7 @@ export interface EvaluationJob {
   user_id: string | null;
   token_hash: string;
   input_hash: string;
-  input: { model: string; request: Record<string, unknown>; submission: unknown };
+  input: { model: string; request?: Record<string, unknown>; submission: unknown; combination?: import("../src/types/exam.js").ExamCombination };
   status: "queued" | "running" | "retrying" | "completed" | "failed";
   attempts: number;
   next_step: number;
@@ -39,6 +39,20 @@ export function cacheFingerprint(model: string, request: unknown, rubricVersion:
   const canonical = (value: any): any => Array.isArray(value) ? value.map(canonical)
     : value && typeof value === "object" ? Object.fromEntries(Object.keys(value).sort().map(key => [key, canonical(value[key])])) : value;
   return hash(JSON.stringify(canonical({ model, request, rubricVersion })));
+}
+// Persist only grading text and completion status from a new provider response.
+export function gradingOutput(payload: any) {
+  const candidate = payload?.candidates?.[0];
+  return {
+    serverReview: true,
+    candidates: candidate ? [{
+      finishReason: candidate.finishReason,
+      content: { parts: (Array.isArray(candidate.content?.parts) ? candidate.content.parts : [])
+        .filter((part: any) => part && !part.thought && typeof part.text === "string")
+        .map((part: { text: string }) => ({ text: part.text })) },
+    }] : [],
+    ...(payload?.promptFeedback?.blockReason && { promptFeedback: { blockReason: payload.promptFeedback.blockReason } }),
+  };
 }
 export function cacheableResponse(value: any): boolean {
   const candidate = value?.candidates?.[0];
@@ -92,7 +106,7 @@ export async function getJobStatus(id: string): Promise<JobStatus | undefined> {
 export function publicJob(job: Omit<JobStatus, "token_hash">) {
   return {
     id: job.id, status: job.status, attempts: job.attempts,
-    response: job.status === "completed" ? job.response : null,
+    response: job.status === "completed" && !(job.response as { serverReview?: boolean } | null)?.serverReview ? job.response : null,
     model: job.model, key_source: job.key_source, error_code: job.error_code,
     cache_expires_at: job.cache_expires_at || null,
   };

@@ -5,7 +5,7 @@ const url = (source) => 'data:text/javascript;base64,' + Buffer.from(source).toS
 const compile = (file) => ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions: {module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022}}).outputText;
 const storage = await import(url(compile('src/utils/storage.ts')));
 const wordCount = url(compile('src/utils/wordCount.ts'));
-const pedagogical = await import(url(compile('src/services/pedagogicalAssessment.ts').replace("'../utils/wordCount'", JSON.stringify(wordCount))));
+const pedagogical = await import(url(compile('src/services/pedagogicalAssessment.ts').replace("'../utils/wordCount.js'", JSON.stringify(wordCount))));
 const {countFrenchWords, taskWordCount} = await import(wordCount);
 
 const answers = {task1:'Bonjour voici une réponse pour mes amis.',task2:'',task3:''};

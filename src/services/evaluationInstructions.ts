@@ -1,11 +1,13 @@
-import { evidenceExcerpts } from '../utils/evidenceExcerpts';
-import guide from '../../docs/tcf-writing-evaluation-guide.md?raw';
-import type { ExamResult, TaskKey } from '../types/exam';
-import { mockProjectionEligibility } from './pedagogicalAssessment';
-import { writingFacts } from './writingMechanics';
-import { evaluationSchema } from './evaluationSchema';
-import anchors from '../../docs/tcf-task3-anchors.md?raw';
-export const RUBRIC_VERSION='pedagogical-evidence-v10';
+import { evidenceExcerpts } from '../utils/evidenceExcerpts.js';
+import { readFileSync } from 'node:fs';
+const guide = readFileSync('docs/tcf-writing-evaluation-guide.md','utf8');
+import type { ExamResult, TaskKey } from '../types/exam.js';
+import { mockProjectionEligibility } from './pedagogicalAssessment.js';
+import { writingFacts } from './writingMechanics.js';
+import { evaluationSchema } from './evaluationSchema.js';
+const anchors = readFileSync('docs/tcf-task3-anchors.md','utf8');
+import { RUBRIC_VERSION } from "../utils/reviewVersion.js";
+export { RUBRIC_VERSION };
 /** Build the Gemini grading request used by the simulator and calibration script. */
 export function buildEvaluationInstructions(result:ExamResult,keys:TaskKey[],language:'en'|'fr') {
  const eligibility=mockProjectionEligibility(result,keys);
@@ -44,8 +46,4 @@ ${eligibility.eligible?`This is a complete mock eligible for an OPTIONAL broad N
    systemPrompt, userPrompt, rubricVersion: RUBRIC_VERSION,
    generationConfig: { responseMimeType: "application/json", temperature: 0.1, responseSchema: evaluationSchema(keys) },
  };
-}
-export async function instructionFingerprint(systemPrompt:string) {
- const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(systemPrompt));
- return Array.from(new Uint8Array(bytes),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
