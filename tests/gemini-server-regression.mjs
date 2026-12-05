@@ -12,11 +12,13 @@ const source = ts
   .outputText.replace(
     /(["'])\.\.\/server\/errorLogs\.js\1/,
     JSON.stringify(errorLogsUrl),
-  ).replace("../server/geminiModels.js", modelsUrl).replace("../server/requestBody.js", moduleUrl(compile("server/requestBody.ts"))).replace("../server/geminiRequest.js", moduleUrl(compile("server/geminiRequest.ts"))).replace("../server/reviewAuth.js", moduleUrl(compile("server/reviewAuth.ts")));
+  ).replace("../server/novaRequest.js", moduleUrl(compile("server/novaRequest.ts"))).replace("../server/geminiModels.js", modelsUrl).replace("../server/requestBody.js", moduleUrl(compile("server/requestBody.ts"))).replace("../server/geminiRequest.js", moduleUrl(compile("server/geminiRequest.ts"))).replace("../server/reviewAuth.js", moduleUrl(compile("server/reviewAuth.ts")));
 const { default: { fetch: handler } } = await import(
   "data:text/javascript;base64," + Buffer.from(source).toString("base64")
 );
 const names = [
+  "aws_bearer_token_bedrock", "AWS_BEARER_TOKEN_BEDROCK",
+  "ERGO_AWS_KEY",
   "GEMINI_API_KEY",
   "VITE_GEMINI_API_KEY",
   "GEMINI_BACKUP_KEY",
@@ -221,6 +223,22 @@ try {
     assert.equal(calls.length, 2, "Both Hydrogen keys are tried on deadline");
     assert.equal(logged[0].code, "timeout");
   }
+  const nova = "global.amazon.nova-2-lite-v1:0";
+  const novaRequest = { model: nova, request: { ...body.request, systemInstruction: { parts: [{ text: "Rubric" }] },
+    generationConfig: { responseSchema: { type: "OBJECT", required: ["feedback"], properties: { feedback: { type: "STRING" } } } },
+  } };
+  arrange("", "", []);
+  assert.equal((await handler(request(novaRequest))).headers.get("X-TCF-Model-Unavailable"), "1");
+  const feedback = { feedback: "Bilan" };
+  arrange("", "", [Response.json({ stopReason: "end_turn", output: { message: {
+    content: [{ text: JSON.stringify(feedback) }],
+  } } })]);
+  process.env.aws_bearer_token_bedrock = "nova-sentinel";
+  const novaResponse = await handler(request(novaRequest));
+  assert.equal(novaResponse.status, 200);
+  assert.deepEqual(JSON.parse((await novaResponse.json()).candidates[0].content.parts[0].text), feedback);
+  assert.equal(calls[0].options.headers.Authorization, "Bearer nova-sentinel");
+  assert.match(JSON.parse(calls[0].options.body).system[0].text, /Rubric/);
   // Runtime variables are read for each request, independent of build-time flags.
   arrange("changed-runtime-sentinel", "", [success()]);
   assert.equal((await handler(request())).status, 200);

@@ -1,3 +1,4 @@
+export const NOVA_MODEL = "global.amazon.nova-2-lite-v1:0";
 export const GEMINI_MODELS = [
   { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },
   { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
@@ -8,6 +9,7 @@ export const GEMINI_MODELS = [
 export const MODEL_IDS: string[] = GEMINI_MODELS.map(model => model.id);
 
 export function fallbackModels(initial: string): string[] {
+  if (initial === NOVA_MODEL) return [NOVA_MODEL, ...MODEL_IDS];
   // Old queued jobs can still name 3.1. Its position now leads to a current model.
   if (initial === "gemini-3.1-flash-lite") return ["gemini-3.6-flash", "gemini-3.8-flash"];
   if (initial === "gemini-3.5-flash-lite") return [initial, "gemini-3.6-flash", "gemini-3.8-flash"];

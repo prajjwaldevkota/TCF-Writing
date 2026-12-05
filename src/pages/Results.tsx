@@ -531,8 +531,8 @@ export function Results({
             <p className="muted text-small">
               {feedback.corrections_incomplete
                 ? en
-                  ? "This review has no saved corrections to show. Request a new Gemini review under Review options to check this answer again."
-                  : "Ce bilan ne contient aucune correction enregistrée. Dans Options de correction, demandez une nouvelle correction Gemini pour faire relire ce texte."
+                  ? "This review has no saved corrections to show. Request a new review under Review options to check this answer again."
+                  : "Ce bilan ne contient aucune correction enregistrée. Dans Options de correction, demandez une nouvelle correction pour faire relire ce texte."
                 : en
                   ? "The reviewer returned no corrections for this task."
                   : "Le bilan ne contient pas de correction pour cette tâche."}
@@ -651,8 +651,8 @@ export function Results({
             <>
               <p>
                 {en
-                  ? "A new Gemini review uses the app’s automatic model selection and consumes API quota. Your saved feedback stays available if the request fails."
-                  : "Un nouveau bilan Gemini utilise la sélection automatique du modèle et consomme du quota API. Votre bilan enregistré reste disponible si la demande échoue."}
+                  ? "A new review uses the app’s automatic model selection and consumes API quota. Your saved feedback stays available if the request fails."
+                  : "Un nouveau bilan utilise la sélection automatique du modèle et consomme du quota API. Votre bilan enregistré reste disponible si la demande échoue."}
               </p>
               <div className="row wrap">
                 <button
@@ -661,7 +661,7 @@ export function Results({
                   onClick={() => void review(true)}
                 >
                   <RotateCcw size={14} />
-                  {en ? "New Gemini review" : "Nouvelle correction Gemini"}
+                  {en ? "New review" : "Nouvelle correction"}
                 </button>
                 <button className="text-button" onClick={onSettings}>
                   {en ? "AI settings" : "Réglages IA"}

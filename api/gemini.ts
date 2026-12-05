@@ -1,4 +1,5 @@
-import { MODEL_IDS } from "../server/geminiModels.js";
+import { novaCredential, requestNova } from "../server/novaRequest.js";
+import { NOVA_MODEL, MODEL_IDS } from "../server/geminiModels.js";
 import { limitedBody } from "../server/requestBody.js";
 import { prepareGeminiRequest, invalidGeminiKey } from "../server/geminiRequest.js";
 import { reviewAccount } from "../server/reviewAuth.js";
@@ -15,7 +16,7 @@ import type { ErrorLogEntry } from "../src/types/errorLog.js";
 // Node.js permits waiting for the full provider response beyond Edge's 25s
 // initial-response deadline. Keep room for two 120s attempts and diagnostics.
 export const config = { maxDuration: 300 };
-const allowedModels = new Set(MODEL_IDS);
+const allowedModels = new Set([NOVA_MODEL, ...MODEL_IDS]);
 const headers = {
   "Content-Type": "application/json",
   "Cache-Control": "no-store",
@@ -52,21 +53,6 @@ export async function handler(request: Request): Promise<Response> {
       ? [{ value: backup, source: "backup" }]
       : []),
   ];
-  if (!keys.length) {
-    await log({
-      stage: "configuration",
-      code: "missing_credentials",
-      http_status: 503,
-    });
-    return jsonError(
-      "The deployment's Gemini credentials are not configured.",
-      503,
-      {
-        "X-TCF-Error": "server_not_configured",
-        "X-TCF-No-Retry": "1",
-      },
-    );
-  }
   let body: any;
   try {
     const text = await limitedBody(request, 200_000);
@@ -83,6 +69,35 @@ export async function handler(request: Request): Promise<Response> {
   ) {
     await log({ stage: "request", code: "invalid_request", http_status: 400 });
     return jsonError("Invalid Gemini request.", 400);
+  }
+  if (body.model === NOVA_MODEL) {
+    const token = novaCredential();
+    if (token) {
+      try {
+        const timeout = Number.isSafeInteger(body.timeoutMs) ? Math.max(1, Math.min(body.timeoutMs, 90_000)) : 90_000;
+        const response = await requestNova(NOVA_MODEL, body.request, token, AbortSignal.timeout(timeout));
+        if (response.ok) return new Response(response.body, { headers: { ...responseHeaders, "X-TCF-Key-Source": "primary" } });
+        await log({ stage: "provider_http", code: "http_error", model: NOVA_MODEL, http_status: response.status });
+      } catch (error) {
+        await log({ stage: "provider_network", code: "network_error", model: NOVA_MODEL, error_type: errorType(error) });
+      }
+    }
+    return jsonError("Nova grading unavailable.", 503, { "X-TCF-Error-Source": "provider", "X-TCF-Model-Unavailable": "1" });
+  }
+  if (!keys.length) {
+    await log({
+      stage: "configuration",
+      code: "missing_credentials",
+      http_status: 503,
+    });
+    return jsonError(
+      "The deployment's Gemini credentials are not configured.",
+      503,
+      {
+        "X-TCF-Error": "server_not_configured",
+        "X-TCF-No-Retry": "1",
+      },
+    );
   }
   // New clients share one remaining budget across model/key attempts.
   const timeoutMs = Number.isSafeInteger(body.timeoutMs)

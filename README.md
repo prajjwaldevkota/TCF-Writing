@@ -18,7 +18,7 @@ target.
   and TCFFormation templates remain available on demand. Guided
   practice has an optional timer; full mocks hide the writing aids and finish at
   60 minutes. The timer survives reloads.
-- **Review:** request Gemini feedback explicitly. **Copier tout**
+- **Review:** request writing feedback explicitly. **Copier tout**
   exports the prompts, source documents and original answers for a tutor,
   with a manual copy fallback when clipboard access is blocked. Read evidence, corrections and
   revision priorities alongside the original text, then rewrite the same task.
@@ -52,7 +52,10 @@ Configure `GEMINI_API_KEY` and optionally `GEMINI_BACKUP_KEY` in Vercel (or
 `.env.local` for local development). The function also accepts the existing
 `VITE_GEMINI_API_KEY` and `GEMINI_BACKUP_API_KEY` names for compatibility; their
 values are excluded from browser builds. Existing browser-entered keys are ignored.
-All reviews start with Gemini 4 Hydrogen by default. Set `GEMINI_MODEL` to override the starting model.
+Mock exams start with Amazon Nova 2 Lite through Bedrock in `ca-central-1`. Set the server-only
+`aws_bearer_token_bedrock`, `AWS_BEARER_TOKEN_BEDROCK` or `ERGO_AWS_KEY` alongside the Gemini credentials.
+If Nova is unavailable or returns malformed output, grading falls back to Gemini 4 Hydrogen.
+Practice starts with Gemini 4 Hydrogen by default. Set `GEMINI_MODEL` to override the practice model.
 
 See [LOCAL-SETUP.md](LOCAL-SETUP.md) for optional account storage and Vercel setup.
 
@@ -67,7 +70,7 @@ are excluded. See [setup details](LOCAL-SETUP.md#error-logs).
 
 ## Grading and reliability
 
-Gemini uses `src/services/evaluationInstructions.ts`, the supplied
+Both graders use `src/services/evaluationInstructions.ts`, the supplied
 [assessment guide](docs/tcf-writing-evaluation-guide.md), and the evidence validator.
 A task receives a pedagogical CEFR range only when supporting excerpts can be
 verified against the learner's original text. Full-mock NCLC projections remain
@@ -79,7 +82,7 @@ only when the requested starting model, answer fingerprint and rubric match.
 A successful fallback review is reused rather than restarting the chain. The actual
 model and original requested model are saved separately and shown with the review. Concurrent identical
 requests share one in-flight call. For each model, the optional backup key is tried at most once after a supported
-HTTP error. The default grading order is **4 Hydrogen → 3.6 Flash → 3.8 Flash →
+HTTP error. The default Gemini order is **4 Hydrogen → 3.6 Flash → 3.8 Flash →
 3.5 Flash-Lite**. HTTP 404 (model unavailable) and 429 (quota) advance after available keys are exhausted.
 Hydrogen also tries the distinct backup key after a provider 502, 503, 504, timeout or connection failure. Hosting gateway 504 responses are
 logged as timeouts and stop with a saved-writing message. There
@@ -89,13 +92,13 @@ The Vercel function reads both keys at request time and tries the backup on the
 same model after a supported HTTP rejection. No browser key or build-time
 credential flag is required. Missing server credentials produce a deployment
 configuration error rather than asking the learner to enter a key.
-Browser/gateway timeouts, network interruptions and invalid output do not trigger
+During Gemini grading, browser/gateway timeouts, network interruptions and invalid output do not trigger
 another synchronous request. Failed reviews preserve existing saved feedback.
 Rate-limit cooldowns use hashed transport/model identifiers, never stored raw keys.
 
 Optional background reviews address [issue #5](https://github.com/prajjwaldevkota/TCF-Writing/issues/5).
 When enabled, `POST /api/evaluate` stores the submission and returns a job ID;
-QStash delivers `/api/evaluation-worker`, with one Gemini request per invocation
+QStash delivers `/api/evaluation-worker`, with one provider request per invocation
 and bounded retries/backoff across keys and models. Supabase stores the result
 even when the browser is closed. Reopening the same submission resumes its job
 without starting another review. Signed-in owners receive Supabase Realtime

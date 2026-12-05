@@ -1,3 +1,4 @@
+import { NOVA_MODEL } from "../../server/geminiModels.js";
 import { prepareGeminiRequest, gradingAttemptMs, singleTaskGradingMs, verificationMs } from "../../server/geminiRequest";
 import { supabase } from "../lib/supabase";
 import {
@@ -383,7 +384,7 @@ async function evaluateGeminiRequest(
       if (personalKey) headers["x-goog-api-key"] = personalKey;
       else headers.Authorization = `Bearer ${session!.access_token}`;
       // Start with the model that completed grading. Keep any retry inside the same deadline.
-      for (const model of getGeminiModelChain(modelName).slice(0, single ? 2 : 1)) {
+      for (const model of getGeminiModelChain(modelName).slice(0, single || modelName === NOVA_MODEL ? 2 : 1)) {
         const timeoutMs = single ? verificationDeadline - Date.now() : (personalKey ? 120000 : 270000);
         if (timeoutMs <= 0) throw new Error("Verification deadline exceeded");
         const response = await fetch(personalKey
@@ -391,7 +392,7 @@ async function evaluateGeminiRequest(
           method: "POST", headers, signal: AbortSignal.timeout(timeoutMs),
           body: JSON.stringify(personalKey ? prepareGeminiRequest(model, request) : { model, request, ...(single && { timeoutMs }) }),
         });
-        if (single && response.status === 503 &&
+        if ((single || model === NOVA_MODEL) && response.status === 503 &&
             (personalKey || response.headers.get("X-TCF-Error-Source") === "provider")) continue;
         if (!response.ok) throw new Error("Verification unavailable");
         const candidate = (await response.json()).candidates?.[0];

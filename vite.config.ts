@@ -31,6 +31,9 @@ export default defineConfig(({ mode }) => {
           }
           // Match the server-only variable contract locally without exposing its value.
           for (const name of [
+            "AWS_BEARER_TOKEN_BEDROCK",
+            "aws_bearer_token_bedrock",
+            "ERGO_AWS_KEY",
             "GEMINI_API_KEY",
             "GEMINI_BACKUP_KEY",
             "GEMINI_BACKUP_API_KEY",

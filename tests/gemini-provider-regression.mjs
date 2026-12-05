@@ -51,7 +51,8 @@ globalThis.__geminiFixture = {
 const source = compile("src/services/geminiEvaluator.ts")
   .replace(/^import .*;\n/gm, "")
   .replace(/^export \{.*\} from .*;\n/gm, "");
-const setup = `import {prepareGeminiRequest,gradingAttemptMs,singleTaskGradingMs,verificationMs} from ${JSON.stringify(url(compile("server/geminiRequest.ts")))};
+const setup = `import { NOVA_MODEL } from ${JSON.stringify(url(compile("server/geminiModels.ts")))};
+import {prepareGeminiRequest,gradingAttemptMs,singleTaskGradingMs,verificationMs} from ${JSON.stringify(url(compile("server/geminiRequest.ts")))};
 import {safeParseGeminiJson} from ${JSON.stringify(parserUrl)};
 import {getRateLimitDeadline,recordRateLimit,rateLimitMessage} from ${JSON.stringify(rateUrl)};
 import {getGeminiModel,getGeminiModelChain} from ${JSON.stringify(settingsUrl)};
@@ -131,6 +132,12 @@ try {
   arrange("", "", [unavailable(), success(), verdict()]);
   assert.equal((await evaluate(input)).pedagogical.tasks.task1.corrections_checked, true);
   assert.deepEqual(calls.map(call => call.body.model), ["gemini-4-hydrogen", "gemini-3.6-flash", "gemini-3.6-flash"]);
+  const nova = "global.amazon.nova-2-lite-v1:0";
+  arrange("", "", [unavailable(), success(), verdict()]);
+  const examFallback = await evaluate(input, undefined, nova);
+  assert.equal(examFallback.requested_model, nova);
+  assert.equal(examFallback.model, "gemini-4-hydrogen");
+  assert.deepEqual(calls.map(call => call.body.model), [nova, "gemini-4-hydrogen", "gemini-4-hydrogen"]);
   delete globalThis.__geminiFixture.checkEdits;
   globalThis.__geminiEnv.VITE_GEMINI_MODEL = "gemini-3.5-flash-lite";
   assert.equal(settings.getGeminiModel(), "gemini-3.5-flash-lite");

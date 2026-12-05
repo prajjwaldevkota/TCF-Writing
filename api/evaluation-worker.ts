@@ -1,3 +1,5 @@
+import { NOVA_MODEL } from "../server/geminiModels.js";
+import { requestNova } from "../server/novaRequest.js";
 import { invalidGeminiKey, prepareGeminiRequest, isSingleTaskReview, gradingAttemptMs, singleTaskGradingMs } from "../server/geminiRequest.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -73,9 +75,12 @@ export async function handler(request: Request): Promise<Response> {
     let invalidKey = false;
     try {
       // Exactly one provider request per invocation; QStash owns retries/backoff.
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`, {
+      const signal = AbortSignal.timeout(Math.min(remaining, attempt.model === NOVA_MODEL ? 90_000 : gradingAttemptMs(attempt.model, single)));
+      const response = attempt.model === NOVA_MODEL
+        ? await requestNova(attempt.model, job.input.request, attempt.value, signal)
+        : await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": attempt.value },
-        body: JSON.stringify(prepareGeminiRequest(attempt.model, job.input.request)), signal: AbortSignal.timeout(Math.min(remaining, gradingAttemptMs(attempt.model, single))),
+        body: JSON.stringify(prepareGeminiRequest(attempt.model, job.input.request)), signal,
       });
       status = response.status;
       const text = await response.text();
@@ -113,12 +118,12 @@ export async function handler(request: Request): Promise<Response> {
     // failure while reading a 200 response body still needs queue fallback.
     let next = job.next_step + 1;
     const hydrogenBackupNext = attempt.model === "gemini-4-hydrogen" && plan[next]?.model === attempt.model;
-    const retryable = (invalidKey && hydrogenBackupNext) || code === "timeout" || code === "network_error" ||
+    const retryable = attempt.model === NOVA_MODEL || (invalidKey && hydrogenBackupNext) || code === "timeout" || code === "network_error" ||
       (code === "http_error" && [401, 403, 404, 429, 500, 502, 503, 504].includes(status));
     if (attempt.model !== "gemini-4-hydrogen" && (code === "timeout" || [502, 503, 504].includes(status)))
       while (plan[next]?.model === attempt.model) next++;
     // A primary key quota delay does not apply to a distinct backup credential.
-    if (status === 429 && hydrogenBackupNext)
+    if (attempt.model === NOVA_MODEL || (status === 429 && hydrogenBackupNext))
       retryAfter = null;
     const nextDelivery = Date.now() + (retryAfter ?? 2) * 1000;
     const exhausted = nextDelivery >= deadline || !retryable || next >= plan.length || job.attempts >= 8;

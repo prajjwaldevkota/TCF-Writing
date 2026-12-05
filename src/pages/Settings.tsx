@@ -105,13 +105,14 @@ export function Settings({
         </p>
         <div className="gemini-model-setting">
           <strong>
-            {en ? "Automatic Gemini model" : "Modèle Gemini automatique"}
+            {en ? "Writing review models" : "Modèles de correction"}
           </strong>
-          <p>{getGeminiModel()}</p>
+          <p>{en ? "Mock exams" : "Examens blancs"} · Nova 2 Lite</p>
+          <p>{en ? "Practice" : "Entraînement"} · {getGeminiModel()}</p>
           <p className="footnote">
             {en
-              ? "Every task starts with Hydrogen by default. Flash-Lite fallback reviews provide feedback only. A deployment model override applies to all tasks. A model availability error, quota error or temporary unavailability triggers the next model. No manual selection is needed. The model used is shown on your review."
-              : "Tous les bilans commencent par Hydrogen par défaut. Un bilan de secours Flash-Lite fournit des observations sans niveau. Un modèle configuré sur le serveur s’applique à toutes les tâches. Une erreur d’accès au modèle, de quota ou d’indisponibilité temporaire déclenche le modèle suivant. Aucun choix manuel n’est nécessaire. Le modèle utilisé figure sur votre bilan."}
+              ? "If Nova cannot complete an exam review, Gemini takes over. Your review shows the model that graded your writing."
+              : "Si Nova ne peut pas terminer la correction d’un examen blanc, Gemini prend le relais. Le modèle utilisé figure sur votre bilan."}
           </p>
           <a
             className="text-button"
@@ -125,8 +126,8 @@ export function Settings({
         </div>
         <p className="notice">
           {en
-            ? "Quotas belong to Google projects, not API keys. A second key from the same project does not add free quota. The backup is tried at most once per model after a supported HTTP error; timeouts and invalid assessments are not retried automatically."
-            : "Les quotas dépendent du projet Google, pas de la clé. Une seconde clé du même projet n’ajoute pas de quota gratuit. La clé de secours est essayée une seule fois par modèle après une erreur HTTP prise en charge ; les délais dépassés et les bilans invalides ne déclenchent pas de nouvel appel automatique."}
+            ? "Gemini quotas apply per Google project. Backup keys from the same project share its quota."
+            : "Les quotas Gemini s’appliquent par projet Google. Les clés de secours du même projet partagent ce quota."}
         </p>
       </section>
       {isAdmin && <ErrorLogPanel />}

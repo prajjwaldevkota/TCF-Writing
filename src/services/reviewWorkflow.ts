@@ -1,3 +1,4 @@
+import { NOVA_MODEL } from "../../server/geminiModels.js";
 import type { ExamResult } from "../types/exam";
 import type { AIEvaluation } from "../types/aiEvaluation";
 import { savedGeminiReview } from "../utils/reviewState";
@@ -22,6 +23,12 @@ export async function resumeSubmissionReview(result: ExamResult, owner?: string)
 }
 function reviewModel(result: ExamResult, fingerprint: string, owner?: string) {
   const model = getGeminiModel();
+  if (!result.isPracticeMode) {
+    for (const previous of [NOVA_MODEL, model, "gemini-3.6-flash"]) {
+      if (pendingEvaluationJobMatches(result.id, previous, fingerprint, owner)) return previous;
+    }
+    return NOVA_MODEL;
+  }
   // Collect a single-task job started before the default model changed.
   if (model === "gemini-4-hydrogen" && !pendingEvaluationJobMatches(result.id, model, fingerprint, owner) &&
       pendingEvaluationJobMatches(result.id, "gemini-3.6-flash", fingerprint, owner))

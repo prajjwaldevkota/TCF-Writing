@@ -3,7 +3,7 @@ import { limitedBody } from "../server/requestBody.js";
 import { reviewAccount } from "../server/reviewAuth.js";
 import {
   UUID, MODELS, hash, json, database, getJob, getJobStatus, publicJob, queueConfig,
-  publishJob, credentials, terminal,
+  publishJob, attemptPlan, terminal,
   cacheFingerprint, cachedJob, cacheableResponse,
 } from "../server/evaluationJobs.js";
 
@@ -42,7 +42,6 @@ export async function handler(request: Request): Promise<Response> {
     const userId = await reviewAccount(request);
     if (userId instanceof Response) return userId;
     queueConfig();
-    if (!credentials().length) return json({ error: "missing_credentials" }, 503);
     const text = await limitedBody(request, 200_000);
     if (text === null) return json({ error: "request_too_large" }, 413);
     let body;
@@ -50,6 +49,7 @@ export async function handler(request: Request): Promise<Response> {
     if (!body || !UUID.test(body.id) || !UUID.test(body.token) || !MODELS.includes(body.model) ||
         !Array.isArray(body.request?.contents) || !body.submission?.answers)
       return json({ error: "invalid_request" }, 400);
+    if (!attemptPlan(body.model).length) return json({ error: "missing_credentials" }, 503);
     const input = { model: body.model, request: body.request, submission: body.submission };
     const inputHash = hash(JSON.stringify(input));
     let job = await getJob(body.id);

@@ -44,7 +44,7 @@ const backupModule = await import(
   )
 );
 const backup = backupModule.backupStorage(localStorage);
-const reviews = await import(url(compile("src/utils/reviewState.ts")));
+const reviews = await import(url(compile("src/utils/reviewState.ts").replace("../../server/geminiModels", url(compile("server/geminiModels.ts")))));
 const combination = {
   combination: 1,
   combinationNumber: 1,
@@ -225,6 +225,8 @@ assert.equal(first.aiEvaluation.pedagogical.mock_projection.lower, 6);
 assert.equal(reviews.withGeminiReview({...result, dualAiEvaluation: undefined}, savedReview).dualAiEvaluation, undefined);
 assert.equal(first.dualAiEvaluation.archived.id, "historical", "Keep historical feedback readable");
 assert.equal(reviews.savedGeminiReview(first).id, "review");
+const novaReview = { ...savedReview, model: "global.amazon.nova-2-lite-v1:0" };
+assert.equal(reviews.savedGeminiReview({ aiEvaluation: novaReview }), novaReview);
 assert.equal(reviews.savedGeminiReview({...result, aiEvaluation: historicalReview}), null);
 const local = {
   ...result,

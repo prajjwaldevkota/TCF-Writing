@@ -10,7 +10,7 @@ const compile = (file) =>
   }).outputText;
 const url = (source) =>
   "data:text/javascript;base64," + Buffer.from(source).toString("base64");
-const state = url(compile("src/utils/reviewState.ts"));
+const state = url(compile("src/utils/reviewState.ts").replace("../../server/geminiModels", url(compile("server/geminiModels.ts"))));
 let calls = 0,
   release;
 let hash = "same";
@@ -48,13 +48,14 @@ const source = compile("src/services/reviewWorkflow.ts").replace(
   /^import .*;\n/gm,
   "",
 );
-const setup = `import {savedGeminiReview} from ${JSON.stringify(state)};
+const setup = `const NOVA_MODEL = "global.amazon.nova-2-lite-v1:0";
+import {savedGeminiReview} from ${JSON.stringify(state)};
 const {buildEvaluationInstructions,instructionFingerprint,getActiveEvaluatedTasks,evaluateTcfSubmissionWithGemini,getGeminiModel}=globalThis.__reviewFixture;
 const pendingEvaluationJobMatches=(_id, model)=>globalThis.__reviewFixture.matchingJob === true || globalThis.__reviewFixture.matchingJob === model;
 `;
 try {
   const { reviewSubmission, resumeSubmissionReview } = await import(url(setup + source));
-  const result = { aiEvaluation: review };
+  const result = { isPracticeMode: true, aiEvaluation: review };
   assert.equal(await reviewSubmission(result), review);
   assert.equal(calls, 0, "Matching saved review must not spend quota");
   const fallbackReview = {
@@ -63,7 +64,7 @@ try {
     requested_model: model,
   };
   assert.equal(
-    await reviewSubmission({ aiEvaluation: fallbackReview }),
+    await reviewSubmission({ isPracticeMode: true, aiEvaluation: fallbackReview }),
     fallbackReview,
     "Reuse a matching fallback assessment without starting the chain again",
   );
@@ -72,6 +73,7 @@ try {
   const duplicate = reviewSubmission({});
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(calls, 1);
+  assert.equal(lastModel, "global.amazon.nova-2-lite-v1:0", "New mock exams use Nova");
   release();
   assert.equal(await first, await duplicate);
   const force = reviewSubmission(result, true);

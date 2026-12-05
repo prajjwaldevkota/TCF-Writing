@@ -1,9 +1,10 @@
+import { NOVA_MODEL } from "../../server/geminiModels";
 import type { AIEvaluation } from "../types/aiEvaluation";
 import type { ExamResult } from "../types/exam";
 export function savedGeminiReview(result: ExamResult): AIEvaluation | null {
   return (
     result.dualAiEvaluation?.gemini ??
-    (result.aiEvaluation?.model?.startsWith("gemini") ? result.aiEvaluation : null)
+    (result.aiEvaluation?.model?.startsWith("gemini") || result.aiEvaluation?.model === NOVA_MODEL ? result.aiEvaluation : null)
   );
 }
 /** Retain historical reviews, but never combine a new Gemini assessment with them. */

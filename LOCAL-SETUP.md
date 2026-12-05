@@ -6,14 +6,15 @@
 2. Open the printed URL. No account or database is required to practise.
 3. For feedback, configure `GEMINI_API_KEY` in `.env.local` before starting Vite.
    The development server provides the same `/api/gemini` route as Vercel.
-   Learners do not enter keys in Settings. The default grading order is
+   Set the server-only `aws_bearer_token_bedrock`, `AWS_BEARER_TOKEN_BEDROCK` or `ERGO_AWS_KEY` for Nova 2 Lite on mock exams.
+   Practice reviews and exam fallback use the Gemini chain
    4 Hydrogen → 3.6 Flash → 3.8 Flash → 3.5 Flash-Lite.
 4. Write a guided task or a full mock. Request feedback only when ready.
 5. Export your writing from Settings regularly. Clearing browser data removes
    local submissions, correction review status, and drafts.
 
 Copy `.env.example` to `.env.local` for local feedback credentials or optional
-account storage. `GEMINI_MODEL` optionally overrides the chain starting point (default: Hydrogen for every review).
+account storage. `GEMINI_MODEL` optionally overrides the practice starting model (default Hydrogen).
 Model accessibility must match your own provider account. These identifiers are
 public configuration and do not establish grading accuracy.
 
@@ -79,7 +80,7 @@ Vercel project’s environment for the relevant deployment, then redeploy. For e
 ```env
 GEMINI_API_KEY=your-primary-gemini-key
 GEMINI_BACKUP_KEY=your-backup-gemini-key
-# Optional override for every task; omit to use the default Gemini model
+# Optional override for practice reviews; omit to use the default Gemini model
 # GEMINI_MODEL=gemini-4-hydrogen
 ```
 
@@ -155,7 +156,7 @@ another Gemini request or QStash delivery. The visible-tab interval uses 90%
 fewer periodic status requests than the previous 3-second interval. Polled
 results may take up to one polling interval to appear after completion.
 
-All reviews start with Hydrogen and can fall back to 3.6 Flash, 3.8 Flash and 3.5 Flash-Lite. Flash-Lite reviews withhold levels. Remove a deployment `GEMINI_MODEL` override and rebuild to use the default.
+Mock exams start with Nova 2 Lite. Gemini fallback and practice reviews default to Hydrogen and can advance to 3.6 Flash, 3.8 Flash and 3.5 Flash-Lite. Flash-Lite reviews withhold levels. Remove a deployment `GEMINI_MODEL` override and rebuild to use the default.
 
 References: [QStash publishing](https://upstash.com/docs/qstash/api-reference/messages/publish-a-message),
 [QStash retries](https://upstash.com/docs/qstash/features/retry), and
