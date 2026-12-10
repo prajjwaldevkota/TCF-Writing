@@ -16,3 +16,11 @@ export function setGeminiModel(model: string): void {
     throw new Error("Unknown Gemini model.");
   localStorage.setItem(GEMINI_MODEL_STORAGE, model);
 }
+
+export function novaExamEnabled(owner?: string): boolean {
+  return Boolean(owner && localStorage.getItem("tcf_nova_exam:" + owner) === "true");
+}
+
+export function setNovaExamEnabled(owner: string, enabled: boolean): void {
+  localStorage.setItem("tcf_nova_exam:" + owner, String(enabled));
+}

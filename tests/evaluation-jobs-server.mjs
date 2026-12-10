@@ -63,6 +63,7 @@ try {
       return typeof next === "function" ? next() : next;
     }
     assert.equal(url.hostname, "database.example");
+    if (url.pathname === "/auth/v1/user" && options.headers.Authorization === "Bearer admin-session") return response({ id: "admin-user", app_metadata: { role: "admin" } });
     if (url.pathname === "/auth/v1/user") return response({ id: options.headers.Authorization === "Bearer other-session" ? "other-user" : "verified-user" }, ["Bearer valid-session", "Bearer other-session"].includes(options.headers.Authorization) ? 200 : 401);
     if (url.pathname === "/rest/v1/error_logs") return response([]);
     if (url.pathname === "/rest/v1/rpc/claim_evaluation_job") {
@@ -317,9 +318,18 @@ try {
   process.env.AWS_BEARER_TOKEN_BEDROCK = "nova-sentinel";
   const novaExam = requestBody();
   novaExam.submission.practiceTasks = null;
+  const admin = { Authorization: "Bearer admin-session" };
+  for (const headers of [admin, { Authorization: "Bearer valid-session" }]) {
+    const exam = { ...novaExam, id: randomUUID() };
+    await enqueue(exam, headers);
+    assert.equal(jobs.get(exam.id).input.model, "gemini-4-hydrogen");
+  }
+  novaExam.submission.useNova = true;
+  await enqueue(novaExam);
+  assert.equal(jobs.get(novaExam.id).input.model, "gemini-4-hydrogen");
   for (const firstResponse of [response({}, 429), response({ stopReason: "end_turn", output: { message: { content: [{ text: "{}" }] } } })]) {
     const exam = { ...novaExam, id: randomUUID() };
-    assert.equal((await enqueue(exam)).status, 202);
+    assert.equal((await enqueue(exam, admin)).status, 202);
     providerResponses = [firstResponse, response(cachePayload)];
     assert.equal((await work(exam.id)).status, 503);
     assert.equal(providerCalls.at(-1).options.headers.Authorization, "Bearer nova-sentinel");

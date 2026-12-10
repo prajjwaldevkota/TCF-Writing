@@ -156,7 +156,7 @@ another Gemini request or QStash delivery. The visible-tab interval uses 90%
 fewer periodic status requests than the previous 3-second interval. Polled
 results may take up to one polling interval to appear after completion.
 
-Mock exams start with Nova 2 Lite. Gemini fallback and practice reviews default to Hydrogen and can advance to 3.6 Flash, 3.8 Flash and 3.5 Flash-Lite. Flash-Lite reviews withhold levels. Remove a deployment `GEMINI_MODEL` override and rebuild to use the default.
+Mock exams start with Gemini 4 Hydrogen. Admins can enable Nova 2 Lite for their own mock exams in Workspace settings. Gemini fallback and practice reviews default to Hydrogen and can advance to 3.6 Flash, 3.8 Flash and 3.5 Flash-Lite. Flash-Lite reviews withhold levels. Remove a deployment `GEMINI_MODEL` override and rebuild to use the default.
 
 References: [QStash publishing](https://upstash.com/docs/qstash/api-reference/messages/publish-a-message),
 [QStash retries](https://upstash.com/docs/qstash/features/retry), and

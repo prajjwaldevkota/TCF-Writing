@@ -39,8 +39,9 @@ export async function handler(request: Request): Promise<Response> {
     }
     if (process.env.EVALUATION_QUEUE_ENABLED !== "true")
       return json({ error: "queue_disabled" }, 409, { "X-TCF-Queue-Disabled": "1" });
-    const userId = await reviewAccount(request);
-    if (userId instanceof Response) return userId;
+    const account = await reviewAccount(request);
+    if (account instanceof Response) return account;
+    const userId = account.id;
     queueConfig();
     const text = await limitedBody(request, 200_000);
     if (text === null) return json({ error: "request_too_large" }, 413);
@@ -48,7 +49,7 @@ export async function handler(request: Request): Promise<Response> {
     try { body = JSON.parse(text); } catch { return json({ error: "invalid_request" }, 400); }
     if (!body || !UUID.test(body.id) || !UUID.test(body.token) || body.request || body.model)
       return json({ error: "invalid_request" }, 400);
-    const review = prepareReview(body.submission);
+    const review = prepareReview(body.submission, undefined, account.isAdmin);
     if (!review) return json({ error: "invalid_submission" }, 400);
     const input = { model: review.model, submission: review.submission, combination: review.result.combination };
     const inputHash = hash(JSON.stringify(review.submission));

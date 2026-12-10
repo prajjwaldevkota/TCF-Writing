@@ -1,5 +1,5 @@
 import { prepareReview } from "../server/reviewSubmission.js";
-import { NOVA_MODEL } from "../server/geminiModels.js";
+import { MODEL_IDS, NOVA_MODEL } from "../server/geminiModels.js";
 import { requestNova } from "../server/novaRequest.js";
 import { invalidGeminiKey, prepareGeminiRequest, isSingleTaskReview, gradingAttemptMs, singleTaskGradingMs } from "../server/geminiRequest.js";
 import { randomUUID } from "node:crypto";
@@ -53,7 +53,9 @@ export async function handler(request: Request): Promise<Response> {
       });
       if (!rows.length) throw new Error("lease_lost");
     };
-    const plan = attemptPlan(job.input.model);
+    // Jobs created before the admin toggle have no recorded opt-in.
+    const legacyNova = job.input.model === NOVA_MODEL && !(job.input.submission as { useNova?: boolean } | null)?.useNova;
+    const plan = attemptPlan(legacyNova ? MODEL_IDS[0] : job.input.model);
     const attempt = plan[job.next_step];
     if (!attempt || job.attempts > 8) {
       await update({ status: "failed", error_code: attempt ? "attempts_exhausted" : "models_exhausted" });

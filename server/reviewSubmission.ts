@@ -5,7 +5,7 @@ import { MODEL_IDS, NOVA_MODEL } from "./geminiModels.js";
 
 const catalog: QuestionsDB = JSON.parse(readFileSync("src/data/questions.json", "utf8"));
 const tasks: TaskKey[] = ["task1", "task2", "task3"];
-export function prepareReview(data: any, savedCombination?: ExamResult["combination"]) {
+export function prepareReview(data: any, savedCombination?: ExamResult["combination"], isAdmin = false) {
   if (!data || typeof data.year !== "string" || typeof data.month !== "string" ||
       !Number.isSafeInteger(data.combinationNumber) || !["fr","en"].includes(data.language) ||
       !data.answers || tasks.some(key => typeof data.answers[key] !== "string")) return null;
@@ -25,7 +25,8 @@ export function prepareReview(data: any, savedCombination?: ExamResult["combinat
   const request = { systemInstruction: { parts: [{ text: systemPrompt }] },
     contents: [{ role: "user", parts: [{ text: userPrompt }] }], generationConfig };
   const preferred = process.env.GEMINI_MODEL?.trim() || "";
-  const model = practice ? (MODEL_IDS.includes(preferred) ? preferred : MODEL_IDS[0]) : NOVA_MODEL;
-  const submission = { year: result.year, month: result.month, combinationNumber: data.combinationNumber, answers, language, practiceTasks: practice ? keys : null };
+  const useNova = !practice && isAdmin && data.useNova === true;
+  const model = useNova ? NOVA_MODEL : practice && MODEL_IDS.includes(preferred) ? preferred : MODEL_IDS[0];
+  const submission = { year: result.year, month: result.month, combinationNumber: data.combinationNumber, answers, language, practiceTasks: practice ? keys : null, ...(useNova ? { useNova: true } : {}) };
   return { result, keys, request, model, language, rubricVersion, submission };
 }

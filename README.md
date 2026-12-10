@@ -52,7 +52,7 @@ Configure `GEMINI_API_KEY` and optionally `GEMINI_BACKUP_KEY` in Vercel (or
 `.env.local` for local development). The function also accepts the existing
 `VITE_GEMINI_API_KEY` and `GEMINI_BACKUP_API_KEY` names for compatibility; their
 values are excluded from browser builds. Existing browser-entered keys are ignored.
-Mock exams start with Amazon Nova 2 Lite through Bedrock in `ca-central-1`. Set the server-only
+Mock exams start with Gemini 4 Hydrogen. Admins can enable Amazon Nova 2 Lite for their own mock exams in Workspace settings. Nova uses Bedrock in `ca-central-1`. Set the server-only
 `aws_bearer_token_bedrock`, `AWS_BEARER_TOKEN_BEDROCK` or `ERGO_AWS_KEY` alongside the Gemini credentials.
 If Nova is unavailable or returns malformed output, grading falls back to Gemini 4 Hydrogen.
 Practice starts with Gemini 4 Hydrogen by default. Set `GEMINI_MODEL` to override the practice model.

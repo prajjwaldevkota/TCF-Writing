@@ -1,5 +1,5 @@
 // Verify the browser session with the deployment's own Supabase project.
-export async function reviewAccount(request: Request): Promise<string | Response> {
+export async function reviewAccount(request: Request): Promise<{ id: string; isAdmin: boolean } | Response> {
   const denied = (status: number) => Response.json(
     { error: status === 401 ? "sign_in_required" : "authentication_unavailable" },
     { status, headers: { "Cache-Control": "no-store", "X-TCF-No-Retry": "1" } },
@@ -17,6 +17,6 @@ export async function reviewAccount(request: Request): Promise<string | Response
     if (!response.ok) return denied([401, 403].includes(response.status) ? 401 : 503);
     const account = await response.json();
     return typeof account?.id === "string" && account.id && !account.is_anonymous
-      ? account.id : denied(401);
+      ? { id: account.id, isAdmin: account.app_metadata?.role === "admin" } : denied(401);
   } catch { return denied(503); }
 }

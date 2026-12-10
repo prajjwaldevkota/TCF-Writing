@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
-import { getGeminiModel } from "../utils/geminiSettings";
+import { getGeminiModel, novaExamEnabled, setNovaExamEnabled } from "../utils/geminiSettings";
 
 export function Settings({
   onLogin,
@@ -27,6 +27,7 @@ export function Settings({
   const { createBackup, importBackup } = useWorkspace();
   const { language, setLanguage } = useLanguage();
   const { user, isConfigured, signOut, isAdmin } = useAuth();
+  const useNova = isAdmin && novaExamEnabled(user?.id);
   const en = language === "en";
   const [notice, setNotice] = useState("");
   const [error, setError] = useState(false);
@@ -107,13 +108,19 @@ export function Settings({
           <strong>
             {en ? "Writing review models" : "Modèles de correction"}
           </strong>
-          <p>{en ? "Mock exams" : "Examens blancs"} · Nova 2 Lite</p>
+          <p>{en ? "Mock exams" : "Examens blancs"} · {useNova ? "Amazon Nova 2 Lite" : "Gemini 4 Hydrogen"}</p>
           <p>{en ? "Practice" : "Entraînement"} · {getGeminiModel()}</p>
-          <p className="footnote">
-            {en
-              ? "If Nova cannot complete an exam review, Gemini takes over. Your review shows the model that graded your writing."
-              : "Si Nova ne peut pas terminer la correction d’un examen blanc, Gemini prend le relais. Le modèle utilisé figure sur votre bilan."}
-          </p>
+          {isAdmin && user && (
+            <label>
+              <input type="checkbox" role="switch" checked={useNova} onChange={event => {
+                setNovaExamEnabled(user.id, event.target.checked);
+                setError(false);
+                setNotice(event.target.checked
+                  ? (en ? "Nova enabled for your mock exams." : "Nova activé pour vos examens blancs.")
+                  : (en ? "Hydrogen enabled for your mock exams." : "Hydrogen activé pour vos examens blancs."));
+              }} /> {en ? "Use AWS Nova for my mock exams" : "Utiliser AWS Nova pour mes examens blancs"}
+            </label>
+          )}
           <a
             className="text-button"
             href="https://ai.google.dev/gemini-api/docs/pricing"

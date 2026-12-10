@@ -52,6 +52,7 @@ const setup = `const RUBRIC_VERSION = "current"; const NOVA_MODEL = "global.amaz
 import {savedGeminiReview} from ${JSON.stringify(state)};
 const {instructionFingerprint,evaluateTcfSubmissionWithGemini}=globalThis.__reviewFixture;
 const submissionData=()=>({});
+const novaExamEnabled=()=>false;
 const requestReview=evaluateTcfSubmissionWithGemini;
 const pendingEvaluationJobMatches=(_id, model)=>globalThis.__reviewFixture.matchingJob === true || globalThis.__reviewFixture.matchingJob === model;
 `;
