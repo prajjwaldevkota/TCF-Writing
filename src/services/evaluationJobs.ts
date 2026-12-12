@@ -13,6 +13,7 @@ interface JobReference {
   rubricVersion?: string;
   requestSignature?: string;
   failed?: boolean;
+  legacyStatusOnly?: boolean;
 }
 interface JobStatus {
   id: string;
@@ -83,6 +84,7 @@ export async function queueEvaluation(input: {
     submissionId: input.result.id, pending: true, expiresAt: Date.now() + 7 * 86400_000,
     rubricVersion: input.rubricVersion, requestSignature,
   };
+  if (legacy) ref.legacyStatusOnly = true;
   ref.pending = true;
   const save = () => { try { localStorage.setItem(key, JSON.stringify(ref)); } catch { /* Keep the in-memory capability. */ } };
   // Save the id before POST: a lost acknowledgement must never start another job.
@@ -113,7 +115,7 @@ export async function queueEvaluation(input: {
   }
   let response: Response;
   try {
-    response = legacy ? await fetch(`/api/evaluate?id=${ref.id}`, {
+    response = ref.legacyStatusOnly ? await fetch(`/api/evaluate?id=${ref.id}`, {
       headers: { "X-TCF-Job-Token": ref.token }, signal: AbortSignal.timeout(10_000), cache: "no-store",
     }) : await fetch("/api/evaluate", {
       method: "POST", headers: { "Content-Type": "application/json", ...auth },
@@ -196,8 +198,8 @@ export async function queueEvaluation(input: {
       current = await readStatus(status);
       consecutiveReadFailures = 0;
     }
-    ref.pending = false;
     ref.failed = current.status === "failed";
+    ref.pending = !ref.failed;
     if (legacy) {
       // Retire only the recovered legacy capability, leaving other submissions alone.
       for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -212,6 +214,10 @@ export async function queueEvaluation(input: {
     return {
       job: { id: ref.id, token: ref.token }, payload: current.response, model: current.model, keySource: current.key_source,
       acceptCache: async () => {
+        if (read(key)?.id === ref.id) {
+          ref.pending = false;
+          save();
+        }
         if (current.cache_expires_at) return;
         try {
           await fetch("/api/evaluate", { method: "PATCH",
@@ -220,7 +226,9 @@ export async function queueEvaluation(input: {
           });
         } catch { /* Cache acknowledgement must not fail a valid review. */ }
       },
-      rejectCache: () => { ref.failed = true; save(); },
+      rejectCache: () => {
+        if (read(key)?.id === ref.id) { ref.pending = false; ref.failed = true; save(); }
+      },
     };
   } finally {
     if (channel) void supabase?.removeChannel(channel);

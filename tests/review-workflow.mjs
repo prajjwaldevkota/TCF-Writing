@@ -38,7 +38,7 @@ globalThis.__reviewFixture = {
     lastForce = force;
     calls++;
     return new Promise((resolve) => {
-      release = () => resolve(review);
+      release = () => resolve({ review });
     });
   },
 };
@@ -59,7 +59,7 @@ const pendingEvaluationJobMatches=(_id, model)=>globalThis.__reviewFixture.match
 try {
   const { reviewSubmission, resumeSubmissionReview } = await import(url(setup + source));
   const result = { isPracticeMode: true, aiEvaluation: review };
-  assert.equal(await reviewSubmission(result), review);
+  assert.equal((await reviewSubmission(result)).review, review);
   assert.equal(calls, 0, "Matching saved review must not spend quota");
   const fallbackReview = {
     ...review,
@@ -67,7 +67,7 @@ try {
     requested_model: model,
   };
   assert.equal(
-    await reviewSubmission({ isPracticeMode: true, aiEvaluation: fallbackReview }),
+    (await reviewSubmission({ isPracticeMode: true, aiEvaluation: fallbackReview })).review,
     fallbackReview,
     "Reuse a matching fallback assessment without starting the chain again",
   );
@@ -105,7 +105,7 @@ try {
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(calls, beforeResume + 1, "Recover a requested job even when older feedback is saved");
   release();
-  assert.equal(await resumed, review);
+  assert.equal((await resumed).review, review);
 } finally {
   globalThis.localStorage = storage;
   delete globalThis.__reviewFixture;

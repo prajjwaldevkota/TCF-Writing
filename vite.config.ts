@@ -99,7 +99,6 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks: {
             "react-vendor": ["react", "react-dom"],
-            "questions-data": ["./src/data/questions.json"],
             "supabase-vendor": ["@supabase/supabase-js"],
           },
         },

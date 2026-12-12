@@ -3,7 +3,7 @@ import json
 import re
 import os
 import sys
-import ssl
+import tempfile
 
 BASE_URL = "https://www.formation-tcfcanada.com/epreuve/expression-ecrite/sujets-actualites"
 HEADERS = {
@@ -12,15 +12,10 @@ HEADERS = {
     'Accept-Language': 'fr-FR,fr;q=0.9,en-US;q=0.8,en;q=0.7'
 }
 
-# Create SSL context that bypasses local OS certificate chain issues
-ssl_ctx = ssl.create_default_context()
-ssl_ctx.check_hostname = False
-ssl_ctx.verify_mode = ssl.CERT_NONE
-
 def fetch_url(url):
     req = urllib.request.Request(url, headers=HEADERS)
     try:
-        with urllib.request.urlopen(req, context=ssl_ctx, timeout=20) as resp:
+        with urllib.request.urlopen(req, timeout=20) as resp:
             return resp.read().decode('utf-8')
     except Exception as e:
         print(f"Error fetching {url}: {e}", file=sys.stderr)
@@ -230,20 +225,72 @@ def normalize_month_name(month_str):
     }
     return mapping.get(month_str, month_str)
 
+def merge_month(existing, incoming):
+    by_id = {item["combination"]: item for item in existing}
+    next_number = max((item["combinationNumber"] for item in existing), default=0) + 1
+    seen = set()
+    for item in incoming:
+        source_id = item["combination"]
+        if type(source_id) is not int or source_id < 1 or source_id in seen:
+            raise ValueError(f"Missing or duplicate source ID: {source_id}")
+        seen.add(source_id)
+        previous = by_id.get(source_id)
+        number = previous["combinationNumber"] if previous else next_number
+        if not previous:
+            next_number += 1
+        tasks = {}
+        for key, fields in item["tasks"].items():
+            old = previous["tasks"][key] if previous else {}
+            tasks[key] = {**old, **{k: v for k, v in fields.items() if v or k not in old}}
+        by_id[source_id] = {"combination": source_id, "combinationNumber": number, "tasks": tasks}
+    return list(by_id.values())
+
+
+def catalog_index(catalog):
+    index = {}
+    for year, months in catalog.items():
+        for month, entries in months.items():
+            numbers = set()
+            for entry in entries:
+                key = (year, month, entry["combination"])
+                number = entry["combinationNumber"]
+                if (key in index or type(key[2]) is not int or key[2] < 1 or
+                        type(number) is not int or number < 1 or number in numbers):
+                    raise ValueError(f"Invalid or duplicate set: {key}")
+                numbers.add(number)
+                missing = set()
+                for task in ("task1", "task2", "task3"):
+                    fields = entry["tasks"][task]
+                    if not (0 < fields["minWords"] <= fields["maxWords"]):
+                        raise ValueError(f"Invalid word limits: {key} {task}")
+                    required = ("instruction", "document1", "document2") if task == "task3" else ("instruction",)
+                    for field in required:
+                        if not (fields.get(field) or "").strip():
+                            missing.add((task, field))
+                index[key] = (number, missing)
+    if not index:
+        raise ValueError("Empty question catalog")
+    return index
+
+
+def validate_catalog(catalog, baseline):
+    current = catalog_index(catalog)
+    for key, (number, _) in baseline.items():
+        if key not in current or current[key][0] != number:
+            raise ValueError(f"Removed or renumbered set: {key}")
+    for key, (_, missing) in current.items():
+        added = missing - baseline.get(key, (None, set()))[1]
+        if added:
+            raise ValueError(f"Incomplete topic: {key} {sorted(added)}")
+
+
 def main():
     output_dir = os.path.join(os.path.dirname(__file__), "..", "src", "data")
     output_file = os.path.join(output_dir, "questions.json")
     
-    # 1. Load existing database to ensure we NEVER lose previously scraped questions
-    structured_db = {}
-    if os.path.exists(output_file):
-        try:
-            with open(output_file, 'r', encoding='utf-8') as f:
-                structured_db = json.load(f)
-            print(f"Loaded existing database with years: {list(structured_db.keys())}")
-        except Exception as e:
-            print(f"Warning: could not read existing {output_file}: {e}")
-            structured_db = {}
+    with open(output_file, encoding="utf-8") as existing:
+        structured_db = json.load(existing)
+    baseline = catalog_index(structured_db)
 
     print("Fetching main page to discover available months...")
     links = extract_month_links()
@@ -297,7 +344,7 @@ def main():
             structured_db[year_str] = {}
             
         parsed_combos = []
-        for idx, c in enumerate(combos_list, start=1):
+        for c in combos_list:
             t1 = parse_task(c.get('tache1'))
             t2 = parse_task(c.get('tache2'))
             t3 = parse_task(c.get('tache3'))
@@ -326,8 +373,7 @@ def main():
                 task3["document2"] = t3["document2"]
                 
             parsed_combos.append({
-                "combination": c.get("id") or idx,
-                "combinationNumber": idx,
+                "combination": c.get("id"),
                 "tasks": {
                     "task1": task1,
                     "task2": task2,
@@ -336,20 +382,24 @@ def main():
             })
             
         if parsed_combos:
-            # Check if this month has more combinations or is new
-            existing_count = len(structured_db[year_str].get(month_name, []))
-            if len(parsed_combos) > existing_count or month_name not in structured_db[year_str]:
-                structured_db[year_str][month_name] = parsed_combos
-                print(f"  [UPDATED] {month_name} {year_str}: {len(parsed_combos)} combinations (was {existing_count})")
+            previous = structured_db[year_str].get(month_name, [])
+            merged = merge_month(previous, parsed_combos)
+            if merged != previous:
+                structured_db[year_str][month_name] = merged
                 found_any_new = True
 
     if found_any_new:
-        os.makedirs(output_dir, exist_ok=True)
-        with open(output_file, 'w', encoding='utf-8') as f:
+        validate_catalog(structured_db, baseline)
+        with tempfile.NamedTemporaryFile("w", dir=output_dir, encoding="utf-8", delete=False) as f:
             json.dump(structured_db, f, ensure_ascii=False, indent=2)
+        os.replace(f.name, output_file)
         print(f"Successfully updated database at {output_file}")
     else:
         print("Database is already up to date. No new topics found.")
 
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) == 3 and sys.argv[1] == "--check":
+        with open(sys.argv[2], encoding="utf-8") as before, open("src/data/questions.json", encoding="utf-8") as after:
+            validate_catalog(json.load(after), catalog_index(json.load(before)))
+    else:
+        main()

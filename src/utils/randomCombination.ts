@@ -1,13 +1,10 @@
 import type { CombinationProgress, QuestionEntry } from "./practice";
+import { topicAvailable } from "./topicEligibility";
 import { TASK_KEYS } from "./practice";
 import type { WorkspaceStorage } from "./workspaceStorage";
 
 function completeSets(entries: QuestionEntry[]) {
-  return entries.filter(entry =>
-    TASK_KEYS.every(key => entry.combination.tasks[key]?.instruction?.trim()) &&
-    entry.combination.tasks.task3.document1?.trim() &&
-    entry.combination.tasks.task3.document2?.trim()
-  );
+  return entries.filter(entry => topicAvailable(entry.combination, "exam"));
 }
 
 function pick(entries: QuestionEntry[], previousId?: string, random = Math.random) {

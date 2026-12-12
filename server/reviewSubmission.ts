@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { ExamResult, QuestionsDB, TaskKey } from "../src/types/exam.js";
 import { buildEvaluationInstructions } from "../src/services/evaluationInstructions.js";
+import { topicAvailable } from "../src/utils/topicEligibility.js";
 import { MODEL_IDS, NOVA_MODEL } from "./geminiModels.js";
 
 const catalog: QuestionsDB = JSON.parse(readFileSync("src/data/questions.json", "utf8"));
@@ -17,6 +18,7 @@ export function prepareReview(data: any, savedCombination?: ExamResult["combinat
       data.practiceTasks.length > 3 || new Set(data.practiceTasks).size !== data.practiceTasks.length ||
       data.practiceTasks.some((key: TaskKey) => !tasks.includes(key)))) return null;
   const keys: TaskKey[] = practice ? data.practiceTasks : tasks;
+  if (!keys.every(key => topicAvailable(combination, key))) return null;
   const answers = { task1: data.answers.task1, task2: data.answers.task2, task3: data.answers.task3 };
   const result: ExamResult = { year: data.year, month: data.month, combination, answers, isPracticeMode: practice,
     timeUsedSeconds: 0, wordCounts: { task1: 0, task2: 0, task3: 0 } };

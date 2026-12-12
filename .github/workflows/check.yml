@@ -1,0 +1,25 @@
+name: Check writing simulator
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Validate catalog changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "${BASE_SHA}:src/data/questions.json" > "$RUNNER_TEMP/questions-base.json"
+          python3 scripts/import_data.py --check "$RUNNER_TEMP/questions-base.json"
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

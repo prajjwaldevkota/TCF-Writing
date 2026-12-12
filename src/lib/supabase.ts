@@ -1,3 +1,4 @@
+import { loadQuestionCatalog } from "../utils/questionCatalog";
 import { createClient } from '@supabase/supabase-js';
 import { feedbackWithContext } from '../utils/reviewState';
 import { ExamResult, ExamCombination, QuestionsDB } from '../types/exam';
@@ -133,7 +134,7 @@ export async function fetchSubmissionsFromSupabase(
 
   const rows: DBSubmission[] = data || [];
   const db: QuestionsDB | undefined = rows.some(row => !savedCombination(row))
-    ? (await import('../data/questions.json')).default as QuestionsDB
+    ? await loadQuestionCatalog()
     : undefined;
 
   const mappedSubmissions: ExamResult[] = rows.map((row) => {

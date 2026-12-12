@@ -36,7 +36,6 @@ export const Home: React.FC<{
   onPractice: (task: TaskKey | "exam") => void;
   onLibrary: () => void;
   onProgress: () => void;
-  questions: QuestionEntry[];
   onStart: (entry: QuestionEntry, task: TaskKey | "exam") => void;
   onOpen: (s: ExamResult) => void;
 }> = ({
@@ -48,7 +47,6 @@ export const Home: React.FC<{
   onPractice,
   onLibrary,
   onProgress,
-  questions,
   onStart,
   onOpen,
 }) => {
@@ -57,9 +55,13 @@ export const Home: React.FC<{
   const en = language === "en";
   const [selected, setSelected] = useState<QuestionEntry | null>(null);
   const progress = selected ? progressBySet.get(selected.id) : undefined;
+  const [drawError, setDrawError] = useState(false);
   const draw = async () => {
-    const pool = questions.length ? questions : await loadQuestions();
-    setSelected(drawPracticeCombination(pool, progressBySet, store));
+    try {
+      const pool = await loadQuestions();
+      setSelected(drawPracticeCombination(pool, progressBySet, store));
+      setDrawError(false);
+    } catch { setDrawError(true); }
   };
   return (
     <div className="page-enter simple-home">
@@ -112,7 +114,7 @@ export const Home: React.FC<{
           aria-live="polite"
           data-combination-id={selected?.id || ""}
         >
-          {selected ? (
+          {drawError ? (en ? "Could not load topics. Draw again to retry." : "Chargement impossible. Relancez le tirage.") : selected ? (
             <>
               <strong>
                 {en ? "Selected combination" : "Combinaison sélectionnée"}{" "}

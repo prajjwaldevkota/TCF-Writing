@@ -24,6 +24,11 @@ jobs:
       - name: Run topics sync scraper
         run: python3 scripts/import_data.py
 
+      - name: Validate catalog before publishing
+        run: |
+          git show HEAD:src/data/questions.json > "$RUNNER_TEMP/questions-base.json"
+          python3 scripts/import_data.py --check "$RUNNER_TEMP/questions-base.json"
+
       - name: Commit and push if new topics found
         run: |
           if ! git diff --quiet src/data/questions.json; then

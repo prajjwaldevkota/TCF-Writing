@@ -77,8 +77,11 @@ try {
   assert.equal(polls, 1);
   assert.equal(pollDelays.at(-1), 30_000, "Visible tabs poll at most once every 30 seconds");
   assert.equal(removeCount, 1, "Realtime subscriptions must be cleaned up");
+  assert.equal(hasPendingEvaluationJob(input.result.id), true, "Worker completion stays resumable until feedback is saved");
+  const resumed = await queueEvaluation({ ...input, force: true });
+  assert.deepEqual(resumed.job, complete.job, "Reload during verification must reuse the completed grade");
+  await resumed.acceptCache();
   assert.equal(hasPendingEvaluationJob(input.result.id), false);
-  await complete.acceptCache();
   assert.equal(acknowledgements.length, 1);
   assert.equal(acknowledgements[0].id, references.at(-1).id);
   assert.equal(acknowledgements[0].token, references.at(-1).token);
@@ -120,7 +123,7 @@ try {
     else await assert.rejects(review, /reopen/i);
     assert.equal(posts, 1);
     assert.equal(reads, steps.length);
-    assert.equal(pendingEvaluationJobMatches(input.result.id, input.model, name), !succeeds);
+    assert.equal(pendingEvaluationJobMatches(input.result.id, input.model, name), true);
     stored.clear();
   }
 
@@ -137,13 +140,14 @@ try {
   assert.equal(pendingEvaluationJobMatches(input.result.id, input.model, "changed-answer-or-language"), false);
   assert.equal(pendingEvaluationJobMatches("different-submission", input.model, input.fingerprint), false);
   globalThis.fetch = async (_url, options) => {
+    if (options.method === "PATCH") return response({ ok: true });
     const body = JSON.parse(options.body); references.push(body);
     return response(done(body.id));
   };
   await queueEvaluation(input);
   assert.equal(references.at(-1).id, interrupted.id);
   assert.equal(references.at(-1).token, interrupted.token);
-  assert.equal(hasPendingEvaluationJob(input.result.id), false);
+  assert.equal(hasPendingEvaluationJob(input.result.id), true);
 
   globalThis.fetch = async (_url, options) => {
     references.push(JSON.parse(options.body));
@@ -172,6 +176,7 @@ try {
   assert.equal(hasPendingEvaluationJob(input.result.id), false);
   const before = references.at(-1).id;
   globalThis.fetch = async (_url, options) => {
+    if (options.method === "PATCH") return response({ ok: true });
     const body = JSON.parse(options.body); references.push(body);
     return response(done(body.id));
   };
@@ -179,10 +184,10 @@ try {
   assert.notEqual(references.at(-1).id, before, "An explicit request after failure can start a new job");
   const cachedId = references.at(-1).id;
   const removedBeforeCacheHit = removeCount;
-  await queueEvaluation(input);
+  await (await queueEvaluation(input)).acceptCache();
   assert.equal(removeCount, removedBeforeCacheHit, "A completed response needs no Realtime subscription");
   assert.equal(references.at(-1).id, cachedId, "Normal repeated requests reuse the completed job capability");
-  await queueEvaluation({ ...input, force: true });
+  await (await queueEvaluation({ ...input, force: true })).acceptCache();
   assert.notEqual(references.at(-1).id, cachedId, "Explicit fresh review creates a new job");
   assert.equal(references.at(-1).force, true, "Fresh-review intent reaches the server cache");
   assert.equal(references.at(-1).rubricVersion, undefined);

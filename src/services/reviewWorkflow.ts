@@ -1,17 +1,17 @@
 import { RUBRIC_VERSION } from "../utils/reviewVersion";
 import type { ExamResult } from "../types/exam";
-import type { AIEvaluation } from "../types/aiEvaluation";
+import type { ReviewResult } from "./geminiEvaluator";
 import { savedGeminiReview } from "../utils/reviewState";
 import { instructionFingerprint, submissionData } from "../utils/reviewSubmission";
 import { requestReview } from "./geminiEvaluator";
 import { pendingEvaluationJobMatches } from "./evaluationJobs";
 import { novaExamEnabled } from "../utils/geminiSettings";
-const pending = new Map<string, Promise<AIEvaluation>>();
+const pending = new Map<string, Promise<ReviewResult>>();
 function inputFor(result: ExamResult, useNova: boolean) {
   const submission = submissionData(result, localStorage.getItem("tcf_language") === "en" ? "en" : "fr");
   return !result.isPracticeMode && useNova ? { ...submission, useNova: true } : submission;
 }
-export async function resumeSubmissionReview(result: ExamResult, owner?: string): Promise<AIEvaluation | null> {
+export async function resumeSubmissionReview(result: ExamResult, owner?: string): Promise<ReviewResult | null> {
   const useNova = novaExamEnabled(owner);
   // A settings change only affects new jobs. Resume either saved exam preference.
   for (const preference of result.isPracticeMode ? [false] : [useNova, !useNova]) {
@@ -27,10 +27,10 @@ export async function reviewSubmission(
   force = false,
   owner?: string,
   submission = inputFor(result, novaExamEnabled(owner)),
-): Promise<AIEvaluation> {
+): Promise<ReviewResult> {
   const hash = await instructionFingerprint(JSON.stringify(submission));
   const saved = savedGeminiReview(result);
-  if (!force && saved?.prompt_hash === hash && saved.rubric_version === RUBRIC_VERSION) return saved;
+  if (!force && saved?.prompt_hash === hash && saved.rubric_version === RUBRIC_VERSION) return { review: saved };
   const key = JSON.stringify([owner, result.id, hash]);
   const running = pending.get(key);
   if (running) return running;

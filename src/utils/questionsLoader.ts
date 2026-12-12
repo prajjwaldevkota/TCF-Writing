@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import type { QuestionsDB, TaskKey } from "../types/exam";
+import { loadQuestionCatalog } from "./questionCatalog";
+import type { TaskKey } from "../types/exam";
 import {
   detectTopicTheme,
   questionEntries,
@@ -9,7 +10,6 @@ import {
 
 export interface TopicIndexMeta {
   theme: TopicThemeKey;
-  hasSources: boolean;
   searchByTask: Record<TaskKey | "exam", string>;
 }
 
@@ -28,10 +28,6 @@ function computeMeta(entry: QuestionEntry): TopicIndexMeta {
 
   const meta: TopicIndexMeta = {
     theme: detectTopicTheme(exam),
-    hasSources: Boolean(
-      entry.combination.tasks.task3.document1?.trim() &&
-        entry.combination.tasks.task3.document2?.trim(),
-    ),
     searchByTask: {
       task1: t1,
       task2: t2,
@@ -47,16 +43,12 @@ export function getTopicMeta(entry: QuestionEntry): TopicIndexMeta {
   return computeMeta(entry);
 }
 
-export function getCachedQuestions(): QuestionEntry[] | null {
-  return cachedEntries;
-}
-
 export function loadQuestions(): Promise<QuestionEntry[]> {
   if (cachedEntries) return Promise.resolve(cachedEntries);
   if (!pendingPromise) {
-    pendingPromise = import("../data/questions.json")
-      .then((mod) => {
-        const entries = questionEntries((mod.default ?? mod) as QuestionsDB);
+    pendingPromise = loadQuestionCatalog()
+      .then((catalog) => {
+        const entries = questionEntries(catalog);
         cachedEntries = entries;
         return entries;
       })
@@ -71,13 +63,19 @@ export function loadQuestions(): Promise<QuestionEntry[]> {
 export function useQuestions(enabled = true): {
   questions: QuestionEntry[];
   loading: boolean;
+  error: boolean;
+  retry: () => void;
 } {
   const [questions, setQuestions] = useState<QuestionEntry[]>(
     () => cachedEntries || [],
   );
   const [loading, setLoading] = useState<boolean>(() => enabled && !cachedEntries);
 
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
+    setError(false);
     if (!enabled) return;
     if (cachedEntries) {
       setQuestions(cachedEntries);
@@ -94,12 +92,12 @@ export function useQuestions(enabled = true): {
         }
       })
       .catch(() => {
-        if (active) setLoading(false);
+        if (active) { setLoading(false); setError(true); }
       });
     return () => {
       active = false;
     };
-  }, [enabled]);
+  }, [enabled, attempt]);
 
-  return { questions, loading };
+  return { questions, loading, error, retry: () => setAttempt(value => value + 1) };
 }

@@ -102,6 +102,16 @@ try {
     }
     return response(job ? [clone(job)] : []);
   };
+  const catalog = JSON.parse(await readFile("src/data/questions.json", "utf8"));
+  // When these historical prompts are repaired the same cases must become gradable.
+  const knownSet = catalog["2024"]["Juillet"].find(item => item.combinationNumber === 20);
+  for (const practiceTasks of [null, ["task2"], ["task1"]]) {
+    const candidate = requestBody();
+    Object.assign(candidate.submission, { year: "2024", month: "Juillet", combinationNumber: 20, practiceTasks });
+    const allowed = practiceTasks?.[0] === "task1" || Boolean(knownSet.tasks.task2.instruction.trim());
+    assert.equal((await enqueue(candidate)).status, allowed ? 202 : 400);
+  }
+  publications.length = 0;
   const first = requestBody();
   assert.equal((await enqueue(first, {})).status, 401);
   assert.equal((await enqueue(first)).status, 202);

@@ -9,11 +9,8 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { LanguageProvider, useLanguage } from "./context/LanguageContext";
 import type { ExamResult, TaskKey } from "./types/exam";
 import { DRAFT_KEY, QuestionEntry, makeSession, PracticeSession, resultTimestamp, combinationProgress } from "./utils/practice";
-import {
-  getCachedQuestions,
-  loadQuestions,
-  useQuestions,
-} from "./utils/questionsLoader";
+import { loadQuestions } from "./utils/questionsLoader";
+import { topicAvailable } from "./utils/topicEligibility";
 
 const PracticeLibrary = lazy(() =>
   import("./pages/PracticeLibrary").then((m) => ({ default: m.PracticeLibrary })),
@@ -108,7 +105,6 @@ function MainRouter() {
     isPasswordRecovery ||
     view === "login" ||
     (!authLoading && !user && !guestDismissed && view === "home");
-  const { questions } = useQuestions(view === "home" && !showSplash);
   const [notice, setNotice] = useState("");
   const [syncStatus, setSyncStatus] = useState("");
   const [progressVersion, setProgressVersion] = useState(0);
@@ -210,6 +206,10 @@ function MainRouter() {
     task: TaskKey | "exam",
     revision?: ExamResult,
   ) => {
+    if (!topicAvailable(entry.combination, task)) {
+      setNotice(en ? "This topic is incomplete. Choose another set." : "Ce sujet est incomplet. Choisissez une autre série.");
+      return;
+    }
     if (
       draft &&
       !window.confirm(
@@ -233,15 +233,13 @@ function MainRouter() {
     navigate("simulator");
   };
   const quickStart = async (task: TaskKey | "exam") => {
-    const pool = getCachedQuestions() || (await loadQuestions());
-    const available = pool.filter(
-      (q) =>
-        (task !== "exam" && task !== "task3") ||
-        Boolean(
-          q.combination.tasks.task3.document1?.trim() &&
-          q.combination.tasks.task3.document2?.trim(),
-        ),
-    );
+    let pool: QuestionEntry[];
+    try { pool = await loadQuestions(); }
+    catch {
+      setNotice(en ? "Could not load topics. Try starting the task again." : "Chargement impossible. Réessayez de lancer la tâche.");
+      return;
+    }
+    const available = pool.filter(entry => topicAvailable(entry.combination, task));
     const entry =
       available.find(q => {
         const progress = progressBySet.get(q.id);
@@ -258,12 +256,13 @@ function MainRouter() {
           ? "The review was generated but could not be saved. Keep this page open and copy the feedback before freeing browser storage."
           : "Le bilan a été généré mais n’a pas pu être sauvegardé. Gardez cette page ouverte et copiez le bilan avant de libérer du stockage.",
       );
-      return;
+      return false;
     }
     saveEvaluationMistakes(result.aiEvaluation!, result);
     setActive((previous) => (previous?.id === result.id ? result : previous));
     refresh();
     if (user && isConfigured) void sync();
+    return true;
   };
   const finish = (result: ExamResult): boolean => {
     const saved = saveSubmission({ ...result, pendingAccountSave: Boolean(user && isConfigured) });
@@ -368,7 +367,6 @@ function MainRouter() {
         draft={draft}
         onResume={() => navigate("simulator")}
         onPractice={quickStart}
-        questions={questions}
         onProgress={() => navigate("dashboard")}
         onStart={start}
         onLibrary={() => navigate("library")}

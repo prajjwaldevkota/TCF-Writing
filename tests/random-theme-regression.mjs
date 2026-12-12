@@ -13,7 +13,7 @@ const url = (source) =>
 const practiceUrl = url(compile("src/utils/practice.ts"));
 const { selectRandomCombination, drawPracticeCombination } = await import(
   url(
-    compile("src/utils/randomCombination.ts").replace(
+    compile("src/utils/randomCombination.ts").replace("./topicEligibility", url(compile("src/utils/topicEligibility.ts"))).replace(
       /(['"])\.\/practice\1/,
       JSON.stringify(practiceUrl),
     ),

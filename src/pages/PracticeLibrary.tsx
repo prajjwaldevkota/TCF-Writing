@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { TaskKey } from "../types/exam";
 import { type CombinationProgress, QuestionEntry, TASK_INFO, TOPIC_THEMES, type TopicTheme, type TopicThemeKey } from "../utils/practice";
+import { topicAvailable } from "../utils/topicEligibility";
 import { getTopicMeta, useQuestions } from "../utils/questionsLoader";
 import { useLanguage } from "../context/LanguageContext";
 import { drawPracticeCombination } from "../utils/randomCombination";
@@ -45,7 +46,7 @@ export const PracticeLibrary: React.FC<{
   const { store } = useWorkspace();
   const { language } = useLanguage();
   const en = language === "en";
-  const { questions: allQuestions, loading } = useQuestions();
+  const { questions: allQuestions, loading, error, retry } = useQuestions();
   const [task, setTask] = useState<TaskKey | "exam">("task1");
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("all");
@@ -275,7 +276,12 @@ export const PracticeLibrary: React.FC<{
           {notice}
         </p>
       )}
-      {loading && !displayed.length ? (
+      {error ? (
+        <div className="empty-state panel" role="alert">
+          <p>{en ? "The topics could not be loaded." : "Impossible de charger les sujets."}</p>
+          <button className="button secondary" onClick={retry}>{en ? "Retry" : "Réessayer"}</button>
+        </div>
+      ) : loading && !displayed.length ? (
         <div className="empty-state panel" role="status" aria-live="polite">
           <p>{en ? "Loading topic collection…" : "Chargement de la collection de sujets…"}</p>
         </div>
@@ -289,7 +295,7 @@ export const PracticeLibrary: React.FC<{
               const progress = progressBySet.get(entry.id);
               const completed = task === "exam" ? progress?.mockCompleted : progress?.tasks.has(task);
               const unavailable =
-                (task === "task3" || task === "exam") && !meta.hasSources;
+                !topicAvailable(entry.combination, task);
               const themeMeta = THEME_MAP[meta.theme];
               const isBookmarked = savedSet.has(entry.id);
               return (
@@ -359,8 +365,8 @@ export const PracticeLibrary: React.FC<{
                   {unavailable && (
                     <p className="text-small error-text">
                       {en
-                        ? "Source documents missing for Task 3. Choose another set."
-                        : "Documents de la tâche 3 manquants. Choisissez une autre série."}
+                        ? "This topic is missing instructions or source documents. Choose another set."
+                        : "Consigne ou documents manquants. Choisissez une autre série."}
                     </p>
                   )}
                   <div className="topic-meta">

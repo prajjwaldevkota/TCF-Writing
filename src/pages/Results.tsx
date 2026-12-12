@@ -44,7 +44,7 @@ export function Results({
 }: {
   result: ExamResult;
   initialTask?: TaskKey;
-  onSave: (result: ExamResult) => void;
+  onSave: (result: ExamResult) => boolean;
   onRevise: (result: ExamResult, key: TaskKey) => void;
   onHomeClick: () => void;
   onSettings: () => void;
@@ -123,7 +123,7 @@ export function Results({
     setError("");
     try {
       const data = resume ? await resumeSubmissionReview(result, user.id) : await reviewSubmission(result, force, user.id);
-      if (data) onSave(withGeminiReview(result, data));
+      if (data && onSave(withGeminiReview(result, data.review))) void data.afterSave?.();
     } catch (e) {
       setError(
         e instanceof Error

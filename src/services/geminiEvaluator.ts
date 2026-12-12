@@ -6,8 +6,13 @@ import type { AIEvaluation } from "../types/aiEvaluation";
 import type { ExamResult } from "../types/exam";
 import { submissionData } from "../utils/reviewSubmission";
 
+export interface ReviewResult {
+  review: AIEvaluation;
+  afterSave?: () => Promise<void>;
+}
+
 export async function requestReview(result: ExamResult, submission: ReturnType<typeof submissionData>,
-  fingerprint: string, force: boolean, owner?: string): Promise<AIEvaluation> {
+  fingerprint: string, force: boolean, owner?: string): Promise<ReviewResult> {
   const queued = await queueEvaluation({ result, request: submission, fingerprint, model: "server-v1",
     force, owner, language: submission.language, rubricVersion: RUBRIC_VERSION });
   const session = (await supabase?.auth.getSession())?.data.session;
@@ -24,6 +29,5 @@ export async function requestReview(result: ExamResult, submission: ReturnType<t
     throw new Error((en ? "The review could not finish. Your writing is saved." : "La correction n’a pas abouti. Votre rédaction est sauvegardée.") + " (" + response.status + ", " + id + ")");
   }
   const review: AIEvaluation = await response.json();
-  void queued?.acceptCache();
-  return review;
+  return { review, afterSave: queued?.acceptCache };
 }

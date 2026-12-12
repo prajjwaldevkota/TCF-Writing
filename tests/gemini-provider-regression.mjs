@@ -31,10 +31,13 @@ try {
     calls.push(JSON.parse(options.body));
     return Response.json({id:"review"}, {status});
   };
-  assert.equal((await run()).id,"review");
+  assert.equal((await run()).review.id,"review");
   assert.deepEqual(calls[0],{submission});
   job = {job:{id:"job",token:"capability"},acceptCache:()=>accepted++,rejectCache:()=>rejected++};
-  assert.equal((await run()).id,"review");
+  const verified = await run();
+  assert.equal(verified.review.id,"review");
+  assert.equal(accepted,0);
+  await verified.afterSave();
   assert.deepEqual(calls[1],{submission,job:job.job});
   assert.equal(accepted,1);
   status = 422;
