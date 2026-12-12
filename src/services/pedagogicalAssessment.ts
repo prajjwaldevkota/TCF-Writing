@@ -191,6 +191,7 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
         const quote=findOriginalExcerpt(result.answers[key] || '',evidence.quote);
         if (!quote) return [];
         const quoteWords = comparisonWords(quote);
+        if (!quoteWords) return [];
         if (sourceOnlyAnswer || (appearsInSource(quoteWords) && !independentText.includes(` ${quoteWords} `))) {
           sourceEvidenceExcluded = true;
           return [];
@@ -198,10 +199,26 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
         return [{...evidence,quote}];
       });
       const seen=new Set<string>();
-      task.level_evidence=verifiedEvidence.filter((e:any)=>{const identity=e.quote;if(seen.has(identity))return false;seen.add(identity);return true;});
+      task.level_evidence = verifiedEvidence.filter((e: { quote: string }) => {
+        const identity = comparisonWords(e.quote);
+        if (seen.has(identity)) return false;
+        seen.add(identity);
+        return true;
+      });
+      // Two fragments of a single passage cannot independently support a grade.
+      if (requireDiagnostic) {
+        const passages = task.level_evidence.filter((item: { quote: string }) =>
+          comparisonWords(item.quote).includes(' '));
+        const independent = passages.some(({ quote }: { quote: string }) => {
+          const end = answer.indexOf(quote) + quote.length;
+          return passages.some((other: { quote: string }) =>
+            other.quote !== quote && answer.lastIndexOf(other.quote) >= end);
+        });
+        if (!independent) task.level_evidence = [];
+      }
       if (task.level_evidence.length < 2) {
         task.range=null;
-        task.withholding_reason=raw.feedback_language==='en' ? 'Level withheld: fewer than two supporting excerpts could be verified in your response.' : 'Niveau suspendu : moins de deux citations justificatives ont pu être vérifiées dans votre réponse.';
+        task.withholding_reason=raw.feedback_language==='en' ? 'Level withheld: two distinct supporting passages could not be verified in your response.' : 'Niveau suspendu : deux passages justificatifs distincts n’ont pas pu être vérifiés dans votre réponse.';
         if (sourceEvidenceExcluded) {
           task.withholding_reason = raw.feedback_language === 'en'
             ? 'Level withheld because fewer than two independent examples remain after excluding supplied wording. Use your own words to explain the ideas.'

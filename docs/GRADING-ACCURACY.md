@@ -2,7 +2,7 @@
 
 Gemini returns a pedagogical CEFR estimate for each assessed task. A supported estimate requires two distinct quotations from the learner’s response. The validator withholds the level for missing instructions, a blank answer, or a Tâche 3 response without both documents. Eligible full mocks can also receive a separate NCLC writing projection. The [evaluation guide](tcf-writing-evaluation-guide.md) describes the rubric.
 
-A second Gemini request checks proposed edits in context, the revised text for remaining errors, and the illustrative answer. If the second check is unavailable, the report labels edits anchored to the submitted text as first-pass suggestions. The app records the grading model, rubric version and request fingerprint with the review.
+The existing verification request also estimates the original response’s level without seeing the first grade. When a verified quotation supports a different level inside the first range, the report retains the range and drops the single estimate. A disagreement outside the range withholds the task level and any full-mock projection. The same request checks edits, remaining errors after accepted edits, and the illustrative answer. If the second check is unavailable, the report labels edits anchored to the submitted text as first-pass suggestions. The app records the grading model, rubric version and request fingerprint with the review.
 
 ## Measuring agreement with a human rater
 
@@ -15,7 +15,7 @@ node --env-file=.env.local scripts/calibrate-writing.mjs /path/to/cases.json --r
 
 Collect 20–30 learner responses to documented TCF Canada writing assignments spanning all tasks and both sides of B1/B2. Preserve both documents for Tâche 3 and keep rewrites and responses to the same assignment in one split. Assign each case a `split` of `development` or `held-out` before tuning prompts. Obtain independent CEFR decisions and rationales from a qualified FLE/TCF rater, preferably two raters with disagreements recorded before adjudication. A later official TCF Canada writing result can be paired with a full mock for a separate ability-level study. Keep per-task and ability-level outcome measures separate.
 
-Run `node scripts/calibrate-writing.mjs cases.json --run --repeat 3` with a provider key in the environment. This makes three grading requests per held-out case. The tool compares level decisions only. It reports exact and within-one-level agreement among rated attempts, directional errors at B1/B2, range coverage, withheld and failed attempts, and how often pairs of rated runs disagree on the best estimate or range. Report coverage alongside agreement so withholding cannot inflate apparent accuracy.
+Run `node scripts/calibrate-writing.mjs cases.json --run --repeat 3` with a provider key in the environment. This makes three grading requests per held-out case. The tool measures first-pass level decisions only. The verification step can further reduce coverage in the app. It reports exact and within-one-level agreement among rated attempts, directional errors at B1/B2, range coverage, withheld and failed attempts, and how often pairs of rated runs disagree on the best estimate or range. Report coverage alongside agreement so withholding cannot inflate apparent accuracy.
 
 ### TCF Canada examples for development
 

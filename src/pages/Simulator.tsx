@@ -211,6 +211,8 @@ export function Simulator({
   const modalRef = useRef<HTMLElement>(null);
   const finishButtonRef = useRef<HTMLButtonElement>(null);
   const finished = useRef(false);
+  const [sourcesCollapsed, setSourcesCollapsed] = useState(false);
+  const referenceRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const sessionRef = useRef(initialSession);
   const dirtyRef = useRef(false);
@@ -232,6 +234,15 @@ export function Simulator({
   }, [savePracticeSession]);
 
   const task = session.activeTask;
+  const showReference = (section: string) => {
+    setSourcesCollapsed(false);
+    requestAnimationFrame(() => {
+      const panel = referenceRef.current;
+      const target = panel?.querySelector<HTMLElement>(section);
+      if (!panel || !target) return;
+      panel.scrollTop += target.getBoundingClientRect().top - panel.getBoundingClientRect().top - 10;
+    });
+  };
   const info = TASK_INFO[task];
   const requirement = session.combination.tasks[task];
   const isExam = session.mode === "exam";
@@ -462,7 +473,7 @@ export function Simulator({
   };
   return (
     <div
-      className={`writing-workspace focused-workspace ${isExam ? "exam-workspace" : ""} ${focusWriting ? "writing-only" : ""}`}
+      className={`writing-workspace focused-workspace ${task === "task3" ? "comparison-workspace" : ""} ${isExam ? "exam-workspace" : ""} ${focusWriting ? "writing-only" : ""}`}
     >
       <header className="writing-session-header">
         <div className="writing-session-title">
@@ -602,7 +613,7 @@ export function Simulator({
       <div className="writing-layout">
         {!focusWriting && (
           <aside
-            className={`writing-reference ${mobilePromptOpen ? "" : "prompt-collapsed"}`}
+            className={`writing-reference ${task === "task3" || mobilePromptOpen ? "" : "prompt-collapsed"}`}
             aria-label={
               en ? "Prompt and source documents" : "Consigne et documents"
             }
@@ -627,35 +638,52 @@ export function Simulator({
                 </button>
               )}
             </div>
-            <div className="mobile-prompt-tools">
-              <button
-                aria-expanded={mobilePromptOpen}
-                aria-controls="task-prompt-content"
-                onClick={() => setMobilePromptOpen(!mobilePromptOpen)}
-              >
-                {mobilePromptOpen
-                  ? en
-                    ? "Collapse prompt"
-                    : "Réduire la consigne"
-                  : task === "task3"
-                    ? (en ? "Read prompt and documents" : "Lire la consigne et les documents")
+            {task === "task3" ? (
+              <div className="source-shortcuts" role="group" aria-label={en ? "Jump to" : "Accès rapide"}>
+                <button onClick={() => showReference(".writing-prompt")}>{en ? "Prompt" : "Consigne"}</button>
+                {[1, 2].map(number => (
+                  <button key={number} onClick={() => showReference("#source-" + number)}>
+                    Document {number}
+                  </button>
+                ))}
+                <button className="source-toggle" aria-expanded={!sourcesCollapsed}
+                  aria-controls="task-prompt-content"
+                  aria-label={sourcesCollapsed ? (en ? "Show documents" : "Afficher les documents") : (en ? "Hide documents" : "Masquer les documents")}
+                  onClick={() => setSourcesCollapsed(!sourcesCollapsed)}>
+                  <ChevronDown size={16} />
+                </button>
+                {!isExam && <button className="compact-templates" onClick={() => setTemplates(true)}
+                  aria-label={en ? "Templates" : "Modèles"}><BookOpen size={16} /></button>}
+              </div>
+            ) : (
+              <div className="mobile-prompt-tools">
+                <button
+                  aria-expanded={mobilePromptOpen}
+                  aria-controls="task-prompt-content"
+                  onClick={() => setMobilePromptOpen(!mobilePromptOpen)}
+                >
+                  {mobilePromptOpen
+                    ? en
+                      ? "Collapse prompt"
+                      : "Réduire la consigne"
                     : en
-                    ? "Read the prompt"
-                    : "Lire la consigne"}
-                <ChevronDown size={15} />
-              </button>
-              <button
-                onClick={() => {
-                  if (isExam) setMobilePromptOpen(false);
-                  textRef.current?.focus({ preventScroll: true });
-                  textRef.current?.scrollIntoView({ block: "center" });
-                }}
-              >
-                {en ? "Write" : "Écrire"}
-                <ArrowRight size={15} />
-              </button>
-            </div>
-            <div className="writing-reference-scroll" id="task-prompt-content">
+                      ? "Read the prompt"
+                      : "Lire la consigne"}
+                  <ChevronDown size={15} />
+                </button>
+                <button
+                  onClick={() => {
+                    if (isExam) setMobilePromptOpen(false);
+                    textRef.current?.focus({ preventScroll: true });
+                    textRef.current?.scrollIntoView({ block: "center" });
+                  }}
+                >
+                  {en ? "Write" : "Écrire"}
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            )}
+            <div key={task} ref={referenceRef} className={`writing-reference-scroll ${task === "task3" && sourcesCollapsed ? "sources-hidden" : ""}`} id="task-prompt-content" tabIndex={0}>
               {!isExam && (
                 <section className="task-brief">
                   <h3>
@@ -691,7 +719,7 @@ export function Simulator({
                   </p>
                   {[cleanedDoc1, cleanedDoc2].map(
                     (doc, i) => (
-                      <section key={i}>
+                      <section key={i} id={`source-${i + 1}`}>
                         <h3>
                           <span>{i + 1}</span>Document {i + 1}
                         </h3>

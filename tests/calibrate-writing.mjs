@@ -9,7 +9,7 @@ try {
   const data = join(directory, 'cases.json');
   const mock = join(directory, 'provider.mjs');
   const task = { id:'test', source:'synthetic test fixture', examiner_rationale:'local-only-marker', gold:'B2',
-    task:'task1', requirement:{instruction:'Invite a friend', minWords:60,maxWords:120}, answer:'Bonjour Zoé, viens avec moi !' };
+    task:'task1', requirement:{instruction:'Invite a friend', minWords:60,maxWords:120}, answer:'Bonjour Zoé, viens avec moi ! Je réserve les places demain.' };
   await writeFile(data, JSON.stringify([task,{...task,id:'other',split:'development',answer:'development-only-marker'}]));
   await writeFile(mock, `
     let call = 0;
@@ -19,7 +19,7 @@ try {
       const text = 'Sample explanation.';
       const assessment = {feedback_language:'fr', tasks:{task1:{
         range:{lower:'B1',upper:'B2'}, best_estimate:call === 2 ? 'B1' : 'B2', feedback:text,
-        level_evidence:['Bonjour','viens avec moi'].map(quote=>({quote,domain:'linguistic',explanation:text})),
+        level_evidence:['viens avec moi','Je réserve les places demain'].map(quote=>({quote,domain:'linguistic',explanation:text})),
         task_fulfilment_audit:[{requirement:'Invite',met:true,finding:text}],
         syntactic_and_lexical_inventory:{structures:[],recurrent_errors:[]}, domains:{linguistic:text,pragmatic:text,sociolinguistic:text},
         communication_pass:text,language_pass:text,priorities:[],mistakes:[]}}};

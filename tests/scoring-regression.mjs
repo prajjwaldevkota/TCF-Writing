@@ -121,13 +121,18 @@ assert.equal(supported.tasks.task3.level_evidence.length,2);
 
 assert.equal(reviewSourceUse(firstView+' '+secondView, ['quartier','habitants']).tasks.task3.range,null);
 
-const {verifyCorrections} = await import(url(compile('src/services/correctionVerification.ts')));
+globalThis.__pedagogical = pedagogical;
+const {verifyCorrections} = await import(url(compile('src/services/correctionVerification.ts')
+  .replace(/import .* from '.\/pedagogicalAssessment.js';/, 'const { LEVELS, findOriginalExcerpt } = globalThis.__pedagogical;')));
+delete globalThis.__pedagogical;
 const diagnostic = () => {
   const raw = payload();
   const task = raw.tasks.task1;
   task.task_fulfilment_audit = [{requirement:'Invite',met:true,finding:'Addressed.'}];
   task.syntactic_and_lexical_inventory = {structures:[],recurrent_errors:[]};
   task.best_estimate = 'B1';
+  task.level_evidence[0].quote = 'voici une réponse';
+  task.level_evidence[1].quote = 'pour mes amis';
   const proposal = (original_text, corrected_text, kind='error') =>
     ({kind, severity:'minor',category:'Grammaire',error_type:'fixture',original_text,corrected_text,explanation:'Fixture.'});
   task.mistakes = [proposal('Bonjour','Salut','improvement'),proposal('réponse','lettre'),proposal('amis','amis'),proposal('mes amis','mes amis proches','improvement'),proposal('pour mes','à mes')];
@@ -148,10 +153,13 @@ const audited=checked();
 const revisions=[];
 await verifyCorrections(audited,full,['task1'],async req=>{
   const {task1} = JSON.parse(req.contents[0].parts[0].text);
-  revisions.push(task1.revised);
-  return {task1:{accepted:revisions.length===1?[0]:[],remaining_errors:['mes amis proches.'].filter(q=>task1.revised.includes(q)),model_answer_ok:false}};
+  assert.equal(task1.best_estimate, undefined);
+  assert.equal(task1.range, undefined);
+  revisions.push(task1.original);
+  return {task1:{accepted:[0],remaining_errors:['mes amis proches.'],model_answer_ok:false}};
 });
-assert.deepEqual(revisions,['Salut voici une lettre pour mes amis proches.','Salut voici une réponse pour mes amis.']);
+assert.deepEqual(revisions,[full.answers.task1], 'Rejected edits must not trigger a third request');
+assert.ok(!audited.tasks.task1.validation_warnings.some(w => w.includes('mes amis proches.')));
 assert.equal(audited.tasks.task1.mistakes.length,1);
 assert.deepEqual(audited.tasks.task1.priorities,['Practice Bonjour']);
 assert.equal(audited.tasks.task1.corrections_incomplete,true);
@@ -177,3 +185,21 @@ const leftover=checked();
 await verifyCorrections(leftover,full,['task1'],async()=>({task1:{accepted:[0,1,2],remaining_errors:['une lettre'],model_answer_ok:true}}));
 assert.ok(leftover.tasks.task1.validation_warnings.some(w=>w.includes('une lettre')));
 console.log('PASS typed changes, no-op/overlap exclusion, evidence-linked drills, best level, range widths, second review, residual errors and verifier failure.');
+
+for (const quote of ['voici une réponse.', 'une réponse', 'réponse pour mes', 'Bonjour', '.']) {
+  const raw = diagnostic();
+  raw.tasks.task1.level_evidence[1].quote = quote;
+  assert.equal(pedagogical.validatePedagogicalAssessment(raw,['task1'],full,true).tasks.task1.range, null);
+}
+for (const [level, quote, expected] of [
+  ['B1','voici une réponse','B1'], ['B2','pour mes amis','B1–B2'],
+  ['C1','pour mes amis',null], ['C1','fabricated text','B1'], ['uncertain','','B1']
+]) {
+  const assessment = checked();
+  assessment.mock_projection = {lower:6,upper:8,rationale:'fixture'};
+  await verifyCorrections(assessment,full,['task1'],async () => ({
+    task1:{original_level:level,supporting_quote:quote,accepted:[],remaining_errors:[],model_answer_ok:false}
+  }));
+  assert.equal(taskGrade({pedagogical:assessment},'task1'),expected);
+  assert.equal(assessment.mock_projection === null,expected === null);
+}

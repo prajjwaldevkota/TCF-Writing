@@ -69,3 +69,12 @@ const missing = buildEvaluationInstructions({...result, combination: {tasks: {ta
 const missingFacts = JSON.parse(missing.userPrompt).tasks[0].facts;
 assert.deepEqual(missingFacts.missing_fields, ['instruction','document1','document2']);
 assert.equal(missingFacts.source_overlap, null);
+
+const longAnswer = Array.from({length: 144}, (_, i) => "mot" + i).join(" ");
+const compact = buildEvaluationInstructions({...result, answers: {...result.answers, task2: longAnswer}}, ["task2"], "en");
+const sampled = JSON.parse(compact.userPrompt).tasks[0];
+assert.equal(sampled.answer, longAnswer);
+assert.equal(sampled.evidence_excerpts.length, 3);
+assert.ok(sampled.evidence_excerpts[2].endsWith("mot143"));
+assert.ok(!compact.systemPrompt.includes("https://"));
+assert.ok(!compact.systemPrompt.includes("mot143"));
