@@ -197,8 +197,8 @@ export function sessionElapsed(
   return Math.max(
     0,
     session.elapsedSeconds +
-      (session.runningSince
-        ? Math.floor((now - session.runningSince) / 1000)
+      (session.runningSince != null
+        ? Math.max(0, Math.floor((now - session.runningSince) / 1000))
         : 0),
   );
 }

@@ -105,13 +105,15 @@ export function mergeSubmissions(primary: ExamResult[], secondary: ExamResult[])
   };
 
   // Primary (Supabase) is source of truth
-  for (const sub of primary) {
+  for (const source of primary) {
+    const sub = { ...source };
     if (sub.id) byId.set(sub.id, sub);
     byContent.set(getContentKey(sub), sub);
   }
 
   // Secondary (LocalStorage) added only if not duplicate
-  for (const sub of secondary) {
+  for (const source of secondary) {
+    const sub = { ...source };
     const cKey = getContentKey(sub);
     const existing = (sub.id ? byId.get(sub.id) : undefined) || (sub.cloudId ? byId.get(sub.cloudId) : undefined) || byContent.get(cKey);
     if (existing) {

@@ -76,7 +76,18 @@ export function mergeProgress(base: ProgressData, local: ProgressData, remote: P
   const merged = { ...remote };
   for (const key of progressKeys) {
     if (base[key] === local[key]) continue;
-    if (local[key] === undefined) { delete merged[key]; continue; }
+    if (local[key] === undefined) {
+      // Removing a list clears items from this device's snapshot. Keep concurrent additions.
+      if (remote[key] && remote[key] !== base[key] && ["tcf_favorite_topics", "tcf_saved_mistakes_v1", "tcf_reviewed_corrections"].includes(key)) {
+        const remaining = mergeList(JSON.parse(base[key]), [], JSON.parse(remote[key]));
+        if (remaining.length) {
+          merged[key] = JSON.stringify(remaining);
+          continue;
+        }
+      }
+      delete merged[key];
+      continue;
+    }
     if (remote[key] === base[key] || key === "ecriture_personal_notes" || key === "tcf_user_target_goal_v1") {
       merged[key] = local[key];
       continue;

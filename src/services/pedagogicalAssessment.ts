@@ -43,6 +43,11 @@ export interface PedagogicalAssessment {
 
 /** Resolve harmless quote/hyphen/spacing changes back to an exact original excerpt. */
 export function findOriginalExcerpt(original:string,quote:string):string|null {
+  return createExcerptLookup(original)(quote);
+}
+
+// Build the Unicode offset map at most once per answer, only for nonliteral evidence.
+export function createExcerptLookup(original: string) {
   const canonical=(text:string)=>{
     let normalized='';const starts:number[]=[];const ends:number[]=[];
     for(const match of text.matchAll(/(?:\P{M}\p{M}*|\p{M}+)/gu)) {
@@ -53,10 +58,20 @@ export function findOriginalExcerpt(original:string,quote:string):string|null {
     }
     return{normalized,starts,ends};
   };
-  const source=canonical(original);const target=canonical(quote).normalized;
-  if(!target.trim())return null;
-  const index=source.normalized.indexOf(target);
-  return index<0?null:original.slice(source.starts[index],source.ends[index+target.length-1]);
+  let source: ReturnType<typeof canonical> | undefined;
+  return (quote: string): string | null => {
+    if (!quote.trim()) return null;
+    // Prefer literal evidence. Avoid allocating a Unicode offset map for every correction.
+    const exact = original.indexOf(quote);
+    if (exact >= 0 && !/^\p{M}/u.test(quote) && !/^\p{M}/u.test(original.slice(exact + quote.length))) {
+      return quote;
+    }
+    source ??= canonical(original);
+    const target = canonical(quote).normalized;
+    if (!target.trim()) return null;
+    const index = source.normalized.indexOf(target);
+    return index < 0 ? null : original.slice(source.starts[index], source.ends[index + target.length - 1]);
+  };
 }
 
 // Compare whole words, allowing French typographic and punctuation differences.
@@ -149,7 +164,9 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
     // Enforce limitations even when a model ignores the instruction.
     const missingPrompt = !req.instruction?.trim();
     const missingSource = key === 'task3' && (!req.document1?.trim() || !req.document2?.trim() || !(req.title || req.instruction)?.trim());
-    const blank = countFrenchWords(result.answers[key] || '') === 0;
+    const answer = result.answers[key] || '';
+    const lookup = createExcerptLookup(answer);
+    const blank = countFrenchWords(answer) === 0;
     if (missingPrompt || missingSource || blank) {
       task.range = null;
       task.indicative_score = null;
@@ -171,7 +188,6 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
     }
     if (task.range === null) task.level_evidence = [];
     if (task.range !== null) {
-      const answer = result.answers[key] || '';
       const suppliedTexts = [req.instruction, ...(key === 'task3' ? [req.document1, req.document2] : [])]
         .filter((text): text is string => Boolean(text)).map(text => ` ${comparisonWords(text)} `);
       const appearsInSource = (words: string) => Boolean(words) && suppliedTexts.some(text => text.includes(` ${words} `));
@@ -188,7 +204,7 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
       let sourceEvidenceExcluded = false;
       const verifiedEvidence = (Array.isArray(task.level_evidence) ? task.level_evidence : []).flatMap((evidence:any) => {
         if (!evidence || typeof evidence.quote !== 'string' || !['linguistic','pragmatic','sociolinguistic'].includes(evidence.domain) || typeof evidence.explanation !== 'string' || !evidence.explanation.trim()) return [];
-        const quote=findOriginalExcerpt(result.answers[key] || '',evidence.quote);
+        const quote=lookup(evidence.quote);
         if (!quote) return [];
         const quoteWords = comparisonWords(quote);
         if (!quoteWords) return [];
@@ -244,10 +260,9 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
     const verifiedCorrections: MistakeItem[]=[];
     const seenCorrections=new Set<string>();
     const spans: { start: number; end: number }[] = [];
-    const answer = result.answers[key] || '';
     for (const m of (blank ? [] : corrections)) {
       if (!m || ['category','original_text','corrected_text','explanation'].some(k=>typeof m[k]!=='string' || !m[k].trim())) {task.omitted_corrections++;continue;}
-      const excerpt=findOriginalExcerpt(result.answers[key] || '',m.original_text);
+      const excerpt=lookup(m.original_text);
       if (excerpt===null) {task.omitted_corrections++;continue;}
       const identity=JSON.stringify([excerpt,m.corrected_text]);
       if(seenCorrections.has(identity))continue;
@@ -270,7 +285,7 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
       task.priority_evidence = (Array.isArray(proposedPriorities) ? proposedPriorities : []).flatMap(item => {
         if (typeof item?.quote !== 'string' || typeof item?.error_type !== 'string' || !item.error_type.trim() ||
             typeof item?.drill !== 'string' || !item.drill.trim()) return [];
-        const quote = findOriginalExcerpt(answer, item.quote);
+        const quote = lookup(item.quote);
         if (!verifiedCorrections.some(m => m.original_text === quote && m.error_type === item.error_type)) return [];
         return [{ quote, error_type: item.error_type, drill: item.drill }];
       });

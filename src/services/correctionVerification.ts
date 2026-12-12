@@ -117,9 +117,9 @@ export async function verifyCorrections(assessment: PedagogicalAssessment, resul
 
 function recordResiduals(task: PedagogicalTask, excerpts: string[], revised: string, en: boolean) {
   if (!excerpts.length) return;
-  task.corrections_incomplete = true;
   excerpts = excerpts.filter(quote => revised.includes(quote));
   if (!excerpts.length) return;
+  task.corrections_incomplete = true;
   task.validation_warnings ??= [];
   task.validation_warnings.push((en ? 'Possible errors remaining after the edits: ' : 'Erreurs possibles après correction : ') +
     [...new Set(excerpts)].map(quote => '« ' + quote + ' »').join(', '));

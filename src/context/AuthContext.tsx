@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { User, Session } from '@supabase/supabase-js';
-import { ADMIN_EMAIL, recordUserEmail, isOwnerEmail } from '../services/adminService';
+import { recordUserEmail } from '../services/adminService';
 
 
 interface SignUpResult {
@@ -327,11 +327,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     console.info('demoLogin called for', email);
   };
 
-  // Check email verification status:
-  // Admin is always verified; other users are verified if session exists or email is confirmed
   const isEmailVerified = Boolean(
     user && (
-      isOwnerEmail(user.email) ||
       Boolean(user.email_confirmed_at || (user as any).confirmed_at) ||
       Boolean(session) ||
       !isSupabaseConfigured
