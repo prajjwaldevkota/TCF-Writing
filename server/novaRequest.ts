@@ -66,9 +66,9 @@ export async function requestNova(model: string, request: Record<string, unknown
         return field;
       });
       if (matchesSchema(value, config.responseSchema)) {
-        return Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(value) }] } }] });
+        return Response.json({ usage: result.usage, candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(value) }] } }] });
       }
     } catch { /* An incomplete response advances to the Gemini fallback. */ }
   }
-  return Response.json({ error: "invalid_nova_response" }, { status: 502 });
+  return Response.json({ usage: result.usage, error: "invalid_nova_response" }, { status: 502 });
 }

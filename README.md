@@ -59,6 +59,20 @@ Practice starts with Gemini 4 Hydrogen by default. Set `GEMINI_MODEL` to overrid
 
 See [LOCAL-SETUP.md](LOCAL-SETUP.md) for optional account storage and Vercel setup.
 
+## Admin AI usage
+
+Run [supabase/ai-usage.sql](supabase/ai-usage.sql) in the Supabase SQL editor.
+The deployment needs `SUPABASE_URL` (or `VITE_SUPABASE_URL`) and the server-only
+`SUPABASE_SERVICE_ROLE_KEY`. Deploy the app and open **Home → AI usage** with
+`app_metadata.role = "admin"`. Use the refresh button after a review.
+
+Daily UTC totals cover all users. Each grading or verification attempt counts
+once, including retries. Reusing a saved grade only counts new provider calls.
+The panel shows how many calls returned token counts. Missing metadata, failed
+writes and calls before setup can leave gaps. The optional daily target is local
+to the browser and account. It does not enforce a limit or read remaining quota.
+Only aggregate counts by model, stage and primary or backup key are stored.
+
 ## Error diagnostics
 
 `supabase/error-logs.sql` adds the admin-only `error_logs` table. Configure

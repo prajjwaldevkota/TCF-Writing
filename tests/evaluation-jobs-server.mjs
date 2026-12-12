@@ -11,6 +11,7 @@ const oldWarn = console.warn;
 const jobs = new Map();
 const publications = [];
 const providerCalls = [];
+const usageWrites = [];
 const statusSelections = [];
 let providerResponses = [];
 let publishFails = false;
@@ -65,6 +66,10 @@ try {
     assert.equal(url.hostname, "database.example");
     if (url.pathname === "/auth/v1/user" && options.headers.Authorization === "Bearer admin-session") return response({ id: "admin-user", app_metadata: { role: "admin" } });
     if (url.pathname === "/auth/v1/user") return response({ id: options.headers.Authorization === "Bearer other-session" ? "other-user" : "verified-user" }, ["Bearer valid-session", "Bearer other-session"].includes(options.headers.Authorization) ? 200 : 401);
+    if (url.pathname === "/rest/v1/rpc/record_ai_usage") {
+      usageWrites.push(body);
+      return response({});
+    }
     if (url.pathname === "/rest/v1/error_logs") return response([]);
     if (url.pathname === "/rest/v1/rpc/claim_evaluation_job") {
       if (claimFails) return response({}, 503);
@@ -160,6 +165,8 @@ try {
   await enqueue(single);
   assert.equal(publications.at(-1).options.headers["Upstash-Retry-Delay"], "min(10000, 2000 * pow(2, retried))");
   jobs.get(single.id).created_at = new Date(Date.now() - 151_000).toISOString();
+  assert.deepEqual(usageWrites.map(u => [u.p_status, u.p_key, u.p_stage, u.p_total]),
+    [[503, "primary", "grading", null], [200, "backup", "grading", null]]);
   const attemptsBeforeExpiry = providerCalls.length;
   assert.equal((await work(single.id)).status, 200);
   assert.equal(jobs.get(single.id).error_code, "timeout");

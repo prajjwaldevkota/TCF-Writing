@@ -90,7 +90,7 @@ export async function handler(request: Request): Promise<Response> {
       for (const model of fallbackModels(verificationModel).slice(0,2)) {
         const remaining = deadline-Date.now();
         if (remaining <= 0) break;
-        const response = await callProvider(request,{ model, request: verification, timeoutMs: remaining });
+        const response = await callProvider(request,{ model, stage: "verification", request: verification, timeoutMs: remaining });
         if (response.ok) return parseCandidate(await response.json());
         if (response.status !== 503) break;
       }

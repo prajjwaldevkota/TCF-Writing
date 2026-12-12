@@ -1,3 +1,4 @@
+import { recordUsage } from "../server/aiUsage.js";
 import { prepareReview } from "../server/reviewSubmission.js";
 import { MODEL_IDS, NOVA_MODEL } from "../server/geminiModels.js";
 import { requestNova } from "../server/novaRequest.js";
@@ -92,6 +93,7 @@ export async function handler(request: Request): Promise<Response> {
       });
       status = response.status;
       const text = await response.text();
+      await recordUsage(attempt.model, attempt.source, "grading", status, text);
       if (response.ok) {
         try { payload = JSON.parse(text); } catch { code = "invalid_json"; }
         if (!payload || typeof payload !== "object") code = "invalid_json";
@@ -102,6 +104,7 @@ export async function handler(request: Request): Promise<Response> {
         invalidKey = invalidGeminiKey(status, text);
       }
     } catch (error) {
+      await recordUsage(attempt.model, attempt.source, "grading", 0);
       type = errorType(error);
       code = type === "TimeoutError" || type === "AbortError" ? "timeout" : "network_error";
     }

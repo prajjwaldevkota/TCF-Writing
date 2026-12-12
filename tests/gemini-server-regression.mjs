@@ -9,7 +9,7 @@ const source = ts
       target: ts.ScriptTarget.ES2022,
     },
   })
-  .outputText.replace(
+  .outputText.replace("./aiUsage.js", moduleUrl(compile("server/aiUsage.ts"))).replace(
     /(["'])\.\.\/server\/errorLogs\.js\1/,
     JSON.stringify(errorLogsUrl),
   ).replace("../server/novaRequest.js", moduleUrl(compile("server/novaRequest.ts"))).replace("../server/geminiModels.js", modelsUrl).replace("../server/requestBody.js", moduleUrl(compile("server/requestBody.ts"))).replace("../server/geminiRequest.js", moduleUrl(compile("server/geminiRequest.ts"))).replace("../server/reviewAuth.js", moduleUrl(compile("server/reviewAuth.ts")));

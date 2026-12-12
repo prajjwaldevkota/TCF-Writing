@@ -49,6 +49,8 @@ try {
   process.env.SUPABASE_URL = "https://auth.example";
   process.env.VITE_SUPABASE_ANON_KEY = "public-fixture";
   let calls = 0;
+  const usage = [];
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "service-fixture";
   const tasks = { task1: { feedback:"Bilan", communication_pass:"Lisible",language_pass:"Simple",
     task_fulfilment_audit:[{requirement:"Inviter",met:true,finding:"Compris"}],syntactic_and_lexical_inventory:{structures:[],recurrent_errors:[]},
     domains:{linguistic:"Simple",pragmatic:"Clair",sociolinguistic:"Adapté"},level_evidence:[],priorities:[],risks:[],mistakes:[],withholding_reason:"Échantillon trop court.",range:null } };
@@ -58,6 +60,10 @@ try {
 
   globalThis.fetch = async (url, options) => {
     if (url === "https://auth.example/auth/v1/user") return Response.json({ id: "fixture" });
+    if (url === "https://auth.example/rest/v1/rpc/record_ai_usage") {
+      usage.push(JSON.parse(options.body));
+      return new Response(null, {status: usage.length === 3 ? 503 : 204});
+    }
     calls++;
     assert.match(url, /generativelanguage\.googleapis\.com/);
     // Exercise the Web entry point while no response is available for >25s.
@@ -66,7 +72,7 @@ try {
       await delay(26_000, undefined, { signal: options.signal });
     }
     const data = calls === 1 ? {feedback_language:"fr",tasks} : {task1:{accepted:[],remaining_errors:[],model_answer_ok:false}};
-    return new Response(JSON.stringify({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify(data)}]}}]}), {
+    return new Response(JSON.stringify({usageMetadata:{promptTokenCount:100,cachedContentTokenCount:20,candidatesTokenCount:10,thoughtsTokenCount:2,totalTokenCount:112},candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify(data)}]}}]}), {
       headers: { "Content-Type": "application/json" },
     });
   };
@@ -93,6 +99,9 @@ try {
   assert.equal((await post({submission,job:{...job,token:randomUUID()}})).status,404);
   assert.equal((await post({submission:{...submission,language:"en"},job})).status,409);
   assert.equal((await post({submission,job})).status,200);
+  assert.deepEqual(usage.map(u => u.p_stage), ["grading","verification","verification"]);
+  assert.deepEqual(usage[0], {p_model:"gemini-4-hydrogen",p_key:"primary",p_stage:"grading",p_status:200,
+    p_input:100,p_output:10,p_thinking:2,p_total:112});
   assert.equal(calls,3,"Queued completion calls only the correction verifier");
   console.log("PASS: native Node ESM imports, Web fetch entry point, 300s configuration, and a mocked provider response after 26s.");
 } finally {

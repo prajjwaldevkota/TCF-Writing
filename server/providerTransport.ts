@@ -1,3 +1,4 @@
+import { recordUsage } from "./aiUsage.js";
 import { novaCredential, requestNova } from "../server/novaRequest.js";
 import { NOVA_MODEL, MODEL_IDS } from "../server/geminiModels.js";
 import { prepareGeminiRequest, invalidGeminiKey } from "../server/geminiRequest.js";
@@ -18,7 +19,8 @@ const headers = {
   "Content-Type": "application/json",
   "Cache-Control": "no-store",
 };
-export async function callProvider(request: Request, body: { model: string; request: Record<string, unknown>; timeoutMs?: number; attemptMs?: number }): Promise<Response> {
+export async function callProvider(request: Request, body: { stage?: "verification"; model: string; request: Record<string, unknown>; timeoutMs?: number; attemptMs?: number }): Promise<Response> {
+  const stage = body?.stage ?? "grading";
   const id = requestId(request.headers.get("X-TCF-Request-ID"));
   const responseHeaders = { ...headers, "X-TCF-Request-ID": id };
   const jsonError = (message: string, status: number, extra = {}) =>
@@ -61,9 +63,12 @@ export async function callProvider(request: Request, body: { model: string; requ
       try {
         const timeout = Number.isSafeInteger(body.timeoutMs) ? Math.max(1, Math.min(body.timeoutMs!, 90_000)) : 90_000;
         const response = await requestNova(NOVA_MODEL, body.request, token, AbortSignal.timeout(timeout));
-        if (response.ok) return new Response(response.body, { headers: { ...responseHeaders, "X-TCF-Key-Source": "primary" } });
+        const text = await response.text();
+        await recordUsage(body.model, "primary", stage, response.status, text);
+        if (response.ok) return new Response(text, { headers: { ...responseHeaders, "X-TCF-Key-Source": "primary" } });
         await log({ stage: "provider_http", code: "http_error", model: NOVA_MODEL, http_status: response.status });
       } catch (error) {
+        await recordUsage(body.model, "primary", stage, 0);
         await log({ stage: "provider_network", code: "network_error", model: NOVA_MODEL, error_type: errorType(error) });
       }
     }
@@ -113,6 +118,7 @@ export async function callProvider(request: Request, body: { model: string; requ
         },
       );
       const text = await response.text();
+      await recordUsage(body.model, key.source, stage, response.status, text);
       if (response.ok)
         return new Response(text, {
           status: 200,
@@ -145,6 +151,7 @@ export async function callProvider(request: Request, body: { model: string; requ
         ...(modelUnavailable ? { "X-TCF-Model-Unavailable": "1" } : {}),
       });
     } catch (error) {
+      await recordUsage(body.model, key.source, stage, 0);
       const type = errorType(error);
       await log({
         stage: "provider_network",
