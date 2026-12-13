@@ -63,7 +63,7 @@ See [LOCAL-SETUP.md](LOCAL-SETUP.md) for optional account storage and Vercel set
 
 Run [supabase/ai-usage.sql](supabase/ai-usage.sql) in the Supabase SQL editor.
 The deployment needs `SUPABASE_URL` (or `VITE_SUPABASE_URL`) and the server-only
-`SUPABASE_SERVICE_ROLE_KEY`. Deploy the app and open **Home → AI usage** with
+`SUPABASE_SERVICE_ROLE_KEY`. Deploy the app and open **Settings → AI usage** with
 `app_metadata.role = "admin"`. Use the refresh button after a review.
 
 Daily UTC totals cover all users. Each grading or verification attempt counts

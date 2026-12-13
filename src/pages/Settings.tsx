@@ -13,6 +13,8 @@ import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
 import { getGeminiModel, novaExamEnabled, setNovaExamEnabled } from "../utils/geminiSettings";
 
+const AdminUsage = React.lazy(() => import("../components/AdminUsage"));
+
 export function Settings({
   onLogin,
   onDataChange,
@@ -137,6 +139,11 @@ export function Settings({
             : "Les quotas Gemini s’appliquent par projet Google. Les clés de secours du même projet partagent ce quota."}
         </p>
       </section>
+      {isAdmin && user && (
+        <React.Suspense fallback={null}>
+          <AdminUsage key={user.id} owner={user.id} en={en} />
+        </React.Suspense>
+      )}
       {isAdmin && <ErrorLogPanel />}
       <section className="panel settings-section">
         <div className="section-head">

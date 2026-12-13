@@ -1,4 +1,3 @@
-import { useAuth } from "../context/AuthContext";
 import React, { useState } from "react";
 import {
   ArrowRight,
@@ -28,8 +27,6 @@ import { CorrectionDrill } from "../components/CorrectionDrill";
 import { PracticeTracker } from "../components/PracticeTracker";
 import { CombinationStatus } from "../components/CombinationStatus";
 
-const AdminUsage = React.lazy(() => import("../components/AdminUsage"));
-
 export const Home: React.FC<{
   progressBySet: Map<string, CombinationProgress>;
   name: string;
@@ -53,7 +50,6 @@ export const Home: React.FC<{
   onStart,
   onOpen,
 }) => {
-  const { isAdmin, user } = useAuth();
   const { store } = useWorkspace();
   const { language } = useLanguage();
   const en = language === "en";
@@ -75,7 +71,6 @@ export const Home: React.FC<{
           <h1>{en ? "Writing practice" : "Atelier de rédaction"}</h1>
         </div>
       </div>
-      {isAdmin && user && <React.Suspense fallback={null}><AdminUsage key={user.id} owner={user.id} en={en} /></React.Suspense>}
       {draft && (
         <div className="resume-banner">
           <span className="resume-icon">
