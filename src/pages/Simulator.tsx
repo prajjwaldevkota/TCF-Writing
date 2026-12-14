@@ -64,14 +64,8 @@ const CHECKS_EN = {
     "My conclusion follows my argument.",
   ],
 };
-const SessionTimerControls: React.FC<{
-  session: PracticeSession;
-  en: boolean;
-  onToggleTimer: () => void;
-  onExpire: () => void;
-}> = React.memo(({ session, en, onToggleTimer, onExpire }) => {
-  const isExam = session.mode === "exam";
-  const isTicking = isExam || Boolean(session.runningSince);
+function useSessionElapsed(session: PracticeSession) {
+  const isTicking = session.runningSince != null;
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -81,7 +75,23 @@ const SessionTimerControls: React.FC<{
     return () => window.clearInterval(timer);
   }, [isTicking, session.runningSince, session.elapsedSeconds]);
 
-  const elapsed = sessionElapsed(session, now);
+  return sessionElapsed(session, now);
+}
+
+const SessionTimerControls: React.FC<{
+  session: PracticeSession;
+  en: boolean;
+  onToggleTimer: () => void;
+  onExpire: () => void;
+}> = React.memo(({ session, en, onToggleTimer, onExpire }) => {
+  const isExam = session.mode === "exam";
+  const elapsed = useSessionElapsed(session);
+  const running = session.runningSince != null;
+  const timerAction = running
+    ? (en ? "Pause timer" : "Mettre le chrono en pause")
+    : isExam
+      ? (en ? "Resume timer" : "Reprendre le chrono")
+      : (en ? "Start timer" : "Démarrer le chrono");
   const timeLeft = Math.max(0, 3600 - elapsed);
 
   useEffect(() => {
@@ -101,23 +111,15 @@ const SessionTimerControls: React.FC<{
             ? "optional timer"
             : "chrono facultatif"}
       </small>
-      {!isExam && (
-        <button
-          className="icon-button"
-          onClick={onToggleTimer}
-          aria-label={
-            session.runningSince
-              ? en
-                ? "Pause timer"
-                : "Mettre le chrono en pause"
-              : en
-                ? "Start timer"
-                : "Démarrer le chrono"
-          }
-        >
-          {session.runningSince ? <Pause size={16} /> : <Play size={16} />}
-        </button>
-      )}
+      <button
+        type="button"
+        className="icon-button"
+        onClick={onToggleTimer}
+        aria-label={timerAction}
+        title={timerAction}
+      >
+        {running ? <Pause size={16} /> : <Play size={16} />}
+      </button>
     </div>
   );
 });
@@ -126,12 +128,15 @@ const ExamStatusBanner: React.FC<{
   session: PracticeSession;
   en: boolean;
 }> = React.memo(({ session, en }) => {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-  const timeLeft = Math.max(0, 3600 - sessionElapsed(session, now));
+  const timeLeft = Math.max(0, 3600 - useSessionElapsed(session));
+
+  if (session.runningSince == null) {
+    return (
+      <div role="status" className="exam-simulation-banner normal">
+        {en ? "Exam timer paused" : "Chronomètre de l’examen en pause"}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -419,7 +424,7 @@ export function Simulator({
   const toggleTimer = useCallback(() => {
     const current = sessionRef.current;
     update(
-      current.runningSince
+      current.runningSince != null
         ? { elapsedSeconds: sessionElapsed(current), runningSince: null }
         : { runningSince: Date.now() },
       true,
