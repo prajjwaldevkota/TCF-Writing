@@ -6,7 +6,7 @@
 2. Open the printed URL. No account or database is required to practise.
 3. For feedback, configure `GEMINI_API_KEY` in `.env.local` before starting Vite.
    The development server provides the same `/api/gemini` route as Vercel.
-   Set the server-only `aws_bearer_token_bedrock`, `AWS_BEARER_TOKEN_BEDROCK` or `ERGO_AWS_KEY` for Nova 2 Lite on mock exams.
+   Set the server-only `aws_bearer_token_bedrock`, `AWS_BEARER_TOKEN_BEDROCK` or `ERGO_AWS_KEY` for Nova 2 Lite on mock exams and individual tasks.
    Practice reviews and exam fallback use the Gemini chain
    4 Hydrogen → 3.6 Flash → 3.8 Flash → 3.5 Flash-Lite.
 4. Write a guided task or a full mock. Request feedback only when ready.
@@ -156,7 +156,7 @@ another Gemini request or QStash delivery. The visible-tab interval uses 90%
 fewer periodic status requests than the previous 3-second interval. Polled
 results may take up to one polling interval to appear after completion.
 
-Mock exams start with Gemini 4 Hydrogen. Admins can enable Nova 2 Lite for their own mock exams in Workspace settings. Gemini fallback and practice reviews default to Hydrogen and can advance to 3.6 Flash, 3.8 Flash and 3.5 Flash-Lite. Flash-Lite reviews withhold levels. Remove a deployment `GEMINI_MODEL` override and rebuild to use the default.
+Mock exams start with Gemini 4 Hydrogen. Admins can enable Nova 2 Lite for their own mock exams in Workspace settings. The same switch allows Nova as a fallback for individual tasks only after Gemini 4 Hydrogen or 3.6 Flash is unavailable (404 or 503) or times out (including 504). Individual tasks always start with Gemini. Gemini fallback and practice reviews default to Hydrogen and can advance to 3.6 Flash, 3.8 Flash and 3.5 Flash-Lite. Flash-Lite reviews withhold levels. Remove a deployment `GEMINI_MODEL` override and rebuild to use the default.
 
 References: [QStash publishing](https://upstash.com/docs/qstash/api-reference/messages/publish-a-message),
 [QStash retries](https://upstash.com/docs/qstash/features/retry), and

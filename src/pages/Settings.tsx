@@ -112,15 +112,18 @@ export function Settings({
           </strong>
           <p>{en ? "Mock exams" : "Examens blancs"} · {useNova ? "Amazon Nova 2 Lite" : "Gemini 4 Hydrogen"}</p>
           <p>{en ? "Practice" : "Entraînement"} · {getGeminiModel()}</p>
+          {useNova && <p>{en
+            ? "For individual tasks, Nova steps in only if Hydrogen or 3.6 Flash is unavailable or times out."
+            : "Pour les tâches individuelles, Nova prend le relais uniquement si Hydrogen ou 3.6 Flash est indisponible ou dépasse le délai."}</p>}
           {isAdmin && user && (
             <label>
               <input type="checkbox" role="switch" checked={useNova} onChange={event => {
                 setNovaExamEnabled(user.id, event.target.checked);
                 setError(false);
                 setNotice(event.target.checked
-                  ? (en ? "Nova enabled for your mock exams." : "Nova activé pour vos examens blancs.")
-                  : (en ? "Hydrogen enabled for your mock exams." : "Hydrogen activé pour vos examens blancs."));
-              }} /> {en ? "Use AWS Nova for my mock exams" : "Utiliser AWS Nova pour mes examens blancs"}
+                  ? (en ? "Nova enabled for mock exams and as a fallback for individual tasks." : "Nova activé pour les examens blancs et en secours pour les tâches individuelles.")
+                  : (en ? "Gemini enabled for your mock exams and individual tasks." : "Gemini activé pour vos examens blancs et vos tâches individuelles."));
+              }} /> {en ? "Use AWS Nova for mock exams and as a fallback for individual tasks" : "Utiliser AWS Nova pour les examens blancs et en secours pour les tâches individuelles"}
             </label>
           )}
           <a

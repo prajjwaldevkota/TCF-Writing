@@ -33,7 +33,8 @@ globalThis.__reviewFixture = {
   getActiveEvaluatedTasks: () => ["task1"],
   getGeminiModel: () => model,
   matchingJob: false,
-  evaluateTcfSubmissionWithGemini: (_result, _key, _model, force) => {
+  evaluateTcfSubmissionWithGemini: (_result, submission, _model, force) => {
+    globalThis.__reviewFixture.submission = submission;
     lastModel = _model;
     lastForce = force;
     calls++;
@@ -51,8 +52,8 @@ const source = compile("src/services/reviewWorkflow.ts").replace(
 const setup = `const RUBRIC_VERSION = "current"; const NOVA_MODEL = "global.amazon.nova-2-lite-v1:0";
 import {savedGeminiReview} from ${JSON.stringify(state)};
 const {instructionFingerprint,evaluateTcfSubmissionWithGemini}=globalThis.__reviewFixture;
-const submissionData=()=>({});
-const novaExamEnabled=()=>false;
+const submissionData=result=>({practiceTasks:result.isPracticeMode ? ["task1"] : null});
+const novaExamEnabled=owner=>owner === "admin";
 const requestReview=evaluateTcfSubmissionWithGemini;
 const pendingEvaluationJobMatches=(_id, model)=>globalThis.__reviewFixture.matchingJob === true || globalThis.__reviewFixture.matchingJob === model;
 `;
@@ -101,8 +102,9 @@ try {
   assert.equal(await resumeSubmissionReview(result), null);
   assert.equal(calls, beforeResume, "Opening a page must not create an unrequested review");
   globalThis.__reviewFixture.matchingJob = true;
-  const resumed = resumeSubmissionReview(result);
+  const resumed = resumeSubmissionReview(result, "admin");
   await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(globalThis.__reviewFixture.submission.useNova, true);
   assert.equal(calls, beforeResume + 1, "Recover a requested job even when older feedback is saved");
   release();
   assert.equal((await resumed).review, review);

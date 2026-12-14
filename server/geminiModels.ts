@@ -8,6 +8,12 @@ export const GEMINI_MODELS = [
 
 export const MODEL_IDS: string[] = GEMINI_MODELS.map(model => model.id);
 
+// Quota, authentication and generic connection errors stay on the Gemini chain.
+export function allowsNovaFallback(model: string | null, status: number) {
+  return (model === "gemini-4-hydrogen" || model === "gemini-3.6-flash") &&
+    [404, 503, 504].includes(status);
+}
+
 export function fallbackModels(initial: string): string[] {
   if (initial === NOVA_MODEL) return [NOVA_MODEL, ...MODEL_IDS];
   // Old queued jobs can still name 3.1. Its position now leads to a current model.

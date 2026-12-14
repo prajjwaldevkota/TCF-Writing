@@ -52,9 +52,9 @@ Configure `GEMINI_API_KEY` and optionally `GEMINI_BACKUP_KEY` in Vercel (or
 `.env.local` for local development). The function also accepts the existing
 `VITE_GEMINI_API_KEY` and `GEMINI_BACKUP_API_KEY` names for compatibility; their
 values are excluded from browser builds. Existing browser-entered keys are ignored.
-Mock exams start with Gemini 4 Hydrogen. Admins can enable Amazon Nova 2 Lite for their own mock exams in Workspace settings. Nova uses Bedrock in `ca-central-1`. Set the server-only
+Mock exams start with Gemini 4 Hydrogen. Admins can enable Amazon Nova 2 Lite for their own mock exams in Workspace settings. The same switch allows Nova as a fallback for individual tasks only after Gemini 4 Hydrogen or 3.6 Flash is unavailable (404 or 503) or times out (including 504). Individual tasks always start with Gemini. Nova uses Bedrock in `ca-central-1`. Set the server-only
 `aws_bearer_token_bedrock`, `AWS_BEARER_TOKEN_BEDROCK` or `ERGO_AWS_KEY` alongside the Gemini credentials.
-If Nova is unavailable or returns malformed output, grading falls back to Gemini 4 Hydrogen.
+If Nova is unavailable or returns malformed output, mock exams fall back to Gemini 4 Hydrogen and individual tasks continue with the next Gemini model.
 Practice starts with Gemini 4 Hydrogen by default. Set `GEMINI_MODEL` to override the practice model.
 
 See [LOCAL-SETUP.md](LOCAL-SETUP.md) for optional account storage and Vercel setup.
@@ -100,7 +100,7 @@ HTTP error. The default Gemini order is **4 Hydrogen → 3.6 Flash → 3.8 Flash
 3.5 Flash-Lite**. HTTP 404 (model unavailable) and 429 (quota) advance after available keys are exhausted.
 Hydrogen also tries the distinct backup key after a provider 502, 503, 504, timeout or connection failure. Hosting gateway 504 responses are
 logged as timeouts and stop with a saved-writing message. There
-are at most four models and two keys per model. It stops on the first successful
+are at most four Gemini models and two keys per model. It stops on the first successful
 response. Flash models advance directly after a provider deadline.
 The Vercel function reads both keys at request time and tries the backup on the
 same model after a supported HTTP rejection. No browser key or build-time

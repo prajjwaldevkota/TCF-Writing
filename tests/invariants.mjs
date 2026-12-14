@@ -110,12 +110,14 @@ test("dc91bdd: status reads never expose inputs, credentials or private server o
   }
 });
 
-test("2bc1678: only opted-in admin exams can select Nova across every task subset", () => {
+test("Nova requires admin opt-in and a mock exam or a single practice task", () => {
   const keys = ["task1","task2","task3"];
   for (let mask=0; mask<8; mask++) for (const admin of [true,false]) for (const useNova of [true,false,"true",1,null]) {
     const practiceTasks = mask ? keys.filter((_,i) => mask & (1 << i)) : null;
     const review = prepareReview({year:"2026",month:"Août",combinationNumber:1,answers:{task1:"a",task2:"b",task3:"c"},language:"fr",practiceTasks,useNova},undefined,admin);
-    assert.equal(review.model === NOVA_MODEL, admin && useNova === true && !mask);
+    const allowed = admin && useNova === true && (practiceTasks === null || practiceTasks.length === 1);
+    assert.equal(review.model === NOVA_MODEL, allowed && practiceTasks === null);
+    assert.equal(review.submission.useNova, allowed ? true : undefined);
   }
 });
 

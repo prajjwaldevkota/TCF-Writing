@@ -2,7 +2,7 @@ import { limitedBody } from "../server/requestBody.js";
 import { reviewAccount } from "../server/reviewAuth.js";
 import { prepareReview } from "../server/reviewSubmission.js";
 import { callProvider } from "../server/providerTransport.js";
-import { fallbackModels, MODEL_IDS, NOVA_MODEL } from "../server/geminiModels.js";
+import { allowsNovaFallback, fallbackModels, MODEL_IDS, NOVA_MODEL } from "../server/geminiModels.js";
 import { getJob, hash, json, UUID, cacheFingerprint } from "../server/evaluationJobs.js";
 import { safeParseGeminiJson } from "../src/services/aiJson.js";
 import { verifyCorrections } from "../src/services/correctionVerification.js";
@@ -61,12 +61,16 @@ export async function handler(request: Request): Promise<Response> {
     } else {
       const single = review.keys.length === 1;
       const deadline = started + (single ? 150_000 : 180_000);
-      for (const model of fallbackModels(requestedModel)) {
+      const models = fallbackModels(requestedModel);
+      while (models.length) {
+        const model = models.shift()!;
         const remaining = deadline - Date.now();
         if (remaining <= 0) break;
         const response = await callProvider(request, { model, request: review.request, timeoutMs: remaining, attemptMs: gradingAttemptMs(model,single) });
         if (!response.ok) {
           if (response.headers.has("X-TCF-No-Retry") || ![404,429,502,503,504].includes(response.status)) return response;
+          if (single && review.submission.useNova && allowsNovaFallback(model, response.status))
+            models.unshift(NOVA_MODEL);
           continue;
         }
         modelName = model;

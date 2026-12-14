@@ -8,7 +8,7 @@ import ts from "typescript";
 export async function serverRuntime() {
   const directory = await mkdtemp(path.join(tmpdir(), "tcf-job-tests-"));
   await writeFile(path.join(directory, "package.json"), '{"type":"module"}');
-  const program = ts.createProgram(["api/evaluate.ts", "api/evaluation-worker.ts", "src/services/correctionVerification.ts"], {
+  const program = ts.createProgram(["api/gemini.ts", "api/evaluate.ts", "api/evaluation-worker.ts", "src/services/correctionVerification.ts"], {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext,
     moduleResolution: ts.ModuleResolutionKind.NodeNext, rootDir: process.cwd(),
     outDir: directory, strict: true, skipLibCheck: true, types: ["node"], noEmitOnError: true,

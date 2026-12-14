@@ -27,8 +27,8 @@ export function prepareReview(data: any, savedCombination?: ExamResult["combinat
   const request = { systemInstruction: { parts: [{ text: systemPrompt }] },
     contents: [{ role: "user", parts: [{ text: userPrompt }] }], generationConfig };
   const preferred = process.env.GEMINI_MODEL?.trim() || "";
-  const useNova = !practice && isAdmin && data.useNova === true;
-  const model = useNova ? NOVA_MODEL : practice && MODEL_IDS.includes(preferred) ? preferred : MODEL_IDS[0];
+  const useNova = isAdmin && data.useNova === true && (!practice || keys.length === 1);
+  const model = useNova && !practice ? NOVA_MODEL : practice && MODEL_IDS.includes(preferred) ? preferred : MODEL_IDS[0];
   const submission = { year: result.year, month: result.month, combinationNumber: data.combinationNumber, answers, language, practiceTasks: practice ? keys : null, ...(useNova ? { useNova: true } : {}) };
   return { result, keys, request, model, language, rubricVersion, submission };
 }

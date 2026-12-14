@@ -344,6 +344,44 @@ try {
   novaExam.submission.useNova = true;
   await enqueue(novaExam);
   assert.equal(jobs.get(novaExam.id).input.model, "gemini-4-hydrogen");
+  const direct = (await runtime.load("api/gemini.js")).default.fetch;
+  for (const [model, failure, headers, expectNova] of [
+    ["gemini-4-hydrogen", 503, admin, true],
+    ["gemini-3.6-flash", timeout, admin, true],
+    ["gemini-3.6-flash", 404, admin, true],
+    ["gemini-3.6-flash", 429, admin, false],
+    ["gemini-3.8-flash", 503, admin, false],
+    ["gemini-3.6-flash", 503, { Authorization: "Bearer valid-session" }, false],
+  ]) {
+    process.env.GEMINI_MODEL = model;
+    const task = requestBody();
+    task.submission.useNova = true;
+    const failures = model === "gemini-4-hydrogen" || [404, 429].includes(failure) ? 2 : 1;
+    for (const queued of [true, false]) {
+      const start = providerCalls.length;
+      providerResponses = Array.from({ length: failures }, () => failure === timeout ? timeout : response({}, failure));
+      if (expectNova) providerResponses.push(response({}, 503));
+      providerResponses.push(response(cachePayload));
+      if (queued) {
+        assert.equal((await enqueue(task, headers)).status, 202);
+        assert.equal(jobs.get(task.id).input.model, model);
+        const count = providerResponses.length;
+        for (let i = 0; i < count; i++) await work(task.id);
+        assert.equal(jobs.get(task.id).status, "completed");
+      } else {
+        // A minimal final response reaches assessment validation without calling verification.
+        await direct(new Request("https://app.example/api/gemini", {
+          method: "POST", headers, body: JSON.stringify({ submission: task.submission }),
+        }));
+      }
+      const calls = providerCalls.slice(start);
+      assert.equal(calls.length, failures + Number(expectNova) + 1);
+      assert(calls.slice(0, failures).every(call => call.url.includes(model)));
+      assert.equal(calls[failures].options.headers.Authorization === "Bearer nova-sentinel", expectNova);
+      assert.match(calls.at(-1).url, /generativelanguage/);
+    }
+  }
+  delete process.env.GEMINI_MODEL;
   for (const firstResponse of [response({}, 429), response({ stopReason: "end_turn", output: { message: { content: [{ text: "{}" }] } } })]) {
     const exam = { ...novaExam, id: randomUUID() };
     assert.equal((await enqueue(exam, admin)).status, 202);

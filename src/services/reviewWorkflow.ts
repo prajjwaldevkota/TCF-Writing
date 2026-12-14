@@ -9,12 +9,12 @@ import { novaExamEnabled } from "../utils/geminiSettings";
 const pending = new Map<string, Promise<ReviewResult>>();
 function inputFor(result: ExamResult, useNova: boolean) {
   const submission = submissionData(result, localStorage.getItem("tcf_language") === "en" ? "en" : "fr");
-  return !result.isPracticeMode && useNova ? { ...submission, useNova: true } : submission;
+  return useNova && (submission.practiceTasks === null || submission.practiceTasks.length === 1) ? { ...submission, useNova: true } : submission;
 }
 export async function resumeSubmissionReview(result: ExamResult, owner?: string): Promise<ReviewResult | null> {
   const useNova = novaExamEnabled(owner);
-  // A settings change only affects new jobs. Resume either saved exam preference.
-  for (const preference of result.isPracticeMode ? [false] : [useNova, !useNova]) {
+  // A settings change only affects new jobs. Resume either saved preference.
+  for (const preference of [useNova, !useNova]) {
     const submission = inputFor(result, preference);
     const fingerprint = await instructionFingerprint(JSON.stringify(submission));
     if (pendingEvaluationJobMatches(result.id, "server-v1", fingerprint, owner))
