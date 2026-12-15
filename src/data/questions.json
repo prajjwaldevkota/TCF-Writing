@@ -2624,6 +2624,30 @@
             "title": "Les achats en ligne"
           }
         }
+      },
+      {
+        "combination": 886,
+        "combinationNumber": 18,
+        "tasks": {
+          "task1": {
+            "instruction": "Vous partez bientôt en voyage. Vous écrivez un message à un(e) ami(e) pour l’inviter à vous accompagner. Vous lui présentez votre projet (destination, dates, transport, activités, etc.).",
+            "minWords": 60,
+            "maxWords": 120
+          },
+          "task2": {
+            "instruction": "Un site Internet francophone demande à ses lecteurs comment les gens occupent leur temps libre dans leur pays. Vous écrivez un article pour présenter les loisirs des habitants de votre pays et expliquer pourquoi ils les apprécient.",
+            "minWords": 120,
+            "maxWords": 150
+          },
+          "task3": {
+            "instruction": "L’amitié ou la famille : qu’est-ce qui compte le plus ?",
+            "title": "L’amitié ou la famille : qu’est-ce qui compte le plus ?",
+            "minWords": 120,
+            "maxWords": 180,
+            "document1": "Sophie, 38 ans : « Pour moi, la famille passe avant tout. Mes amis sont importants, bien sûr, mais ils vont et viennent au fil de la vie : on déménage, on change de travail et on se perd de vue. Ma famille, elle, est toujours là. Quand j’ai perdu mon emploi l’année dernière, ce sont mes parents et ma sœur qui m’ont aidée, sans rien demander en retour. Avec eux, je n’ai pas besoin de faire semblant. C’est pourquoi je consacre la plupart de mon temps libre à ma famille. »",
+            "document2": "Mehdi, 27 ans : « On ne choisit pas sa famille, mais on choisit ses amis. Mes amis partagent mes passions, mes idées et ma façon de voir la vie. Avec eux, je peux parler de tout, même de sujets que je n’ose pas aborder avec mes parents. Depuis que j’ai quitté mon pays pour mes études, ce sont eux qui sont devenus ma deuxième famille. Pour moi, l’amitié est un lien aussi fort que le sang, et parfois même plus solide. »"
+          }
+        }
       }
     ],
     "Juin": [
@@ -5776,6 +5800,30 @@
             "title": "Le Travail : Favorable Ou Défavorable ?"
           }
         }
+      },
+      {
+        "combination": 885,
+        "combinationNumber": 14,
+        "tasks": {
+          "task1": {
+            "instruction": "Vous partez bientôt en voyage. Vous écrivez un message à un(e) ami(e) pour l’inviter à vous accompagner. Vous lui présentez votre projet (destination, dates, transport, activités, etc.).",
+            "minWords": 60,
+            "maxWords": 120
+          },
+          "task2": {
+            "instruction": "Un site Internet francophone demande à ses lecteurs comment les gens occupent leur temps libre dans leur pays. Vous écrivez un article pour présenter les loisirs des habitants de votre pays et expliquer pourquoi ils les apprécient.",
+            "minWords": 120,
+            "maxWords": 150
+          },
+          "task3": {
+            "instruction": "L’amitié ou la famille : qu’est-ce qui compte le plus ?",
+            "title": "L’amitié ou la famille : qu’est-ce qui compte le plus ?",
+            "minWords": 120,
+            "maxWords": 180,
+            "document1": "Sophie, 38 ans : « Pour moi, la famille passe avant tout. Mes amis sont importants, bien sûr, mais ils vont et viennent au fil de la vie : on déménage, on change de travail et on se perd de vue. Ma famille, elle, est toujours là. Quand j’ai perdu mon emploi l’année dernière, ce sont mes parents et ma sœur qui m’ont aidée, sans rien demander en retour. Avec eux, je n’ai pas besoin de faire semblant. C’est pourquoi je consacre la plupart de mon temps libre à ma famille. »",
+            "document2": "Mehdi, 27 ans : « On ne choisit pas sa famille, mais on choisit ses amis. Mes amis partagent mes passions, mes idées et ma façon de voir la vie. Avec eux, je peux parler de tout, même de sujets que je n’ose pas aborder avec mes parents. Depuis que j’ai quitté mon pays pour mes études, ce sont eux qui sont devenus ma deuxième famille. Pour moi, l’amitié est un lien aussi fort que le sang, et parfois même plus solide. »"
+          }
+        }
       }
     ],
     "Octobre": [
@@ -6328,6 +6376,30 @@
             "maxWords": 180,
             "document1": "Les salaires des sportifs professionnels sont souvent critiqués, mais ils sont justifiés. Une carrière sportive est très courte : elle s'arrête en général avant 35 ans et peut prendre fin brutalement à cause d'une blessure. Pour arriver au plus haut niveau, ces athlètes s'entraînent tous les jours depuis l'enfance et font de nombreux sacrifices. De plus, ils rapportent des sommes énormes à leur club grâce aux billets, aux droits télévisés et aux sponsors. Il est donc normal qu'ils reçoivent une partie de cet argent.",
             "document2": "Je trouve scandaleux qu'un footballeur gagne en un mois ce qu'une infirmière ou un enseignant gagne en toute une vie. Ces métiers sont pourtant essentiels à la société. Ces salaires démesurés donnent aussi une mauvaise image aux jeunes, qui rêvent de devenir riches et célèbres au lieu de poursuivre leurs études. Enfin, cet argent pourrait être mieux utilisé : il permettrait de financer le sport amateur, les équipements des quartiers et les clubs qui manquent de moyens."
+          }
+        }
+      },
+      {
+        "combination": 884,
+        "combinationNumber": 24,
+        "tasks": {
+          "task1": {
+            "instruction": "Vous partez bientôt en voyage. Vous écrivez un message à un(e) ami(e) pour l’inviter à vous accompagner. Vous lui présentez votre projet (destination, dates, transport, activités, etc.).",
+            "minWords": 60,
+            "maxWords": 120
+          },
+          "task2": {
+            "instruction": "Un site Internet francophone demande à ses lecteurs comment les gens occupent leur temps libre dans leur pays. Vous écrivez un article pour présenter les loisirs des habitants de votre pays et expliquer pourquoi ils les apprécient.",
+            "minWords": 120,
+            "maxWords": 150
+          },
+          "task3": {
+            "instruction": "L’amitié ou la famille : qu’est-ce qui compte le plus ?",
+            "title": "L’amitié ou la famille : qu’est-ce qui compte le plus ?",
+            "minWords": 120,
+            "maxWords": 180,
+            "document1": "Sophie, 38 ans : « Pour moi, la famille passe avant tout. Mes amis sont importants, bien sûr, mais ils vont et viennent au fil de la vie : on déménage, on change de travail et on se perd de vue. Ma famille, elle, est toujours là. Quand j’ai perdu mon emploi l’année dernière, ce sont mes parents et ma sœur qui m’ont aidée, sans rien demander en retour. Avec eux, je n’ai pas besoin de faire semblant. C’est pourquoi je consacre la plupart de mon temps libre à ma famille. »",
+            "document2": "Mehdi, 27 ans : « On ne choisit pas sa famille, mais on choisit ses amis. Mes amis partagent mes passions, mes idées et ma façon de voir la vie. Avec eux, je peux parler de tout, même de sujets que je n’ose pas aborder avec mes parents. Depuis que j’ai quitté mon pays pour mes études, ce sont eux qui sont devenus ma deuxième famille. Pour moi, l’amitié est un lien aussi fort que le sang, et parfois même plus solide. »"
           }
         }
       }
@@ -8276,6 +8348,30 @@
             "maxWords": 180,
             "document1": "Quand on parle de vélo, on pense systématiquement à deux choses : sport et loisir. On oublie souvent que c’est avant tout un mode de déplacement personnel et professionnel. En ville, c’est un moyen de transport rapide et déstressant puisqu’il permet d’éviter les interminables embouteillages aux heures de pointe. Se rendre au travail tout en faisant du sport, c’est joindre l’utile à l’agréable.",
             "document2": "Avec tous les accidents de la route observés annuellement, sortir son vélo pour se déplacer avec en ville peut être très dangereux. En effet, avec la densité importante de véhicules, le non-respect du Code de la route et le manque de pistes cyclables, pratiquer du vélo en zone urbaine présente de vrais risques d’accident. De plus, faire du vélo de nos jours, c’est s’exposer à des gaz d’échappement toxiques et nocifs pour la santé humaine."
+          }
+        }
+      },
+      {
+        "combination": 887,
+        "combinationNumber": 22,
+        "tasks": {
+          "task1": {
+            "instruction": "Vous partez bientôt en voyage. Vous écrivez un message à un(e) ami(e) pour l’inviter à vous accompagner. Vous lui présentez votre projet (destination, dates, transport, activités, etc.).",
+            "minWords": 60,
+            "maxWords": 120
+          },
+          "task2": {
+            "instruction": "Un site Internet francophone demande à ses lecteurs comment les gens occupent leur temps libre dans leur pays. Vous écrivez un article pour présenter les loisirs des habitants de votre pays et expliquer pourquoi ils les apprécient.",
+            "minWords": 120,
+            "maxWords": 150
+          },
+          "task3": {
+            "instruction": "L’amitié ou la famille : qu’est-ce qui compte le plus ?",
+            "title": "L’amitié ou la famille : qu’est-ce qui compte le plus ?",
+            "minWords": 120,
+            "maxWords": 180,
+            "document1": "Sophie, 38 ans : « Pour moi, la famille passe avant tout. Mes amis sont importants, bien sûr, mais ils vont et viennent au fil de la vie : on déménage, on change de travail et on se perd de vue. Ma famille, elle, est toujours là. Quand j’ai perdu mon emploi l’année dernière, ce sont mes parents et ma sœur qui m’ont aidée, sans rien demander en retour. Avec eux, je n’ai pas besoin de faire semblant. C’est pourquoi je consacre la plupart de mon temps libre à ma famille. »",
+            "document2": "Mehdi, 27 ans : « On ne choisit pas sa famille, mais on choisit ses amis. Mes amis partagent mes passions, mes idées et ma façon de voir la vie. Avec eux, je peux parler de tout, même de sujets que je n’ose pas aborder avec mes parents. Depuis que j’ai quitté mon pays pour mes études, ce sont eux qui sont devenus ma deuxième famille. Pour moi, l’amitié est un lien aussi fort que le sang, et parfois même plus solide. »"
           }
         }
       }
