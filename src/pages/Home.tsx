@@ -34,7 +34,7 @@ export const Home: React.FC<{
   draft: PracticeSession | null;
   onResume: () => void;
   onPractice: (task: TaskKey | "exam") => void;
-  onLibrary: () => void;
+  onLibrary: (task: TaskKey) => void;
   onProgress: () => void;
   onStart: (entry: QuestionEntry, task: TaskKey | "exam") => void;
   onOpen: (s: ExamResult) => void;
@@ -140,29 +140,41 @@ export const Home: React.FC<{
       <div className="practice-choices">
         <section className="task-menu">
           <div className="section-head">
-            <h2>{en ? "Guided tasks" : "Tâches guidées"}</h2>
-            <button className="text-button" onClick={onLibrary}>
-              {en ? "Browse topics" : "Parcourir les sujets"} <ArrowUpRight size={15} />
-            </button>
+            <h2>{en ? "Practise one task" : "Travailler une tâche"}</h2>
+            <p className="muted text-small">
+              {en ? "Start the timer when you’re ready. There’s no time limit."
+                : "Démarrez le chrono quand vous voulez. Pas de limite de temps."}
+            </p>
           </div>
           <div className="guided-task-list">
-          {TASK_KEYS.map(key => {
-            const info = TASK_INFO[key];
-            const Icon = { task1: MessageSquareText, task2: BookOpen, task3: Scale }[key];
-            return (
-              <button key={key} className="practice-task-row" onClick={() => selected ? onStart(selected, key) : onPractice(key)}>
-                <span className={`practice-task-icon ${info.color}`}><Icon size={21} /></span>
-                <span className="task-row-copy">
-                  <small>{en ? "Task" : "Tâche"} {info.number}</small>
-                  <strong>{en ? info.en : info.fr}</strong>
-                  <small className="task-duration">{info.minutes} min · {info.min}–{info.max} {en ? "words" : "mots"}</small>
-                  {selected && <span className="task-preview">{normalizeParagraphText(selected.combination.tasks[key].instruction)}</span>}
-                  {progress?.tasks.has(key) && <small className="task-repeat">{en ? "Practise again" : "Refaire la tâche"}</small>}
-                </span>
-                <ArrowRight size={17} aria-hidden="true" />
-              </button>
-            );
-          })}
+            {TASK_KEYS.map(key => {
+              const info = TASK_INFO[key];
+              const Icon = { task1: MessageSquareText, task2: BookOpen, task3: Scale }[key];
+              return (
+                <div key={key} className="practice-task-choice">
+                  <button className="practice-task-row" onClick={() => selected ? onStart(selected, key) : onPractice(key)}>
+                    <span className={`practice-task-icon ${info.color}`}><Icon size={21} /></span>
+                    <span className="task-row-copy">
+                      <small>{en ? "Task" : "Tâche"} {info.number}</small>
+                      <strong>{en ? info.en : info.fr}</strong>
+                      <small className="task-duration">{info.minutes} min · {info.min}–{info.max} {en ? "words" : "mots"}</small>
+                      {selected && <span className="task-preview">{normalizeParagraphText(selected.combination.tasks[key].instruction)}</span>}
+                      <small className="task-repeat">
+                        {progress?.tasks.has(key) ? (en ? "Practise again" : "Refaire la tâche")
+                          : selected ? (en ? "Start this topic" : "Commencer ce sujet")
+                          : (en ? "Quick start" : "Commencer directement")}
+                      </small>
+                    </span>
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </button>
+                  <button className="text-button task-browse" onClick={() => onLibrary(key)}>
+                    {en ? "Choose a topic" : "Choisir un sujet"}
+                    <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span>
+                    <ArrowUpRight size={15} />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </section>
         <section className="mock-invitation">

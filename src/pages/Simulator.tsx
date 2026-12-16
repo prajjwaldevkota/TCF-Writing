@@ -89,7 +89,7 @@ const SessionTimerControls: React.FC<{
   const running = session.runningSince != null;
   const timerAction = running
     ? (en ? "Pause timer" : "Mettre le chrono en pause")
-    : isExam
+    : isExam || elapsed > 0
       ? (en ? "Resume timer" : "Reprendre le chrono")
       : (en ? "Start timer" : "Démarrer le chrono");
   const timeLeft = Math.max(0, 3600 - elapsed);
@@ -98,19 +98,27 @@ const SessionTimerControls: React.FC<{
     if (isExam && timeLeft === 0) onExpire();
   }, [isExam, timeLeft, onExpire]);
 
+  if (!isExam) {
+    const minutes = TASK_INFO[session.activeTask].minutes;
+    return (
+      <div className="writing-clock practice-clock">
+        <span role="timer" aria-label={en ? "Elapsed time" : "Temps écoulé"}>
+          {formatTime(elapsed)}
+        </span>
+        <small>{en ? "Suggested" : "Temps conseillé"} · {minutes} min</small>
+        <button type="button" className="button primary" onClick={onToggleTimer}>
+          {running ? <Pause size={16} /> : <Play size={16} />}
+          {running ? "Pause" : elapsed > 0 ? (en ? "Resume" : "Reprendre") : timerAction}
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className={`writing-clock ${isExam && timeLeft < 300 ? "urgent" : ""}`}>
+    <div className={`writing-clock ${timeLeft < 300 ? "urgent" : ""}`}>
       <Clock3 size={22} aria-hidden="true" />
-      <span role="timer" aria-label={isExam ? (en ? "Time left" : "Temps restant") : (en ? "Elapsed time" : "Temps écoulé")}>{formatTime(isExam ? timeLeft : elapsed)}</span>
-      <small>
-        {isExam
-          ? en
-            ? "Time left"
-            : "Temps restant"
-          : en
-            ? "optional timer"
-            : "chrono facultatif"}
-      </small>
+      <span role="timer" aria-label={en ? "Time left" : "Temps restant"}>{formatTime(timeLeft)}</span>
+      <small>{en ? "Time left" : "Temps restant"}</small>
       <button
         type="button"
         className="icon-button"
