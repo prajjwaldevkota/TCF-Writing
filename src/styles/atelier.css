@@ -467,3 +467,31 @@ button, input, textarea, select { accent-color: var(--teal); }
   }
   .focused-workspace.writing-only .writing-desk > textarea { min-height: max(440px, 70dvh); }
 }
+
+.practice-task-choice { display: flex; flex-direction: column; min-width: 0; }
+.practice-task-choice .practice-task-row { flex: 1; }
+.task-row-copy .task-repeat { display: block; margin-top: .55rem; font-weight: 650; }
+.practice-task-choice .task-browse { align-self: start; min-height: 40px; margin: 0 0 .5rem 54px; }
+@media (min-width: 1180px) {
+  .practice-task-choice .task-browse { margin: .25rem 0 0 1rem; }
+}
+
+.writing-clock.practice-clock {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0 14px;
+  padding: 6px 8px 6px 14px;
+}
+.practice-clock .button { grid-area: 1 / 2 / 3; min-height: 40px; padding: 8px 12px; }
+@media (max-width: 760px) {
+  .writing-session-header:has(.practice-clock) { flex-wrap: wrap; gap: 8px; }
+  .writing-clock.practice-clock { width: 100%; grid-template-columns: 1fr auto; gap: 0 6px; }
+  .writing-clock.practice-clock > small {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+  }
+  .practice-clock .button { font-size: 13px; padding-inline: 8px; gap: 5px; }
+}

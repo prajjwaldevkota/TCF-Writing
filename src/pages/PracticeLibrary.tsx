@@ -40,14 +40,15 @@ const THEME_MAP = Object.fromEntries(
 ) as Record<TopicThemeKey, TopicTheme>;
 
 export const PracticeLibrary: React.FC<{
+  initialTask: TaskKey;
   onStart: (entry: QuestionEntry, task: TaskKey | "exam") => void;
   progressBySet: Map<string, CombinationProgress>;
-}> = ({ onStart, progressBySet }) => {
+}> = ({ initialTask, onStart, progressBySet }) => {
   const { store } = useWorkspace();
   const { language } = useLanguage();
   const en = language === "en";
   const { questions: allQuestions, loading, error, retry } = useQuestions();
-  const [task, setTask] = useState<TaskKey | "exam">("task1");
+  const [task, setTask] = useState<TaskKey | "exam">(initialTask);
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("all");
   const [selectedTheme, setSelectedTheme] = useState<TopicThemeKey>("all");
@@ -155,7 +156,7 @@ export const PracticeLibrary: React.FC<{
                   {en ? "Full mock" : "Examen blanc"}
                 </>
               ) : (
-                `Tâche ${TASK_INFO[k].number}`
+                `${en ? "Task" : "Tâche"} ${TASK_INFO[k].number}`
               )}
             </button>
           ))}

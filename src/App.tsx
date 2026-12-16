@@ -75,6 +75,7 @@ function MainRouter() {
   const { user, userName, isConfigured, isPasswordRecovery, loading: authLoading } = useAuth();
   const { language } = useLanguage();
   const en = language === "en";
+  const [libraryTask, setLibraryTask] = useState<TaskKey>("task1");
   const [reviewTask, setReviewTask] = useState(route().task);
   const [view, setView] = useState<AppView>(() => route().view);
   const [submissions, setSubmissions] = useState(() =>
@@ -319,7 +320,7 @@ function MainRouter() {
         />
       );
     if (view === "library")
-      return <PracticeLibrary key={progressVersion} onStart={start} progressBySet={progressBySet} />;
+      return <PracticeLibrary initialTask={libraryTask} key={progressVersion} onStart={start} progressBySet={progressBySet} />;
     if (view === "templates")
       return <Templates onPractice={() => navigate("library")} />;
     if (view === "analytics")
@@ -369,7 +370,7 @@ function MainRouter() {
         onPractice={quickStart}
         onProgress={() => navigate("dashboard")}
         onStart={start}
-        onLibrary={() => navigate("library")}
+        onLibrary={(task) => { setLibraryTask(task); navigate("library"); }}
         onOpen={(s) => navigate("results", s)}
       />
     );
