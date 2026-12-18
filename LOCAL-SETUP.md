@@ -8,13 +8,13 @@
    The development server provides the same `/api/gemini` route as Vercel.
    Set the server-only `aws_bearer_token_bedrock`, `AWS_BEARER_TOKEN_BEDROCK` or `ERGO_AWS_KEY` for Nova 2 Lite on mock exams and individual tasks.
    Practice reviews and exam fallback use the Gemini chain
-   4 Hydrogen → 3.6 Flash → 3.8 Flash → 3.5 Flash-Lite.
+   Helium → 4 Hydrogen → 3.6 Flash → 3.8 Flash → 3.5 Flash-Lite.
 4. Write a guided task or a full mock. Request feedback only when ready.
 5. Export your writing from Settings regularly. Clearing browser data removes
    local submissions, correction review status, and drafts.
 
 Copy `.env.example` to `.env.local` for local feedback credentials or optional
-account storage. `GEMINI_MODEL` optionally overrides the practice starting model (default Hydrogen).
+account storage. `GEMINI_MODEL` optionally overrides the practice starting model (default Helium).
 Model accessibility must match your own provider account. These identifiers are
 public configuration and do not establish grading accuracy.
 
@@ -81,7 +81,7 @@ Vercel project’s environment for the relevant deployment, then redeploy. For e
 GEMINI_API_KEY=your-primary-gemini-key
 GEMINI_BACKUP_KEY=your-backup-gemini-key
 # Optional override for practice reviews; omit to use the default Gemini model
-# GEMINI_MODEL=gemini-4-hydrogen
+# GEMINI_MODEL=gemini-helium
 ```
 
 The current UI and practice flow are documented in [README.md](README.md).
@@ -128,7 +128,7 @@ new review after a terminal failure starts a new job. If you change the answer,
 language or model, opening the page does not start a new review automatically.
 
 Each delivery makes one provider attempt. Supported provider rejections advance
-through the available keys and models. Hydrogen retries a provider deadline with the backup key before advancing to Flash. Single-task jobs have a 150-second grading budget and exponential backoff starting at two seconds, capped at ten seconds. Multi-task jobs use exponential backoff starting at 30 seconds, capped at five minutes,
+through the available keys and models. Helium and Hydrogen retry a provider deadline with the backup key before advancing to the next model. Single-task jobs have a 150-second grading budget and exponential backoff starting at two seconds, capped at ten seconds. Multi-task jobs use exponential backoff starting at 30 seconds, capped at five minutes,
 or the provider's Retry-After, capped at one hour. Duplicate deliveries share an
 atomic lease. Worker crashes leave a lease that expires for a later delivery;
 terminal jobs are never regenerated. Permanent request errors and malformed
@@ -156,7 +156,7 @@ another Gemini request or QStash delivery. The visible-tab interval uses 90%
 fewer periodic status requests than the previous 3-second interval. Polled
 results may take up to one polling interval to appear after completion.
 
-Mock exams start with Gemini 4 Hydrogen. Admins can enable Nova 2 Lite for their own mock exams in Workspace settings. The same switch allows Nova as a fallback for individual tasks only after Gemini 4 Hydrogen or 3.6 Flash is unavailable (404 or 503) or times out (including 504). Individual tasks always start with Gemini. Gemini fallback and practice reviews default to Hydrogen and can advance to 3.6 Flash, 3.8 Flash and 3.5 Flash-Lite. Flash-Lite reviews withhold levels. Remove a deployment `GEMINI_MODEL` override and rebuild to use the default.
+Mock exams start with Gemini Helium. Admins can enable Nova 2 Lite for their own mock exams in Workspace settings. The same switch allows Nova as a fallback for individual tasks only after Gemini 4 Hydrogen or 3.6 Flash is unavailable (404 or 503) or times out (including 504). Individual tasks always start with Gemini. Gemini fallback and practice reviews default to Helium and can advance to Hydrogen, 3.6 Flash, 3.8 Flash and 3.5 Flash-Lite. Flash-Lite reviews withhold levels. Remove a deployment `GEMINI_MODEL` override and rebuild to use the default.
 
 References: [QStash publishing](https://upstash.com/docs/qstash/api-reference/messages/publish-a-message),
 [QStash retries](https://upstash.com/docs/qstash/features/retry), and

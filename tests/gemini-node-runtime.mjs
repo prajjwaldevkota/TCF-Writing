@@ -77,14 +77,14 @@ try {
     });
   };
   assert.equal((await post({submission},"")).status,401);
-  assert.equal((await post({submission,model:"gemini-4-hydrogen",request:{contents:[]}})).status,400);
+  assert.equal((await post({submission,model:"gemini-helium",request:{contents:[]}})).status,400);
   assert.equal((await post({submission:{...submission,combinationNumber:-1}})).status,400);
   assert.equal(calls,0);
   const response = await post({submission});
   assert.equal(response.status,200);
   const review = await response.json();
   assert.equal(review.pedagogical.tasks.task1.corrections_checked,true);
-  assert.equal(review.model,"gemini-4-hydrogen");
+  assert.equal(review.model,"gemini-helium");
   assert.equal(calls,2);
   // A completed queued grade uses the saved output for verification. The browser supplies no provider fields.
   const job = { id: randomUUID(), token: randomUUID() };
@@ -93,14 +93,14 @@ try {
   process.env.SUPABASE_SERVICE_ROLE_KEY = "service-fixture";
   globalThis.fetch = async (url, options) => String(url).includes("/rest/v1/evaluation_jobs?")
     ? Response.json([{id:job.id,user_id:"fixture",token_hash:createHash("sha256").update(job.token).digest("hex"),
-      status:"completed", response:savedGrade, model:"gemini-4-hydrogen",
-      input:{model:"gemini-4-hydrogen",submission}}])
+      status:"completed", response:savedGrade, model:"gemini-helium",
+      input:{model:"gemini-helium",submission}}])
     : upstream(url, options);
   assert.equal((await post({submission,job:{...job,token:randomUUID()}})).status,404);
   assert.equal((await post({submission:{...submission,language:"en"},job})).status,409);
   assert.equal((await post({submission,job})).status,200);
   assert.deepEqual(usage.map(u => u.p_stage), ["grading","verification","verification"]);
-  assert.deepEqual(usage[0], {p_model:"gemini-4-hydrogen",p_key:"primary",p_stage:"grading",p_status:200,
+  assert.deepEqual(usage[0], {p_model:"gemini-helium",p_key:"primary",p_stage:"grading",p_status:200,
     p_input:100,p_output:10,p_thinking:2,p_total:112});
   assert.equal(calls,3,"Queued completion calls only the correction verifier");
   console.log("PASS: native Node ESM imports, Web fetch entry point, 300s configuration, and a mocked provider response after 26s.");

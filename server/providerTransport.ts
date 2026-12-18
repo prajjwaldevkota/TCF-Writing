@@ -1,7 +1,7 @@
 import { recordUsage } from "./aiUsage.js";
 import { novaCredential, requestNova } from "../server/novaRequest.js";
 import { NOVA_MODEL, MODEL_IDS } from "../server/geminiModels.js";
-import { prepareGeminiRequest, invalidGeminiKey } from "../server/geminiRequest.js";
+import { usesHighThinking, prepareGeminiRequest, invalidGeminiKey } from "../server/geminiRequest.js";
 import {
   persistErrorLog,
   requestId,
@@ -93,14 +93,13 @@ export async function callProvider(request: Request, body: { stage?: "verificati
   const timeoutMs = Number.isSafeInteger(body.timeoutMs)
     ? Math.max(1, Math.min(120_000, body.timeoutMs!)) : 120_000;
   const deadline = body.timeoutMs === undefined ? Infinity : Date.now() + timeoutMs;
-  const hydrogen = body.model === "gemini-4-hydrogen";
   const perKeyMs = Number.isSafeInteger(body.attemptMs)
     ? Math.max(1, Math.min(timeoutMs, body.attemptMs!)) : timeoutMs;
   let modelUnavailable = false;
   for (let index = 0; index < keys.length; index++) {
     const key = keys[index];
     const started = Date.now();
-    const hasBackup = hydrogen && index + 1 < keys.length;
+    const hasBackup = usesHighThinking(body.model) && index + 1 < keys.length;
     const remaining = deadline - started;
     // Reserve time for the backup even when verification has a short shared budget.
     const attemptMs = Math.min(perKeyMs, hasBackup ? Math.ceil(remaining / 2) : remaining);
@@ -136,7 +135,7 @@ export async function callProvider(request: Request, body: { stage?: "verificati
         provider_code: providerCode(text),
       });
       if ([404, 429, 502, 503, 504].includes(response.status)) modelUnavailable = true;
-      // Hydrogen gets its backup attempt before any model fallback.
+      // Each high-thinking model gets its backup attempt before any model fallback.
       if (
         (hasBackup && ([502, 503, 504].includes(response.status) || invalidGeminiKey(response.status, text))) ||
         (index + 1 < keys.length && [401, 403, 404, 429, 500].includes(response.status))

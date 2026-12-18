@@ -6,15 +6,19 @@ export function isSingleTaskReview(request: Record<string, unknown>): boolean {
   return Object.keys(config?.responseSchema?.properties?.tasks?.properties ?? {}).length === 1;
 }
 
+export function usesHighThinking(model: string) {
+  return model === "gemini-helium" || model === "gemini-4-hydrogen";
+}
+
 export function gradingAttemptMs(model: string, singleTask: boolean) {
   if (!singleTask) return 120_000;
-  return model === "gemini-4-hydrogen" ? 55_000 : 90_000;
+  return usesHighThinking(model) ? 55_000 : 90_000;
 }
 export const singleTaskGradingMs = 150_000;
 export const verificationMs = 120_000;
 
 export function prepareGeminiRequest(model: string, request: Record<string, unknown>) {
-  if (model !== "gemini-4-hydrogen") return request;
+  if (!usesHighThinking(model)) return request;
   const config = request.generationConfig;
   return {
     ...request,
