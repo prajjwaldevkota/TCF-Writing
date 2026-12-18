@@ -110,7 +110,7 @@ export function Settings({
           <strong>
             {en ? "Writing review models" : "Modèles de correction"}
           </strong>
-          <p>{en ? "Mock exams" : "Examens blancs"} · {useNova ? "Amazon Nova 2 Lite" : "Gemini 4 Hydrogen"}</p>
+          <p>{en ? "Mock exams" : "Examens blancs"} · {useNova ? "Amazon Nova 2 Lite" : "Gemini Helium"}</p>
           <p>{en ? "Practice" : "Entraînement"} · {getGeminiModel()}</p>
           {useNova && <p>{en
             ? "For individual tasks, Nova steps in only if Hydrogen or 3.6 Flash is unavailable or times out."

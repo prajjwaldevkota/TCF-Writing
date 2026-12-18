@@ -1,5 +1,6 @@
 export const NOVA_MODEL = "global.amazon.nova-2-lite-v1:0";
 export const GEMINI_MODELS = [
+  { id: "gemini-helium", label: "Gemini Helium" },
   { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },
   { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
   { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },

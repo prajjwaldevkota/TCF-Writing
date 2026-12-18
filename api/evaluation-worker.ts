@@ -2,7 +2,7 @@ import { recordUsage } from "../server/aiUsage.js";
 import { prepareReview } from "../server/reviewSubmission.js";
 import { allowsNovaFallback, MODEL_IDS, NOVA_MODEL } from "../server/geminiModels.js";
 import { novaCredential, requestNova } from "../server/novaRequest.js";
-import { invalidGeminiKey, prepareGeminiRequest, isSingleTaskReview, gradingAttemptMs, singleTaskGradingMs } from "../server/geminiRequest.js";
+import { usesHighThinking, invalidGeminiKey, prepareGeminiRequest, isSingleTaskReview, gradingAttemptMs, singleTaskGradingMs } from "../server/geminiRequest.js";
 import { randomUUID } from "node:crypto";
 import {
   UUID, json, database, getJob, terminal, workerAuthorized, attemptPlan,
@@ -135,13 +135,13 @@ export async function handler(request: Request): Promise<Response> {
     // Receiving HTTP headers is not a completed response. A deadline/network
     // failure while reading a 200 response body still needs queue fallback.
     let next = fallbackToken ? job.next_step : job.next_step + 1;
-    const hydrogenBackupNext = attempt.model === "gemini-4-hydrogen" && plan[next]?.model === attempt.model;
-    const retryable = attempt.model === NOVA_MODEL || (invalidKey && hydrogenBackupNext) || code === "timeout" || code === "network_error" ||
+    const backupNext = usesHighThinking(attempt.model) && plan[next]?.model === attempt.model;
+    const retryable = attempt.model === NOVA_MODEL || (invalidKey && backupNext) || code === "timeout" || code === "network_error" ||
       (code === "http_error" && [401, 403, 404, 429, 500, 502, 503, 504].includes(status));
-    if (attempt.model !== "gemini-4-hydrogen" && (code === "timeout" || [502, 503, 504].includes(status)))
+    if (!usesHighThinking(attempt.model) && (code === "timeout" || [502, 503, 504].includes(status)))
       while (plan[next]?.model === attempt.model) next++;
     // A primary key quota delay does not apply to a distinct backup credential.
-    if (attempt.model === NOVA_MODEL || (status === 429 && hydrogenBackupNext) ||
+    if (attempt.model === NOVA_MODEL || (status === 429 && backupNext) ||
         (submission?.useNova && single && allowsNovaFallback(attempt.model, status) && novaCredential()))
       retryAfter = null;
     const nextDelivery = Date.now() + (retryAfter ?? 2) * 1000;

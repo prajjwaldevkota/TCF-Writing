@@ -154,7 +154,7 @@ try {
   assert.equal(providerCalls.at(-1).options.headers["x-goog-api-key"], "backup-sentinel");
   assert.equal(JSON.parse(providerCalls[0].options.body).generationConfig.thinkingConfig.thinkingLevel, "HIGH");
   assert.equal(JSON.parse(providerCalls[1].options.body).generationConfig.thinkingConfig.thinkingLevel, "HIGH");
-  assert.equal(jobs.get(first.id).model, "gemini-4-hydrogen");
+  assert.equal(jobs.get(first.id).model, "gemini-helium");
   assert.equal((await work(first.id)).status, 200);
   assert.equal(providerCalls.length, 2, "Duplicate completed delivery does not spend quota");
   await failureCallback(first.id);
@@ -177,9 +177,9 @@ try {
   const timeout = new Error("primary-sentinel"); timeout.name = "TimeoutError";
   providerResponses = [timeout, response({ candidates: [] })];
   assert.equal((await work(timeoutJob.id)).status, 503);
-  assert.equal(jobs.get(timeoutJob.id).next_step, 1, "Hydrogen deadline retries the backup key");
+  assert.equal(jobs.get(timeoutJob.id).next_step, 1, "Helium deadline retries the backup key");
   assert.equal((await work(timeoutJob.id)).status, 200);
-  assert(providerCalls.at(-1).url.includes("gemini-4-hydrogen"));
+  assert(providerCalls.at(-1).url.includes("gemini-helium"));
 
   // Headers can arrive before the provider's body finishes. A 200 header
   // must not turn a body deadline into a permanent job failure.
@@ -193,7 +193,7 @@ try {
   assert.equal(jobs.get(stalledBodyJob.id).status, "retrying");
   assert.equal(jobs.get(stalledBodyJob.id).next_step, 1);
   assert.equal((await work(stalledBodyJob.id)).status, 200);
-  assert.equal(jobs.get(stalledBodyJob.id).model, "gemini-4-hydrogen");
+  assert.equal(jobs.get(stalledBodyJob.id).model, "gemini-helium");
 
   const bothKeysFail = requestBody();
   await enqueue(bothKeysFail);
@@ -205,8 +205,8 @@ try {
   assert.deepEqual(providerCalls.slice(start).map(call => [
     new URL(call.url).pathname.split("/").pop().split(":")[0], call.options.headers["x-goog-api-key"],
   ]), [
-    ["gemini-4-hydrogen", "primary-sentinel"], ["gemini-4-hydrogen", "backup-sentinel"],
-    ["gemini-3.6-flash", "primary-sentinel"],
+    ["gemini-helium", "primary-sentinel"], ["gemini-helium", "backup-sentinel"],
+    ["gemini-4-hydrogen", "primary-sentinel"],
   ]);
 
   process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
@@ -339,13 +339,14 @@ try {
   for (const headers of [admin, { Authorization: "Bearer valid-session" }]) {
     const exam = { ...novaExam, id: randomUUID() };
     await enqueue(exam, headers);
-    assert.equal(jobs.get(exam.id).input.model, "gemini-4-hydrogen");
+    assert.equal(jobs.get(exam.id).input.model, "gemini-helium");
   }
   novaExam.submission.useNova = true;
   await enqueue(novaExam);
-  assert.equal(jobs.get(novaExam.id).input.model, "gemini-4-hydrogen");
+  assert.equal(jobs.get(novaExam.id).input.model, "gemini-helium");
   const direct = (await runtime.load("api/gemini.js")).default.fetch;
   for (const [model, failure, headers, expectNova] of [
+    ["gemini-helium", 503, admin, false],
     ["gemini-4-hydrogen", 503, admin, true],
     ["gemini-3.6-flash", timeout, admin, true],
     ["gemini-3.6-flash", 404, admin, true],
@@ -356,7 +357,7 @@ try {
     process.env.GEMINI_MODEL = model;
     const task = requestBody();
     task.submission.useNova = true;
-    const failures = model === "gemini-4-hydrogen" || [404, 429].includes(failure) ? 2 : 1;
+    const failures = model === "gemini-helium" || model === "gemini-4-hydrogen" || [404, 429].includes(failure) ? 2 : 1;
     for (const queued of [true, false]) {
       const start = providerCalls.length;
       providerResponses = Array.from({ length: failures }, () => failure === timeout ? timeout : response({}, failure));
@@ -378,6 +379,7 @@ try {
       assert.equal(calls.length, failures + Number(expectNova) + 1);
       assert(calls.slice(0, failures).every(call => call.url.includes(model)));
       assert.equal(calls[failures].options.headers.Authorization === "Bearer nova-sentinel", expectNova);
+      if (model === "gemini-helium") assert.match(calls.at(-1).url, /gemini-4-hydrogen:generateContent/);
       assert.match(calls.at(-1).url, /generativelanguage/);
     }
   }
@@ -389,7 +391,7 @@ try {
     assert.equal((await work(exam.id)).status, 503);
     assert.equal(providerCalls.at(-1).options.headers.Authorization, "Bearer nova-sentinel");
     assert.equal((await work(exam.id)).status, 200);
-    assert.equal(jobs.get(exam.id).model, "gemini-4-hydrogen");
+    assert.equal(jobs.get(exam.id).model, "gemini-helium");
     assert.equal(jobs.get(exam.id).status, "completed");
   }
 
