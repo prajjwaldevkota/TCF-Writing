@@ -462,7 +462,6 @@ button, input, textarea, select { accent-color: var(--teal); }
 }
 
 /* Topic library and writing journal */
-.browse-page, .writing-journal { max-width: 1500px; margin-inline: auto; }
 .browse-page .page-heading { margin-bottom: .75rem; }
 .browse-bar {
   display: flex;

@@ -9,7 +9,7 @@
   --mint:#eee6d9; --mint-text:#705738;
   --brand-background:#39483e; --cover:var(--brand-background); --cover-detail:#e6e8dd;
   --reading-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
-  --workspace-gutter:clamp(18px,3.2vw,56px);
+  --workspace-gutter:clamp(18px,2vw,36px);
 }
 :root[data-theme=dark] {
   --canvas:#1b1e1b; --surface:#242823; --surface-muted:#30352f; --surface-raised:#2a2f29;
@@ -21,7 +21,7 @@
   --brand-background:#303e34;
 }
 body { font-family:var(--reading-font); }
-.lab-main:not(.lab-main-editor) { max-width:1280px; padding-top:clamp(20px,3vw,40px); }
+.lab-main:not(.lab-main-editor) { max-width:none; padding-top:clamp(20px,2vw,32px); }
 .lab-main .page-heading { align-items:center; margin-bottom:1.4rem; gap:1rem; }
 .lab-main .page-heading h1 { font-size:clamp(1.65rem,2.6vw,2.2rem); letter-spacing:-.035em; }
 .lab-main .page-heading p { margin-top:.35rem; line-height:1.5; max-width:66ch; color:var(--muted); }
@@ -39,7 +39,7 @@ body { font-family:var(--reading-font); }
 }
 .lab-topbar .masthead-brand { display:inline-flex; flex:none; }
 .top-links, .nav-item, .nav-actions { display:flex; align-items:center; }
-.top-links { align-self:stretch; gap:clamp(.8rem,1.65vw,2rem); }
+.top-links { align-self:stretch; flex:1; justify-content:space-evenly; gap:.85rem; }
 .nav-item { position:relative; gap:.4rem; height:100%; color:var(--muted); font-weight:540; font-size:.91rem; white-space:nowrap; }
 .nav-item svg { width:17px; }
 .nav-item:hover, .nav-item.active, .nav-actions [aria-current] { color:var(--accent); }
@@ -175,7 +175,7 @@ body { font-family:var(--reading-font); }
 .topic-controls .button { font-size:.9rem; padding-inline:1rem; }
 .topic-controls .button[aria-pressed=true] { background:var(--sage-surface); color:var(--sage-text); border-color:var(--sage-border); }
 .topic-list .library-count { margin:1.15rem 0 .8rem; }
-.topic-list .topic-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr)); gap:1rem; }
+.topic-list .topic-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(290px,20vw,380px)),1fr)); gap:1rem; }
 .topic-list .topic-card { border-radius:14px; padding:1.15rem 1.15rem 0; }
 .topic-list .topic-card h3 { font-size:1rem; font-weight:500; line-height:1.55; }
 .topic-list .topic-origin { letter-spacing:0; font-weight:550; }
@@ -203,7 +203,6 @@ body { font-family:var(--reading-font); }
 .review-details summary, .study-details summary { color:var(--teal); cursor:pointer; font-weight:600; }
 .study-details { margin:1rem 0; border:1px solid var(--line); background:var(--surface); border-radius:12px; padding:1rem 1.25rem; }
 .study-details[open] summary { margin-bottom:1rem; }
-.lab-main .settings-page, .lab-main .learning-analytics { max-width:1060px; margin-inline:auto; }
 .lab-main .empty-state h2 { font:650 1.25rem/1.4 var(--reading-font); }
 .lab-main .empty-state p { max-width:48ch; margin-inline:auto; }
 .lab-main .empty-state > svg { color:var(--teal); }
@@ -258,4 +257,36 @@ body { font-family:var(--reading-font); }
   .study-start { padding:0 .55rem; }
   .student-progress .stat-icon { display:none; }
   .student-progress .stat-grid .stat-card { grid-template-columns:1fr; }
+}
+
+/* Give the question, set and date their own space on a wide display. */
+@media (min-width:1100px) {
+  .session-list .session-row { grid-template-columns:clamp(8rem,10vw,15rem) minmax(0,1fr) 7.5rem 1.1rem; gap:clamp(1rem,1.8vw,2.5rem); }
+  .session-subject { display:grid; grid-template-columns:minmax(0,1fr) minmax(15rem,22%); align-items:center; gap:2rem; }
+  .session-row .session-subject small { margin:0; font-size:.9rem; }
+  .practice-tracker .tracker-intro { flex:0 1 28%; }
+  .practice-tracker .tracker-days { flex:1; }
+  .practice-tracker .tracker-link { margin-left:3vw; }
+  .lab-main .revision-card { max-width:none; }
+  .template-library { grid-template-columns:clamp(280px,24vw,520px) minmax(0,1fr); }
+  .template-library .template-reading { max-width:none; }
+  .template-library .template-prose p, .task-report-panes .original-writing { max-width:90ch; }
+}
+
+/* Put all four writing choices in one row when each has room. */
+@media (min-width:1250px) {
+  .study-options { grid-template-columns:minmax(0,3fr) minmax(315px,1fr); gap:1.25rem; align-items:stretch; }
+  .study-tasks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto auto 1fr; padding:0; }
+  .study-tasks header, .study-tasks .draw-note { grid-column:1/-1; padding:1rem 1.5rem; }
+  .study-tasks .draw-note { border-radius:0; }
+  .study-task { grid-row:3; display:flex; flex-direction:column; gap:.95rem; align-items:flex-start; padding:1.4rem clamp(1.25rem,1.8vw,2.4rem); }
+  .study-task + .study-task { border-left:1px solid var(--line); }
+  .study-task h3 { font-size:clamp(1.06rem,1.24vw,1.35rem); }
+  .study-task p { margin:.5rem 0; }
+  .study-task .study-start { margin-top:auto; width:100%; justify-content:space-between; }
+  .study-exam { padding:1.2rem 1.5rem .9rem; gap:.55rem; }
+  .study-exam img { height:90px; }
+  .study-exam h2 { font-size:1.35rem; }
+  .study-exam p { font-size:.92rem; }
+  .study-home .practice-tracker { margin:1.25rem 0; }
 }
