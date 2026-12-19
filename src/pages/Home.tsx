@@ -152,7 +152,7 @@ export const Home: React.FC<{
               <ArrowRight size={15} />
             </button>
           </div>
-          <SessionList preview sessions={submissions.slice(0, 3)} onOpen={onOpen} />
+          <SessionList sessions={submissions.slice(0, 3)} onOpen={onOpen} />
         </section>
       )}
     </div>

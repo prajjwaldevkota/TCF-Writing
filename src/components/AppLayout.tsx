@@ -6,7 +6,6 @@ import {
   Feather,
   Home,
   Library,
-  LogIn,
   Menu,
   NotebookPen,
   Settings2,
@@ -41,30 +40,28 @@ export const AppLayout: React.FC<{
   const { user } = useAuth();
   const [mobile, setMobile] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!mobile) return;
-    const body = bodyRef.current;
-    closeRef.current?.focus();
-    body?.setAttribute("inert", "");
+    const closeOutside = (event: Event) => {
+      if (!headerRef.current?.contains(event.target as Node)) setMobile(false);
+    };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMobile(false);
+      if (event.key === "Escape") {
+        setMobile(false);
+        toggleRef.current?.focus();
+      }
     };
-    const desktop = window.matchMedia("(min-width: 761px)");
-    const closeOnDesktop = () => {
-      if (desktop.matches && view !== "simulator") setMobile(false);
-    };
-    desktop.addEventListener("change", closeOnDesktop);
-    window.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
     return () => {
-      desktop.removeEventListener("change", closeOnDesktop);
-      window.removeEventListener("keydown", closeOnEscape);
-      body?.removeAttribute("inert");
-      toggleRef.current?.focus();
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
     };
-  }, [mobile, view]);
+  }, [mobile]);
 
   const go = (next: AppView) => {
     onNavigate(next);
@@ -87,30 +84,17 @@ export const AppLayout: React.FC<{
       icon: BarChart3,
       label: en ? "Progress" : "Progrès",
     },
-    { view: "analytics", icon: TrendingUp, label: en ? "Writing analysis" : "Analyse" },
+    { view: "analytics", icon: TrendingUp, label: en ? "Analysis" : "Analyse" },
     {
       view: "notebook",
       icon: NotebookPen,
       label: "Corrections",
     },
   ] as const;
-  const current =
-    links.find((l) => l.view === view)?.label ||
-    (view === "simulator"
-      ? en
-        ? "Writing workspace"
-        : "Atelier de rédaction"
-      : view === "results"
-        ? en
-          ? "Your review"
-          : "Votre bilan"
-        : en
-          ? "Settings"
-          : "Réglages");
   const navigationLinks = links.map(({ view: next, icon: Icon, label }) => (
     <a
       key={next}
-      className={`lab-nav ${view === next || (view === "simulator" && next === "library") ? "active" : ""}`}
+      className={`nav-item ${view === next || (view === "simulator" && next === "library") ? "active" : ""}`}
       href={`#/${next}`}
       onClick={event => {
         if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) setMobile(false);
@@ -136,91 +120,26 @@ export const AppLayout: React.FC<{
       >
         {en ? "Skip to content" : "Aller au contenu"}
       </a>
-      {mobile && (
-        <button
-          className="lab-scrim"
-          aria-label={en ? "Close menu" : "Fermer le menu"}
-          onClick={() => setMobile(false)}
-        />
-      )}
-      <aside id="workspace-menu" className={`lab-sidebar ${mobile ? "open" : ""}`}>
-        <button className="lab-brand" onClick={() => go("home")}>
-          <span className="lab-brand-icon">
-            <Feather size={24} />
-          </span>
-          <span>
-            écriture<span>TCF Canada</span>
-          </span>
-        </button>
-        <button
-          ref={closeRef}
-          className="lab-close-menu icon-button"
-          onClick={() => setMobile(false)}
-          aria-label={en ? "Close navigation" : "Fermer la navigation"}
-        >
-          <X size={20} />
-        </button>
-        <nav aria-label={en ? "Main navigation" : "Navigation principale"}>
-          {navigationLinks.slice(0, 3)}
-          <hr />
-          {navigationLinks.slice(3)}
-        </nav>
-        <div className="lab-sidebar-bottom">
-          {!user && <p className="guest-note">{en ? "Your work is saved in this browser. Sign in for AI feedback." : "Vos textes restent dans ce navigateur. Connectez-vous pour obtenir une correction IA."}</p>}
-          <button
-            className={`lab-nav ${view === "settings" ? "active" : ""}`}
-            onClick={() => go("settings")}
-          >
-            <Settings2 size={19} />
-            <span>{en ? "Settings" : "Réglages"}</span>
+      <div className="lab-body">
+        <header ref={headerRef} className="lab-topbar">
+          <button className="nav-toggle icon-button" ref={toggleRef} aria-controls="workspace-menu"
+            aria-expanded={mobile} aria-label="Navigation"
+            onClick={() => setMobile(!mobile)}>
+            {mobile ? <X size={20} /> : <Menu size={20} />}
           </button>
-          {user && <div className="lab-person">
-            <span className="lab-avatar">{name.charAt(0).toUpperCase()}</span>
-            <div>
-              <strong>{name}</strong>
-              <small>{en ? "Signed in" : "Compte connecté"}</small>
-            </div>
-          </div>}
-          {!user && (
-            <button
-              type="button"
-              className="lab-signin-cta"
-              onClick={() => go("login")}
-            >
-              <LogIn size={16} />
-              <span>{en ? "Sign in" : "Se connecter"}</span>
-            </button>
-          )}
-        </div>
-      </aside>
-      <div ref={bodyRef} className="lab-body">
-        <header className="lab-topbar">
-          <div className="row">
-            <button
-              ref={toggleRef}
-              aria-controls="workspace-menu"
-              aria-expanded={mobile}
-              className="lab-menu icon-button"
-              aria-label={en ? "Open navigation" : "Ouvrir la navigation"}
-              onClick={() => setMobile(true)}
-            >
-              <Menu size={21} />
-            </button>
-            <button className="masthead-brand" onClick={() => go("home")} aria-label={en ? "Écriture home" : "Accueil Écriture"}>
-              <Feather aria-hidden="true" size={24} /> écriture
-            </button>
-            <span className="breadcrumb">
-              <span className="breadcrumb-root">
-                {en ? "My workspace" : "Mon espace"}
-              </span>
-              <span className="breadcrumb-separator">/</span>
-              <strong>{current}</strong>
-            </span>
-          </div>
-          <div className="row">
-            {!user && view !== "simulator" && <button className="mobile-login text-button" onClick={() => go("login")}>
-              {en ? "Sign in" : "Connexion"}
-            </button>}
+          <button className="masthead-brand" onClick={() => go("home")} aria-label={en ? "Écriture home" : "Accueil Écriture"}>
+            <Feather aria-hidden="true" size={22} /> écriture
+          </button>
+          <nav id="workspace-menu" className={`top-links ${mobile ? "open" : ""}`}
+            aria-label={en ? "Main navigation" : "Navigation principale"}>
+            {navigationLinks}
+          </nav>
+          <div className="nav-actions">
+            {!user && view !== "simulator" &&
+              <button className="text-button" onClick={() => go("login")}>{en ? "Sign in" : "Connexion"}</button>}
+            <button className="icon-button" aria-label={en ? "Settings" : "Réglages"}
+              title={user ? name : en ? "Settings" : "Réglages"} aria-current={view === "settings" ? "page" : undefined}
+              onClick={() => go("settings")}><Settings2 size={18}/></button>
             <button
               type="button"
               className="theme-toggle"
@@ -279,11 +198,6 @@ export const AppLayout: React.FC<{
         >
           {children}
         </main>
-        {view !== "simulator" && (
-          <nav className="study-dock" aria-label={en ? "Shortcuts" : "Raccourcis"}>
-            {[navigationLinks[0], navigationLinks[1], navigationLinks[3], navigationLinks[5]]}
-          </nav>
-        )}
         <footer className="lab-footer">
           <span>
             Écriture · TCF Canada

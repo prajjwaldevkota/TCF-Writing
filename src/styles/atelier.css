@@ -522,12 +522,7 @@ button, input, textarea, select { accent-color: var(--teal); }
 .exam-prompts p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .95rem; line-height: 1.5; }
 .browse-exams { display: flex; align-items: center; justify-content: center; gap: .35rem; color: inherit; min-height: 36px; font-weight: 600; }
 .writing-journal { margin-bottom: 2rem; }
-.writing-journal .session-row { padding: .9rem .75rem; scroll-margin-top: 8rem; }
 .writing-journal .session-row:hover { background: var(--surface-raised); }
-.writing-journal .session-row-main { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: center; gap: .2rem .75rem; }
-.writing-journal .session-row-main small { grid-column: 2; margin: 0; }
-.writing-journal .session-row-main strong { grid-row: span 2; }
-.session-preview { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 .writing-journal .section-head { flex-wrap: wrap; gap: .6rem; }
 .writing-journal .section-head h2 { font: 650 1.15rem var(--reading-font); }
 @media (min-width: 1000px) and (min-height: 750px) {
@@ -540,9 +535,6 @@ button, input, textarea, select { accent-color: var(--teal); }
   .practice-modes svg { display: none; }
   .task-switch button { padding-inline: .2rem; }
   .browse-bar { justify-content: center; }
-  .writing-journal .session-row { padding: .9rem 0; }
-  .writing-journal .session-row-main { display: block; }
-  .session-preview { display: block; font-size: .88rem; margin: .25rem 0; }
 }
 .browse-page .catalog-results { scroll-margin-top: 5rem; }
 .browse-page .library-count label.text-small { display: flex; align-items: center; }

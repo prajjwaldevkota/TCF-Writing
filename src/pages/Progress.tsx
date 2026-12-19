@@ -248,7 +248,7 @@ function Journal({ anchor, exam, submissions, onOpen, onPractice }: {
     </div>
         {filtered.length ? (
           <>
-            <SessionList preview sessions={filtered.slice(0, limit)} onOpen={onOpen} />
+            <SessionList sessions={filtered.slice(0, limit)} onOpen={onOpen} />
             {filtered.length > limit && (
               <button
                 className="button secondary load-more"
