@@ -163,7 +163,7 @@ export async function publishJob(id: string, singleTask: boolean): Promise<strin
 }
 
 export function credentials() {
-  const primary = process.env.GEMINI_API_KEY?.trim() || process.env.VITE_GEMINI_API_KEY?.trim();
+  const primary = process.env.GEMINI_KEY?.trim() || process.env.GEMINI_API_KEY?.trim();
   const backup = process.env.GEMINI_BACKUP_KEY?.trim() || process.env.GEMINI_BACKUP_API_KEY?.trim();
   return [
     ...(primary ? [{ value: primary, source: "primary" }] : []),

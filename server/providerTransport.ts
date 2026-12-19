@@ -36,10 +36,10 @@ export async function callProvider(request: Request, body: { stage?: "verificati
       source: "server",
       client_context: context,
     });
-  // Support the previous deployment variable while moving to an unprefixed secret.
+  // Keep GEMINI_API_KEY as a server-only fallback for existing deployments.
   const primary =
-    process.env.GEMINI_API_KEY?.trim() ||
-    process.env.VITE_GEMINI_API_KEY?.trim();
+    process.env.GEMINI_KEY?.trim() ||
+    process.env.GEMINI_API_KEY?.trim();
   const backup =
     process.env.GEMINI_BACKUP_KEY?.trim() ||
     process.env.GEMINI_BACKUP_API_KEY?.trim();

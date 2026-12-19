@@ -54,8 +54,8 @@ if (mode === '--check') {
   console.log(`Validated ${cases.length} case records for ${RUBRIC_VERSION}.`);
   process.exit(0);
 }
-const key = process.env.GEMINI_API_KEY || process.env.GEMINI_BACKUP_API_KEY;
-if (!key) throw new Error('Set GEMINI_API_KEY for --run.');
+const key = process.env.GEMINI_KEY?.trim() || process.env.GEMINI_API_KEY || process.env.GEMINI_BACKUP_API_KEY;
+if (!key) throw new Error('Set GEMINI_KEY for --run.');
 const heldOut = cases.filter(c => c.split !== 'development');
 if (!heldOut.length) throw new Error('No held-out cases.');
 const counts = { exact: 0, withinOneLevel: 0, bestAboveB1: 0, bestBelowB2: 0, rated: 0, covered: 0, over: 0, under: 0, withheld: 0, failed: 0, b1EntirelyAbove: 0, b2EntirelyBelow: 0, crossesB2: 0 };

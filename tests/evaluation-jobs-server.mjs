@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { serverRuntime } from "./helpers/server-runtime.mjs";
 
 const runtime = await serverRuntime();
-const envNames = ["GEMINI_MODEL", "aws_bearer_token_bedrock", "AWS_BEARER_TOKEN_BEDROCK", "ERGO_AWS_KEY", "EVALUATION_QUEUE_ENABLED", "EVALUATION_PUBLIC_URL", "EVALUATION_WORKER_SECRET", "QSTASH_TOKEN", "SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "GEMINI_API_KEY", "GEMINI_BACKUP_KEY", "GEMINI_BACKUP_API_KEY", "VITE_GEMINI_API_KEY"];
+const envNames = ["GEMINI_MODEL", "aws_bearer_token_bedrock", "AWS_BEARER_TOKEN_BEDROCK", "ERGO_AWS_KEY", "EVALUATION_QUEUE_ENABLED", "EVALUATION_PUBLIC_URL", "EVALUATION_WORKER_SECRET", "QSTASH_TOKEN", "SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "GEMINI_API_KEY", "GEMINI_BACKUP_KEY", "GEMINI_BACKUP_API_KEY", "GEMINI_KEY"];
 const savedEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 const oldFetch = globalThis.fetch;
 const oldWarn = console.warn;
@@ -46,7 +46,7 @@ try {
     EVALUATION_QUEUE_ENABLED: "true", EVALUATION_PUBLIC_URL: "https://app.example",
     EVALUATION_WORKER_SECRET: "a-test-worker-secret-with-at-least-32-characters",
     QSTASH_TOKEN: "qstash-sentinel", SUPABASE_URL: "https://database.example",
-    SUPABASE_SERVICE_ROLE_KEY: "service-sentinel", GEMINI_API_KEY: "primary-sentinel", GEMINI_BACKUP_KEY: "backup-sentinel",
+    SUPABASE_SERVICE_ROLE_KEY: "service-sentinel", GEMINI_KEY: "primary-sentinel", GEMINI_BACKUP_KEY: "backup-sentinel",
   });
   console.warn = () => {};
   globalThis.fetch = async (input, options = {}) => {

@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => {
             "GEMINI_API_KEY",
             "GEMINI_BACKUP_KEY",
             "GEMINI_BACKUP_API_KEY",
-            "VITE_GEMINI_API_KEY",
+            "GEMINI_KEY",
             "SUPABASE_SERVICE_ROLE_KEY",
             "SUPABASE_URL",
             "VITE_SUPABASE_URL",
@@ -70,8 +70,7 @@ export default defineConfig(({ mode }) => {
     }
   };
   return {
-    // Only public Supabase settings may be read from VITE-prefixed environment
-    // variables. Even the legacy VITE_GEMINI_API_KEY stays out of browser builds.
+    // Only expose the public settings explicitly listed below.
     envPrefix: [],
     define: {
       "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(process.env.VITE_SUPABASE_URL || env.VITE_SUPABASE_URL || ""),

@@ -457,7 +457,6 @@ const directFrenchToEnglish: Record<string, string> = {
   "L'API Google Gemini 1.5 Flash est gratuite jusqu'à 1 500 évaluations par jour. Votre clé reste strictement enregistrée sur votre navigateur localement.": "The Google Gemini 1.5 Flash API is free up to 1,500 evaluations per day. Your key remains strictly stored locally in your browser.",
   "→ Obtenir ma clé gratuite sur Google AI Studio (2 min) ↗": "→ Get my free key on Google AI Studio (2 min) ↗",
   "Clé API Gemini (Google AI Studio)": "Gemini API Key (Google AI Studio)",
-  "Vous pouvez aussi renseigner VITE_GEMINI_API_KEY dans votre fichier .env.": "You can also set VITE_GEMINI_API_KEY in your .env file.",
   "Supprimer la clé": "Delete key",
   "Enregistrer la clé": "Save key",
   "✓ Enregistré !": "✓ Saved!",

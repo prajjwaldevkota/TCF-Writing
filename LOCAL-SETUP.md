@@ -4,7 +4,7 @@
 
 1. Run `npm ci`, then `npm run dev -- --host 127.0.0.1`.
 2. Open the printed URL. No account or database is required to practise.
-3. For feedback, configure `GEMINI_API_KEY` in `.env.local` before starting Vite.
+3. For feedback, configure `GEMINI_KEY` in `.env.local` before starting Vite.
    The development server provides the same `/api/gemini` route as Vercel.
    Set the server-only `aws_bearer_token_bedrock`, `AWS_BEARER_TOKEN_BEDROCK` or `ERGO_AWS_KEY` for Nova 2 Lite on mock exams and individual tasks.
    Practice reviews and exam fallback use the Gemini chain
@@ -18,8 +18,8 @@ account storage. `GEMINI_MODEL` optionally overrides the practice starting model
 Model accessibility must match your own provider account. These identifiers are
 public configuration and do not establish grading accuracy.
 
-All feedback requests use `/api/gemini`. The server reads `GEMINI_API_KEY` and
-optionally `GEMINI_BACKUP_KEY` at request time. The legacy `VITE_GEMINI_API_KEY`
+All feedback requests use `/api/gemini`. The server reads `GEMINI_KEY` and
+optionally `GEMINI_BACKUP_KEY` at request time. The legacy `GEMINI_API_KEY`
 and alternate `GEMINI_BACKUP_API_KEY` names are also supported server-side.
 Gemini credentials are excluded from the browser build; old browser-entered keys
 are ignored. Keys in the same Google project share quota.
@@ -74,11 +74,11 @@ in the deployment's function details (or `vercel inspect <deployment-url> --json
 Then run an evaluation that takes longer than 25 seconds to confirm the deployed
 route completes. See [Vercel's duration documentation](https://vercel.com/docs/functions/configuring-functions/duration).
 
-Set `GEMINI_API_KEY` and optionally `GEMINI_BACKUP_KEY` in your
+Set `GEMINI_KEY` and optionally `GEMINI_BACKUP_KEY` in your
 Vercel project’s environment for the relevant deployment, then redeploy. For example:
 
 ```env
-GEMINI_API_KEY=your-primary-gemini-key
+GEMINI_KEY=your-primary-gemini-key
 GEMINI_BACKUP_KEY=your-backup-gemini-key
 # Optional override for practice reviews; omit to use the default Gemini model
 # GEMINI_MODEL=gemini-helium

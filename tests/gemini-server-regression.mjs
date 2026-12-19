@@ -20,8 +20,8 @@ const handler = async req => callProvider(req, await req.json());
 const names = [
   "aws_bearer_token_bedrock", "AWS_BEARER_TOKEN_BEDROCK",
   "ERGO_AWS_KEY",
+  "GEMINI_KEY",
   "GEMINI_API_KEY",
-  "VITE_GEMINI_API_KEY",
   "GEMINI_BACKUP_KEY",
   "GEMINI_BACKUP_API_KEY",
 ];
@@ -49,9 +49,9 @@ const request = (value = body) =>
 let calls = [];
 function arrange(primary, backup, responses, legacy = "") {
   for (const name of names) delete process.env[name];
-  if (primary) process.env.GEMINI_API_KEY = primary;
+  if (primary) process.env.GEMINI_KEY = primary;
   if (backup) process.env.GEMINI_BACKUP_KEY = backup;
-  if (legacy) process.env.VITE_GEMINI_API_KEY = legacy;
+  if (legacy) process.env.GEMINI_API_KEY = legacy;
   calls = [];
   logged = [];
   globalThis.fetch = async (url, options) => {
