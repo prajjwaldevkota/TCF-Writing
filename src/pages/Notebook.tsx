@@ -1,3 +1,4 @@
+import { CorrectionQuiz } from "../components/CorrectionQuiz";
 import { CorrectionPassage } from "../components/CorrectionPassage";
 import { useWorkspace } from "../context/WorkspaceContext";
 import React, { useEffect, useState } from "react";
@@ -7,9 +8,7 @@ import {
   BookOpen,
   Check,
   CheckCheck,
-  CheckCircle2,
   Eye,
-  Info,
   NotebookPen,
   RotateCcw,
   Trash2,
@@ -33,9 +32,7 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
   });
   const [onlyPending, setOnlyPending] = useState(false);
   const [quizMode, setQuizMode] = useState(false);
-  const [quizChecked, setQuizChecked] = useState(false);
-  const [quizSuccess, setQuizSuccess] = useState(false);
-  const [quizScore, setQuizScore] = useState({ correct: 0, total: 0 });
+  const [revision, setRevision] = useState(0);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [attempt, setAttempt] = useState("");
@@ -65,28 +62,7 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
   const move = (offset: number) => {
     setIndex(Math.max(0, Math.min(entries.length - 1, index + offset)));
     setRevealed(false);
-    setQuizChecked(false);
-    setQuizSuccess(false);
     setAttempt("");
-  };
-  const checkAnswer = () => {
-    if (!current) return;
-    const norm = (s: string) =>
-      s
-        .trim()
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[«»""''`]/g, "")
-        .replace(/\s+/g, " ")
-        .replace(/[.,!?;:]/g, "");
-    const match = norm(attempt) === norm(current.corrected_text);
-    setQuizSuccess(match);
-    setQuizChecked(true);
-    setQuizScore((prev) => ({
-      correct: prev.correct + (match ? 1 : 0),
-      total: prev.total + 1,
-    }));
   };
   const mark = () => {
     if (!current) return;
@@ -101,8 +77,6 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
       return;
     }
     setRevealed(false);
-    setQuizChecked(false);
-    setQuizSuccess(false);
     setAttempt("");
     if (!onlyPending) setIndex(Math.min(index + 1, entries.length - 1));
   };
@@ -110,6 +84,7 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
     try {
       const next = deleteStoredMistakes(ids);
       setMistakes(next);
+      setRevision(v => v + 1);
       setReviewed(getReviewedMistakeIds());
       setIndex(0);
       setRevealed(false);
@@ -191,7 +166,6 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
                 aria-pressed={!quizMode}
                 onClick={() => {
                   setQuizMode(false);
-                  setQuizChecked(false);
                   setRevealed(false);
                 }}
               >
@@ -203,7 +177,8 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
                 aria-pressed={quizMode}
                 onClick={() => {
                   setQuizMode(true);
-                  setQuizChecked(false);
+                  setIndex(0);
+                  setAttempt("");
                   setRevealed(false);
                 }}
               >
@@ -211,23 +186,6 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
                 {en ? "Quiz sprint" : "Mode quiz"}
               </button>
             </div>
-            {quizMode && quizScore.total > 0 && (
-              <div className="quiz-score-pill" role="status">
-                <span>
-                  {en ? "Sprint score:" : "Score du sprint :"}{" "}
-                  <strong>
-                    {quizScore.correct} / {quizScore.total}
-                  </strong>
-                </span>
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => setQuizScore({ correct: 0, total: 0 })}
-                >
-                  {en ? "Reset" : "Réinitialiser"}
-                </button>
-              </div>
-            )}
           </div>
           <div className="filter-bar">
             <label className="select-field">
@@ -269,7 +227,12 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
               {entries.length} {en ? "corrections" : "corrections"}
             </span>
           </div>
-          {current ? (
+          {quizMode ? (
+            <CorrectionQuiz key={JSON.stringify([category, onlyPending, revision])}
+              entries={entries} reviewed={reviewed}
+              onReview={id => setReviewed(markMistakeReviewed(id))}
+              onExit={() => setQuizMode(false)} />
+          ) : current ? (
             <div className="revision-card panel">
               <div className="row between">
                 <span className="badge lavender">{current.category}</span>
@@ -296,96 +259,7 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
                   }
                 />
               </label>
-              {quizMode ? (
-                <>
-                  {!quizChecked ? (
-                    <button
-                      className="button primary"
-                      disabled={!attempt.trim()}
-                      onClick={checkAnswer}
-                    >
-                      <Check size={16} />
-                      {en ? "Check my correction" : "Vérifier ma correction"}
-                    </button>
-                  ) : (
-                    <div className="revealed-correction">
-                      {quizSuccess ? (
-                        <div className="quiz-feedback-card is-success">
-                          <strong>
-                            <CheckCircle2 size={16} aria-hidden="true" />
-                            <span>
-                              {en
-                                ? "Exact match — correction verified."
-                                : "Correction exacte validée."}
-                            </span>
-                          </strong>
-                          <p>
-                            {en
-                              ? "Your rewrite matches the target phrasing."
-                              : "Votre reformulation correspond à la tournure attendue."}
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="quiz-feedback-card is-retry">
-                          <strong>
-                            <Info size={16} aria-hidden="true" />
-                            <span>
-                              {en
-                                ? "Compare your rewrite with the target:"
-                                : "Comparez votre essai avec la correction attendue :"}
-                            </span>
-                          </strong>
-                          <div className="quiz-compare-rows">
-                            <p>
-                              <span>{en ? "Your try:" : "Votre essai :"}</span>{" "}
-                              <code>{attempt || "—"}</code>
-                            </p>
-                            <p>
-                              <span>{en ? "Target:" : "Attendu :"}</span>{" "}
-                              <code>{current.corrected_text}</code>
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                      <span className="eyebrow">
-                        {en ? "RULE & EXPLANATION" : "RÈGLE ET EXPLICATION"}
-                      </span>
-                      <p className="after-text">
-                        <Check size={18} />
-                        {current.corrected_text}
-                      </p>
-                      <p>{current.explanation}</p>
-                      <div className="row wrap">
-                        <button className="button primary" onClick={mark}>
-                          <CheckCheck size={16} />
-                          {quizSuccess
-                            ? (en ? "Next · Mark reviewed" : "Suivant · Marquer comme maîtrisé")
-                            : (en ? "Understood · Mark reviewed" : "J’ai compris · Marquer comme revu")}
-                        </button>
-                        {!quizSuccess && (
-                          <button
-                            className="button secondary"
-                            onClick={() => {
-                              setQuizChecked(false);
-                              setAttempt("");
-                            }}
-                          >
-                            <RotateCcw size={15} />
-                            {en ? "Try again" : "Réessayer"}
-                          </button>
-                        )}
-                        <button
-                          className="button secondary"
-                          onClick={() => move(1)}
-                        >
-                          <ArrowRight size={15} />
-                          {en ? "Skip for now" : "Passer à la suivante"}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : revealed ? (
+              {revealed ? (
                 <div className="revealed-correction">
                   <span className="eyebrow">
                     {en ? "THE SAVED CORRECTION" : "LA CORRECTION ENREGISTRÉE"}
