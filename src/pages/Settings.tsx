@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Check,
   Download,
-  KeyRound,
   ShieldCheck,
   Upload,
 } from "lucide-react";
@@ -74,12 +73,7 @@ export function Settings({
     <div className="page-enter settings-page">
       <div className="page-heading">
         <div>
-          <h1>{en ? "Workspace settings" : "Réglages de l’atelier"}</h1>
-          <p>
-            {en
-              ? "Connect feedback, choose your language, and keep a copy of your work."
-              : "Configurez la correction, choisissez votre langue et gardez une copie de votre travail."}
-          </p>
+          <h1>{en ? "Settings" : "Réglages"}</h1>
         </div>
       </div>
       {notice && (
@@ -91,94 +85,6 @@ export function Settings({
           <span>{notice}</span>
         </div>
       )}
-      <section className="panel settings-section">
-        <div className="section-head">
-          <div>
-            <span className="eyebrow">
-              {en ? "WRITING FEEDBACK" : "CORRECTION DES RÉDACTIONS"}
-            </span>
-            <h2>{en ? "Your AI connections" : "Vos connexions IA"}</h2>
-          </div>
-          <KeyRound size={21} />
-        </div>
-        <p>
-          {en
-            ? "Writing feedback uses the app’s secure server connection. You do not need to enter or save an API key in this browser."
-            : "La correction utilise la connexion sécurisée du serveur. Vous n’avez aucune clé API à saisir ou à enregistrer dans ce navigateur."}
-        </p>
-        <div className="gemini-model-setting">
-          <strong>
-            {en ? "Writing review models" : "Modèles de correction"}
-          </strong>
-          <p>{en ? "Mock exams" : "Examens blancs"} · {useNova ? "Amazon Nova 2 Lite" : "Gemini Helium"}</p>
-          <p>{en ? "Practice" : "Entraînement"} · {getGeminiModel()}</p>
-          {useNova && <p>{en
-            ? "For individual tasks, Nova steps in only if Hydrogen or 3.6 Flash is unavailable or times out."
-            : "Pour les tâches individuelles, Nova prend le relais uniquement si Hydrogen ou 3.6 Flash est indisponible ou dépasse le délai."}</p>}
-          {isAdmin && user && (
-            <label>
-              <input type="checkbox" role="switch" checked={useNova} onChange={event => {
-                setNovaExamEnabled(user.id, event.target.checked);
-                setError(false);
-                setNotice(event.target.checked
-                  ? (en ? "Nova enabled for mock exams and as a fallback for individual tasks." : "Nova activé pour les examens blancs et en secours pour les tâches individuelles.")
-                  : (en ? "Gemini enabled for your mock exams and individual tasks." : "Gemini activé pour vos examens blancs et vos tâches individuelles."));
-              }} /> {en ? "Use AWS Nova for mock exams and as a fallback for individual tasks" : "Utiliser AWS Nova pour les examens blancs et en secours pour les tâches individuelles"}
-            </label>
-          )}
-          <a
-            className="text-button"
-            href="https://ai.google.dev/gemini-api/docs/pricing"
-            target="_blank"
-            rel="noreferrer"
-          >
-            {en ? "Check free tiers" : "Consulter les quotas gratuits"}
-            <ArrowRight size={13} />
-          </a>
-        </div>
-        <p className="notice">
-          {en
-            ? "Gemini quotas apply per Google project. Backup keys from the same project share its quota."
-            : "Les quotas Gemini s’appliquent par projet Google. Les clés de secours du même projet partagent ce quota."}
-        </p>
-      </section>
-      {isAdmin && user && (
-        <React.Suspense fallback={null}>
-          <AdminUsage key={user.id} owner={user.id} en={en} />
-        </React.Suspense>
-      )}
-      {isAdmin && <ErrorLogPanel />}
-      <section className="panel settings-section">
-        <div className="section-head">
-          <h2>{en ? "Your practice data" : "Vos données de pratique"}</h2>
-          <ShieldCheck size={21} />
-        </div>
-        <p>
-          {en
-            ? "Backups include writing, the current draft and learning progress from this workspace. Importing a backup adds its contents here."
-            : "Les sauvegardes incluent les rédactions, le brouillon et la progression de cet espace. Importer une sauvegarde ajoute son contenu ici."}
-        </p>
-        <div className="row wrap">
-          <button className="button secondary" onClick={exportData}>
-            <Download size={16} />
-            {en ? "Export my writing" : "Exporter mes rédactions"}
-          </button>
-          <button
-            className="button secondary"
-            onClick={() => inputRef.current?.click()}
-          >
-            <Upload size={16} />
-            {en ? "Import a backup" : "Importer une sauvegarde"}
-          </button>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={(e) => void restore(e.target.files?.[0])}
-          />
-        </div>
-      </section>
       <section className="panel settings-section">
         <div className="section-head">
           <h2>{en ? "Language & account" : "Langue et compte"}</h2>
@@ -232,12 +138,7 @@ export function Settings({
               </button>
               <button
                 className="text-button"
-                onClick={() => {
-                  try {
-                    sessionStorage.removeItem("tcf_splash_dismissed");
-                  } catch {}
-                  void signOut();
-                }}
+                onClick={() => void signOut()}
               >
                 {en ? "Sign out" : "Se déconnecter"}
               </button>
@@ -255,6 +156,81 @@ export function Settings({
           )}
         </div>
       </section>
+      <section className="panel settings-section">
+        <div className="section-head">
+          <h2>{en ? "Your practice data" : "Vos données de pratique"}</h2>
+          <ShieldCheck size={21} />
+        </div>
+        <p>
+          {en
+            ? "Backups include writing, the current draft and learning progress from this workspace. Importing a backup adds its contents here."
+            : "Les sauvegardes incluent les rédactions, le brouillon et la progression de cet espace. Importer une sauvegarde ajoute son contenu ici."}
+        </p>
+        <div className="row wrap">
+          <button className="button secondary" onClick={exportData}>
+            <Download size={16} />
+            {en ? "Export my writing" : "Exporter mes rédactions"}
+          </button>
+          <button
+            className="button secondary"
+            onClick={() => inputRef.current?.click()}
+          >
+            <Upload size={16} />
+            {en ? "Import a backup" : "Importer une sauvegarde"}
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={(e) => void restore(e.target.files?.[0])}
+          />
+        </div>
+      </section>
+      <details className="study-details">
+        <summary>{en ? "AI review settings" : "Réglages de la correction IA"}</summary>
+        <div className="gemini-model-setting">
+          <strong>
+            {en ? "Writing review models" : "Modèles de correction"}
+          </strong>
+          <p>{en ? "Mock exams" : "Examens blancs"} · {useNova ? "Amazon Nova 2 Lite" : "Gemini Helium"}</p>
+          <p>{en ? "Practice" : "Entraînement"} · {getGeminiModel()}</p>
+          {useNova && <p>{en
+            ? "For individual tasks, Nova steps in only if Hydrogen or 3.6 Flash is unavailable or times out."
+            : "Pour les tâches individuelles, Nova prend le relais uniquement si Hydrogen ou 3.6 Flash est indisponible ou dépasse le délai."}</p>}
+          {isAdmin && user && (
+            <label>
+              <input type="checkbox" role="switch" checked={useNova} onChange={event => {
+                setNovaExamEnabled(user.id, event.target.checked);
+                setError(false);
+                setNotice(event.target.checked
+                  ? (en ? "Nova enabled for mock exams and as a fallback for individual tasks." : "Nova activé pour les examens blancs et en secours pour les tâches individuelles.")
+                  : (en ? "Gemini enabled for your mock exams and individual tasks." : "Gemini activé pour vos examens blancs et vos tâches individuelles."));
+              }} /> {en ? "Use AWS Nova for mock exams and as a fallback for individual tasks" : "Utiliser AWS Nova pour les examens blancs et en secours pour les tâches individuelles"}
+            </label>
+          )}
+          <a
+            className="text-button"
+            href="https://ai.google.dev/gemini-api/docs/pricing"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {en ? "Check free tiers" : "Consulter les quotas gratuits"}
+            <ArrowRight size={13} />
+          </a>
+        </div>
+        <p className="notice">
+          {en
+            ? "Gemini quotas apply per Google project. Backup keys from the same project share its quota."
+            : "Les quotas Gemini s’appliquent par projet Google. Les clés de secours du même projet partagent ce quota."}
+        </p>
+      </details>
+      {isAdmin && user && (
+        <React.Suspense fallback={null}>
+          <AdminUsage key={user.id} owner={user.id} en={en} />
+        </React.Suspense>
+      )}
+      {isAdmin && <ErrorLogPanel />}
     </div>
   );
 }

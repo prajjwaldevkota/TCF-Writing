@@ -73,7 +73,7 @@ function WebsiteAnalytics() {
 
 function MainRouter() {
   const { getStoredSubmissions, saveSubmission, updateStoredSubmission, loadPracticeSession, savePracticeSession, saveEvaluationMistakes, store } = useWorkspace();
-  const { user, userName, isConfigured, isPasswordRecovery, loading: authLoading } = useAuth();
+  const { user, userName, isConfigured, isPasswordRecovery } = useAuth();
   const { language } = useLanguage();
   const en = language === "en";
   const [libraryTask, setLibraryTask] = useBrowseState<TaskKey | "exam">("library-mode", "task1");
@@ -89,25 +89,10 @@ function MainRouter() {
   const [draft, setDraft] = useState<PracticeSession | null>(
     loadPracticeSession,
   );
-  const [guestDismissed, setGuestDismissed] = useState<boolean>(() => {
-    try {
-      return (
-        sessionStorage.getItem("tcf_splash_dismissed") === "1" ||
-        (location.hash.length > 2 &&
-          location.hash !== "#/home" &&
-          location.hash !== "#/login")
-      );
-    } catch {
-      return false;
-    }
-  });
   const [active, setActive] = useState<ExamResult | null>(
     () => getStoredSubmissions().find((s) => s.id === route().id) || null,
   );
-  const showSplash =
-    isPasswordRecovery ||
-    view === "login" ||
-    (!authLoading && !user && !guestDismissed && view === "home");
+  const showSplash = isPasswordRecovery || view === "login";
   const [notice, setNotice] = useState("");
   const [syncStatus, setSyncStatus] = useState("");
   const [progressVersion, setProgressVersion] = useState(0);
@@ -168,7 +153,7 @@ function MainRouter() {
       setReviewTask(next.task);
       if (next.view === "results" && next.id)
         setActive(getStoredSubmissions().find((s) => s.id === next.id) || null);
-      if (!["library", "dashboard", "analytics"].includes(next.view)) window.scrollTo(0, 0);
+      if (!["library", "dashboard", "analytics", "templates"].includes(next.view)) window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", onHash);
     return () => {
@@ -334,7 +319,10 @@ function MainRouter() {
     if (view === "library")
       return <PracticeLibrary task={libraryTask} setTask={setLibraryTask} key={progressVersion} onStart={start} progressBySet={progressBySet} />;
     if (view === "templates")
-      return <Templates onPractice={() => navigate("library")} />;
+      return <Templates onPractice={task => {
+        if (task) setLibraryTask(task);
+        navigate("library");
+      }} />;
     if (view === "analytics")
       return <Analytics submissions={submissions} onOpen={(s, task) => navigate("results", s, task)} onPractice={() => navigate("library")} />;
     if (view === "dashboard")
@@ -356,22 +344,6 @@ function MainRouter() {
           syncStatus={syncStatus}
         />
       );
-    if (view === "login")
-      return (
-        <SplashScreen
-          onSuccess={() => {
-            setGuestDismissed(true);
-            navigate("home");
-          }}
-          onContinueGuest={() => {
-            try {
-              sessionStorage.setItem("tcf_splash_dismissed", "1");
-            } catch { }
-            setGuestDismissed(true);
-            navigate("home");
-          }}
-        />
-      );
     return (
       <Home
         progressBySet={progressBySet}
@@ -391,17 +363,8 @@ function MainRouter() {
   if (showSplash) {
     return (
       <SplashScreen
-        onSuccess={() => {
-          setGuestDismissed(true);
-          navigate("home");
-        }}
-        onContinueGuest={() => {
-          try {
-            sessionStorage.setItem("tcf_splash_dismissed", "1");
-          } catch { }
-          setGuestDismissed(true);
-          navigate("home");
-        }}
+        onSuccess={() => navigate("home")}
+        onContinueGuest={() => navigate("home")}
       />
     );
   }

@@ -30,14 +30,9 @@ export function PracticeTracker({
         </h2>
         <p>
           {en
-            ? `${weekCount} finished sessions · ${activeDays} active days`
-            : `${weekCount} séances terminées · ${activeDays} jours de pratique`}
+            ? `${weekCount} session${weekCount === 1 ? "" : "s"} · ${activeDays} active day${activeDays === 1 ? "" : "s"}`
+            : `${weekCount} séance${weekCount > 1 ? "s" : ""} · ${activeDays} jour${activeDays > 1 ? "s" : ""} de pratique`}
         </p>
-        <span>
-          {en
-            ? "Every saved session counts, with or without AI feedback."
-            : "Chaque séance terminée compte, avec ou sans bilan IA."}
-        </span>
       </div>
       <ol
         className="tracker-days"

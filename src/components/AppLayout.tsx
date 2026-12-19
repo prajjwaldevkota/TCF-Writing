@@ -75,23 +75,23 @@ export const AppLayout: React.FC<{
     {
       view: "library",
       icon: Library,
-      label: en ? "All topics" : "Tous les sujets",
+      label: en ? "Topics" : "Sujets",
     },
     {
       view: "templates",
       icon: BookOpen,
-      label: en ? "Writing templates" : "Les modèles",
+      label: en ? "Templates" : "Modèles",
     },
     {
       view: "dashboard",
       icon: BarChart3,
-      label: en ? "My progress" : "Ma progression",
+      label: en ? "Progress" : "Progrès",
     },
-    { view: "analytics", icon: TrendingUp, label: en ? "Analytics" : "Statistiques" },
+    { view: "analytics", icon: TrendingUp, label: en ? "Writing analysis" : "Analyse" },
     {
       view: "notebook",
       icon: NotebookPen,
-      label: en ? "My corrections" : "Mes corrections",
+      label: "Corrections",
     },
   ] as const;
   const current =
@@ -149,7 +149,7 @@ export const AppLayout: React.FC<{
             <Feather size={24} />
           </span>
           <span>
-            écriture<span>L’ATELIER TCF CANADA</span>
+            écriture<span>TCF Canada</span>
           </span>
         </button>
         <button
@@ -160,33 +160,27 @@ export const AppLayout: React.FC<{
         >
           <X size={20} />
         </button>
-        <p className="nav-caption">{en ? "Your practice" : "Votre pratique"}</p>
         <nav aria-label={en ? "Main navigation" : "Navigation principale"}>
-          {navigationLinks}
+          {navigationLinks.slice(0, 3)}
+          <hr />
+          {navigationLinks.slice(3)}
         </nav>
         <div className="lab-sidebar-bottom">
+          {!user && <p className="guest-note">{en ? "Your work is saved in this browser. Sign in for AI feedback." : "Vos textes restent dans ce navigateur. Connectez-vous pour obtenir une correction IA."}</p>}
           <button
             className={`lab-nav ${view === "settings" ? "active" : ""}`}
             onClick={() => go("settings")}
           >
             <Settings2 size={19} />
-            <span>{en ? "Settings & AI" : "Réglages et IA"}</span>
+            <span>{en ? "Settings" : "Réglages"}</span>
           </button>
-          <div className="lab-person">
+          {user && <div className="lab-person">
             <span className="lab-avatar">{name.charAt(0).toUpperCase()}</span>
             <div>
               <strong>{name}</strong>
-              <small>
-                {user
-                  ? en
-                    ? "AI review unlocked"
-                    : "Bilan IA activé"
-                  : en
-                    ? "Guest practice mode"
-                    : "Mode pratique invité"}
-              </small>
+              <small>{en ? "Signed in" : "Compte connecté"}</small>
             </div>
-          </div>
+          </div>}
           {!user && (
             <button
               type="button"
@@ -194,7 +188,7 @@ export const AppLayout: React.FC<{
               onClick={() => go("login")}
             >
               <LogIn size={16} />
-              <span>{en ? "Sign in · Unlock AI" : "Connexion · Bilan IA"}</span>
+              <span>{en ? "Sign in" : "Se connecter"}</span>
             </button>
           )}
         </div>
@@ -223,10 +217,10 @@ export const AppLayout: React.FC<{
               <strong>{current}</strong>
             </span>
           </div>
-          <nav className="masthead-navigation" aria-label={en ? "Workspace navigation" : "Navigation de l’atelier"}>{navigationLinks}</nav>
           <div className="row">
-            <button className="masthead-settings icon-button" aria-current={view === "settings" ? "page" : undefined} onClick={() => go("settings")} aria-label={en ? "Settings" : "Réglages"} title={en ? "Settings" : "Réglages"}><Settings2 size={19} /></button>
-            {!user && <button className="masthead-account text-button" onClick={() => go("login")}><LogIn size={16} />{en ? "Sign in" : "Connexion"}</button>}
+            {!user && view !== "simulator" && <button className="mobile-login text-button" onClick={() => go("login")}>
+              {en ? "Sign in" : "Connexion"}
+            </button>}
             <button
               type="button"
               className="theme-toggle"
@@ -285,6 +279,11 @@ export const AppLayout: React.FC<{
         >
           {children}
         </main>
+        {view !== "simulator" && (
+          <nav className="study-dock" aria-label={en ? "Shortcuts" : "Raccourcis"}>
+            {[navigationLinks[0], navigationLinks[1], navigationLinks[3], navigationLinks[5]]}
+          </nav>
+        )}
         <footer className="lab-footer">
           <span>
             Écriture · TCF Canada

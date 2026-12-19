@@ -3,9 +3,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Clock3,
-  MessageSquareText,
-  BookOpen,
-  Scale,
   RotateCcw,
   Shuffle,
 } from "lucide-react";
@@ -64,11 +61,11 @@ export const Home: React.FC<{
     } catch { setDrawError(true); }
   };
   return (
-    <div className="page-enter simple-home">
+    <div className="page-enter study-home">
       <div className="page-heading">
         <div>
-          {name && <p className="home-greeting">{en ? "Hello" : "Bonjour"}, {name.split(" ")[0]}</p>}
-          <h1>{en ? "Writing practice" : "Atelier de rédaction"}</h1>
+          <h1>{name ? (en ? "Hello, " : "Bonjour, ") + name.split(" ")[0] : (en ? "Writing practice" : "Entraînement écrit")}</h1>
+          <p>{en ? "Choose a task or try all three in a timed exam." : "Choisissez une tâche ou passez les trois en temps limité."}</p>
         </div>
       </div>
       {draft && (
@@ -85,7 +82,7 @@ export const Home: React.FC<{
                 ? en
                   ? "Full mock exam"
                   : "Examen blanc"
-                : `Tâche ${TASK_INFO[draft.activeTask].number}`}{" "}
+                : `${en ? "Task" : "Tâche"} ${TASK_INFO[draft.activeTask].number}`}{" "}
               · {draft.month} {draft.year}
             </p>
           </div>
@@ -95,111 +92,67 @@ export const Home: React.FC<{
           </button>
         </div>
       )}
-      <CorrectionDrill en={en} />
-      <section
-        className="random-combination-bar"
-        aria-label={en ? "Random combination" : "Combinaison au hasard"}
-      >
-        <button
-          type="button"
-          className="button secondary random-combination-button"
-          onClick={draw}
-        >
-          <Shuffle size={18} />
-          {selected ? (en ? "Draw another set" : "Tirer une autre série") : (en ? "Random combination" : "Combinaison au hasard")}
-        </button>
-        <div
-          className="random-selection-status"
-          role="status"
-          aria-live="polite"
-          data-combination-id={selected?.id || ""}
-        >
-          {drawError ? (en ? "Could not load topics. Draw again to retry." : "Chargement impossible. Relancez le tirage.") : selected ? (
-            <>
-              <strong>
-                {en ? "Selected combination" : "Combinaison sélectionnée"}{" "}
-                {selected.combination.combinationNumber} · {selected.month}{" "}
-                {selected.year}
-              </strong>
+      <div className="study-options">
+        <section className="study-tasks">
+          <header>
+            <h2>{en ? "Individual tasks" : "Tâches individuelles"}</h2>
+            <button type="button" className="text-button random-combination-button" onClick={draw}>
+              <Shuffle size={16} />{selected ? (en ? "Shuffle again" : "Autre série") : (en ? "Random set" : "Série au hasard")}
+            </button>
+          </header>
+          {(drawError || selected) && <div className="draw-note" role="status" data-combination-id={selected?.id}>
+            {drawError ? (en ? "Could not load topics. Try again." : "Chargement impossible. Réessayez.") : selected && <>
+              {selected.month} {selected.year} · {en ? "Set" : "Série"} {selected.combination.combinationNumber}
               <CombinationStatus progress={progress} en={en} />
-              <span>
-                {en
-                  ? "All three tasks below belong to this set. Choose a task or start the full mock."
-                  : "Les trois tâches ci-dessous viennent de cette série. Choisissez une tâche ou l’examen complet."}
-              </span>
-            </>
-          ) : (
-            <p>
-              {en
-                ? "Unstarted sets come first. Each draw includes all three tasks."
-                : "Les séries jamais travaillées passent en premier. Chaque tirage réunit trois tâches."}
-            </p>
-          )}
-        </div>
-      </section>
-      <div className="practice-choices">
-        <section className="task-menu">
-          <div className="section-head">
-            <h2>{en ? "Practise one task" : "Travailler une tâche"}</h2>
-            <p className="muted text-small">
-              {en ? "Start the timer when you’re ready. There’s no time limit."
-                : "Démarrez le chrono quand vous voulez. Pas de limite de temps."}
-            </p>
-          </div>
-          <div className="guided-task-list">
-            {TASK_KEYS.map(key => {
-              const info = TASK_INFO[key];
-              const Icon = { task1: MessageSquareText, task2: BookOpen, task3: Scale }[key];
-              return (
-                <div key={key} className="practice-task-choice">
-                  <button className="practice-task-row" onClick={() => selected ? onStart(selected, key) : onPractice(key)}>
-                    <span className={`practice-task-icon ${info.color}`}><Icon size={21} /></span>
-                    <span className="task-row-copy">
-                      <small>{en ? "Task" : "Tâche"} {info.number}</small>
-                      <strong>{en ? info.en : info.fr}</strong>
-                      <small className="task-duration">{info.minutes} min · {info.min}–{info.max} {en ? "words" : "mots"}</small>
-                      {selected && <span className="task-preview">{normalizeParagraphText(selected.combination.tasks[key].instruction)}</span>}
-                      <small className="task-repeat">
-                        {progress?.tasks.has(key) ? (en ? "Practise again" : "Refaire la tâche")
-                          : selected ? (en ? "Start this topic" : "Commencer ce sujet")
-                          : (en ? "Quick start" : "Commencer directement")}
-                      </small>
-                    </span>
-                    <ArrowRight size={17} aria-hidden="true" />
-                  </button>
-                  <button className="text-button task-browse" onClick={() => onLibrary(key)}>
-                    {en ? "Choose a topic" : "Choisir un sujet"}
-                    <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span>
-                    <ArrowUpRight size={15} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
+              <button className="text-button" onClick={() => setSelected(null)}>{en ? "Clear" : "Annuler"}</button>
+            </>}
+          </div>}
+          {TASK_KEYS.map(key => {
+            const info = TASK_INFO[key];
+            return <div className="study-task" key={key}>
+              <span className={info.color}>{info.number}</span>
+              <div>
+                <h3>{en ? info.en : info.fr}</h3>
+                <p>{info.min}–{info.max} {en ? "words" : "mots"} · {info.minutes} min</p>
+                {selected && <p lang="fr">{normalizeParagraphText(selected.combination.tasks[key].instruction)}</p>}
+                <button className="text-button task-browse" onClick={() => onLibrary(key)}>
+                  {en ? "Choose a topic" : "Choisir un sujet"} <ArrowUpRight size={14}/>
+                  <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span>
+                </button>
+              </div>
+              <button className="study-start" onClick={() => selected ? onStart(selected, key) : onPractice(key)}>
+                {progress?.tasks.has(key) ? (en ? "Repeat" : "Refaire") : (en ? "Start" : "Écrire")}
+                <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span><ArrowRight size={16}/>
+              </button>
+            </div>;
+          })}
         </section>
-        <section className="mock-invitation">
+        <section className="study-exam">
+          <img src="/exam-paper.svg" width="220" height="128" alt="" />
           <h2>{en ? "Full mock exam" : "Examen blanc"}</h2>
-          <div className="mock-duration"><Clock3 size={26} /><strong>60</strong> min</div>
-          <p>{en ? "Write all three responses against one clock. You choose how to divide your time." : "Rédigez les trois réponses dans le temps imparti. Répartissez votre temps librement."}</p>
+          <p><Clock3 size={17}/>60 min · {en ? "3 tasks" : "3 tâches"}</p>
+          <p>{selected ? (en ? "Use the selected set" : "Série sélectionnée") + " · " + selected.month + " " + selected.year + " / " + selected.combination.combinationNumber
+            : en ? "One timer for all three tasks. No templates or writing hints." : "Un seul chrono pour les trois tâches, sans modèle ni aide à la rédaction."}</p>
           <button className="button" onClick={() => selected ? onStart(selected, "exam") : onPractice("exam")}>
-            {progress?.mockCompleted ? (en ? "Retake mock exam" : "Refaire l’examen") : (en ? "Start mock exam" : "Commencer l’examen")} <ArrowRight size={16} />
+            {progress?.mockCompleted ? (en ? "Retake exam" : "Refaire l’examen") : (en ? "Start exam" : "Commencer l’examen")} <ArrowRight size={17} />
           </button>
           <button className="browse-exams" onClick={() => onLibrary("exam")}>
-            {en ? "Browse full exams" : "Parcourir les examens"} <ArrowUpRight size={15} />
+            {en ? "Browse full exams" : "Choisir un examen"} <ArrowUpRight size={15}/>
           </button>
         </section>
       </div>
+      <CorrectionDrill en={en} />
       <PracticeTracker submissions={submissions} onProgress={onProgress} />
       {!!submissions.length && (
         <section className="panel simple-recent">
           <div className="section-head">
             <h2>{en ? "Your recent writing" : "Vos dernières rédactions"}</h2>
-            <button className="text-button" onClick={onProgress}>
+            <button className="text-button" onClick={() => { location.hash = "/dashboard/journal"; }}>
               {en ? "View all writings" : "Voir toutes les rédactions"} ({submissions.length})
               <ArrowRight size={15} />
             </button>
           </div>
-          <SessionList sessions={submissions.slice(0, 3)} onOpen={onOpen} />
+          <SessionList preview sessions={submissions.slice(0, 3)} onOpen={onOpen} />
         </section>
       )}
     </div>

@@ -127,8 +127,8 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
           <h1>{en ? "Correction notebook" : "Carnet de corrections"}</h1>
           <p>
             {en
-              ? "Correct the highlighted passage, reveal the correction, then decide what needs another pass. No AI call required."
-              : "Corrigez le passage surligné, révélez la correction, puis décidez quoi revoir. Aucun appel IA nécessaire."}
+              ? "Try correcting the highlighted text before you reveal the answer."
+              : "Essayez de corriger le passage surligné avant de voir la réponse."}
           </p>
         </div>
         <span className="outline-badge">
@@ -137,6 +137,8 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
         </span>
       </div>
       {notice && <p className="notice" role="status">{notice}</p>}
+      {!!mistakes.length && <details className="study-details">
+        <summary>{en ? "Manage reviewed corrections" : "Gérer les corrections revues"}</summary>
       <div className="filter-bar">
         <label className="select-field">
           <span>{en ? "Ask before cleanup" : "Demander avant de nettoyer"}</span>
@@ -164,6 +166,7 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
       <p className="footnote">{en
         ? "Cleanup asks first. Removing a notebook correction keeps the original writing and feedback."
         : "Le nettoyage demande votre accord. Supprimer une correction du carnet conserve la rédaction et son bilan."}</p>
+      </details>}
       {cleanupIds.length > 0 && (
         <div className="notice" role="status">
           <div>
@@ -477,8 +480,8 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
           <NotebookPen size={36} />
           <h2>
             {en
-              ? "Your own words make the best exercises."
-              : "Vos propres phrases font les meilleurs exercices."}
+              ? "No corrections yet"
+              : "Aucune correction pour le moment"}
           </h2>
           <p>
             {en
@@ -486,7 +489,7 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
               : "Terminez une rédaction et demandez un bilan. Les corrections vérifiées seront enregistrées ici pour vos révisions."}
           </p>
           <button className="button primary" onClick={onPractice}>
-            {en ? "Choose my first practice" : "Choisir ma première séance"}
+            {en ? "Choose a topic" : "Choisir un sujet"}
             <ArrowRight size={16} />
           </button>
         </div>

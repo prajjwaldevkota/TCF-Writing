@@ -169,12 +169,14 @@ export function Results({
         <div>
           <h1>{en ? "Writing review" : "Bilan de rédaction"}</h1>
           <p>{result.revisionOf ? (en ? "Revision" : "Réécriture") : result.isPracticeMode ? (en ? "Guided practice" : "Pratique guidée") : (en ? "Full mock" : "Examen blanc")} · {formatTime(result.timeUsedSeconds)} · {result.month} {result.year} · {en ? "Set" : "Série"} {result.combination.combinationNumber}</p>
-          {chosen && <p className="review-grader">
+          {chosen && <details className="review-details">
+            <summary>{en ? "Review details" : "Détails du bilan"}</summary>
+            <p className="review-grader">
             {en ? "Grading model" : "Modèle de correction"} · <strong>{gradingModel || unknown}</strong>
             {" · "}{en ? "Graded on" : "Date de correction"} · {Number.isFinite(gradedAt)
               ? <time dateTime={chosen.created_at}>{new Intl.DateTimeFormat(en ? "en-CA" : "fr-CA", { dateStyle: "medium" }).format(gradedAt)}</time> : unknown}
             {" · "}{en ? "Rubric" : "Grille"} · {chosen.rubric_version?.trim() || unknown}
-          </p>}
+          </p></details>}
         </div>
         <span className="outline-badge">
           <Check size={15} />

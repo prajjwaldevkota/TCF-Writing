@@ -3,6 +3,7 @@ import { X, Search, Copy, Check, BookOpen } from "lucide-react";
 import source from "../data/writingTemplates.md?raw";
 import {
   parseWritingTemplates,
+  templateTitle,
   filterWritingTemplates,
 } from "../utils/writingTemplates";
 import { useLanguage } from "../context/LanguageContext";
@@ -161,9 +162,6 @@ export const WritingTemplatePanel: React.FC<{
     >
       <div className="template-panel-header">
         <div>
-          <p className="studio-eyebrow">
-            {en ? "YOUR REFERENCE LIBRARY" : "VOTRE BIBLIOTHÈQUE DE RÉFÉRENCE"}
-          </p>
           <h2>
             <BookOpen size={19} />
             {en ? "Writing templates" : "Modèles de rédaction"}
@@ -180,8 +178,8 @@ export const WritingTemplatePanel: React.FC<{
       <div className="template-panel-controls">
         <p>
           {en
-            ? "From your TCFFormation writing collection. Adapt every bracket to the actual prompt; these are study structures, not official scoring rules."
-            : "Extraits de votre collection TCFFormation. Adaptez chaque crochet à la consigne : ce sont des structures de travail, pas une grille officielle."}
+            ? "Replace the text in brackets with details from your prompt."
+            : "Remplacez le texte entre crochets par les détails de votre sujet."}
         </p>
         <div className="flex gap-2 mt-3">
           {[1, 2, 3, 0].map((n) => (
@@ -220,7 +218,7 @@ export const WritingTemplatePanel: React.FC<{
           >
             {matches.map((entry) => (
               <option key={entry.id} value={entry.id}>
-                {entry.title}
+                {templateTitle(entry.title, en)}
               </option>
             ))}
           </select>
@@ -229,7 +227,7 @@ export const WritingTemplatePanel: React.FC<{
       <div className="template-panel-content">
         {active ? (
           <>
-            <h3>{active.title}</h3>
+            <h3>{templateTitle(active.title, en)}</h3>
             <TemplateMarkdown
               key={active.id}
               body={active.body}

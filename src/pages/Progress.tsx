@@ -1,5 +1,6 @@
 import { useBrowseScroll, useBrowseState } from "../utils/browseState";
 import { PracticeModes } from "../components/PracticeModes";
+import { useState } from "react";
 import { taskGrade } from "../utils/taskGrade";
 
 import {
@@ -36,6 +37,7 @@ export function Progress({
   const summary = practiceSummary(submissions);
   const reviewed = submissions.filter((s) => s.aiEvaluation);
   const revisions = submissions.filter((s) => s.revisionOf);
+  const [stayInJournal, setStayInJournal] = useState(location.hash === "#/dashboard/journal");
   const [exam, setExam] = useBrowseState("journal-exam", false);
   const individual = submissions.filter(s => s.isPracticeMode);
   const exams = submissions.filter(s => !s.isPracticeMode);
@@ -52,25 +54,21 @@ export function Progress({
     .sort((a, b) => resultTimestamp(a) - resultTimestamp(b))
     .slice(-6);
   return (
-    <div className="page-enter">
+    <div className="page-enter student-progress">
       <div className="page-heading">
         <div>
-          <h1>{en ? "Practice history" : "Ma progression"}</h1>
+          <h1>{en ? "My progress" : "Ma progression"}</h1>
         </div>
-        <button className="button primary" onClick={onPractice}>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="text-button" onClick={() => document.getElementById("journal")?.scrollIntoView()}>
+            {en ? "Writing journal" : "Mes rédactions"} ↓
+          </button>
+          <button className="button primary" onClick={onPractice}>
           <FilePenLine size={16} />
           {en ? "New practice" : "Nouvelle séance"}
         </button>
-      </div>
-      <section className="writing-journal">
-        <div className="browse-bar">
-          <PracticeModes exam={exam} onChange={setExam} counts={[individual.length, exams.length]} />
-          <button className="text-button" onClick={() => document.getElementById("practice-summary")?.scrollIntoView()}>
-            {en ? "Practice stats" : "Statistiques"} ↓
-          </button>
         </div>
-        <Journal key={String(exam)} exam={exam} submissions={exam ? exams : individual} onOpen={onOpen} onPractice={onPractice} />
-      </section>
+      </div>
       <div id="practice-summary"><PracticeTracker submissions={submissions} /></div>
       <div className="stat-grid">
         {[
@@ -172,25 +170,17 @@ export function Progress({
           ) : (
             <p>{en ? "Review a writing task to see your estimated CEFR grade." : "Faites évaluer une rédaction pour voir votre niveau CECRL estimé."}</p>
           )}
-          <p className="footnote">
+          {(projection || latestTask) && <p className="footnote">
             {en
-              ? "AI estimates are uncalibrated and non-official. These ranges are not averaged and do not certify readiness."
-              : "Estimations IA non calibrées et non officielles. Ces plages ne sont pas moyennées et ne certifient pas votre préparation."}
-          </p>
+              ? "AI estimates are for practice only. Only the TCF provides an official score."
+              : "Ces estimations IA servent à vous entraîner. Seul le TCF délivre un résultat officiel."}
+          </p>}
         </section>
         <section className="panel task-balance">
           <div className="section-head">
-            <h2>
-              {en
-                ? "Keep all three in play."
-                : "Gardez les trois tâches en jeu."}
-            </h2>
+            <h2>{en ? "Practice by task" : "Entraînement par tâche"}</h2>
+            <a className="text-button" href="#/analytics">{en ? "Analysis" : "Analyse"} <ArrowUpRight size={14} /></a>
           </div>
-          <p>
-            {en
-              ? "A finished response counts as practice, whether or not it has an AI review."
-              : "Un texte terminé compte comme séance, avec ou sans correction IA."}
-          </p>
           {TASK_KEYS.map((key) => (
             <div key={key}>
               <div className="row between">
@@ -214,13 +204,22 @@ export function Progress({
           ))}
         </section>
       </div>
-
+      <section className="writing-journal" id="journal">
+        <div className="browse-bar">
+          <PracticeModes exam={exam} onChange={next => { if (exam !== next) { setStayInJournal(true); setExam(next); } }} counts={[individual.length, exams.length]} />
+          <button className="text-button" onClick={() => window.scrollTo(0, 0)}>
+            {en ? "Back to stats" : "Statistiques"} ↑
+          </button>
+        </div>
+        <Journal anchor={stayInJournal} key={String(exam)} exam={exam} submissions={exam ? exams : individual} onOpen={onOpen} onPractice={onPractice} />
+      </section>
     </div>
   );
 }
 
 
-function Journal({ exam, submissions, onOpen, onPractice }: {
+function Journal({ anchor, exam, submissions, onOpen, onPractice }: {
+  anchor: boolean;
   exam: boolean;
   submissions: ExamResult[];
   onOpen: (s: ExamResult) => void;
@@ -228,7 +227,7 @@ function Journal({ exam, submissions, onOpen, onPractice }: {
 }) {
   const en = useLanguage().language === "en";
   const scope = exam ? "journal-exams" : "journal-tasks";
-  useBrowseScroll(scope);
+  useBrowseScroll(scope, true, anchor ? "journal" : undefined);
   const [filter, setFilter] = useBrowseState(scope + "-filter", "all");
   const [limit, setLimit] = useBrowseState(scope + "-limit", 12);
   const filtered = submissions.filter(s =>

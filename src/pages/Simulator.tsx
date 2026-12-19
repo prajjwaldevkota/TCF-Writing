@@ -558,7 +558,7 @@ export function Simulator({
                   aria-pressed={task === key}
                   onClick={() => update({ activeTask: key }, true)}
                 >
-                  Tâche {TASK_INFO[key].number}
+                  {en ? "Task" : "Tâche"} {TASK_INFO[key].number}
                   <small>
                     {n} {en ? "words" : "mots"}
                   </small>
@@ -576,7 +576,7 @@ export function Simulator({
           </div>
         ) : (
           <span className="writing-task-label">
-            Tâche {info.number}
+            {en ? "Task" : "Tâche"} {info.number}
             <span>
               {" "}
               {requirement.minWords}–{requirement.maxWords}{" "}
@@ -697,20 +697,8 @@ export function Simulator({
               </div>
             )}
             <div key={task} ref={referenceRef} className={`writing-reference-scroll ${task === "task3" && sourcesCollapsed ? "sources-hidden" : ""}`} id="task-prompt-content" tabIndex={0}>
-              {!isExam && (
-                <section className="task-brief">
-                  <h3>
-                    {en ? "What you need to write" : "Ce que vous devez écrire"}
-                  </h3>
-                  <p>{responseHint}</p>
-                  <span>
-                    {requirement.minWords}–{requirement.maxWords}{" "}
-                    {en ? "words in French" : "mots en français"}
-                  </span>
-                </section>
-              )}
               <section className="writing-prompt">
-                <h3>
+                <h3 className={isExam || task === "task3" ? undefined : "sr-only"}>
                   {task === "task3"
                     ? en
                       ? "Topic"
@@ -723,6 +711,11 @@ export function Simulator({
                   {cleanedPrompt}
                 </p>
               </section>
+              {!isExam && (
+                <div className="task-brief study-brief">
+                  <p>{responseHint}</p>
+                </div>
+              )}
               {task === "task3" && (
                 <div className="writing-source-documents">
                   <p className="source-intro">
@@ -813,13 +806,7 @@ export function Simulator({
           <div className="writing-editor-header">
             <h2>
               <label htmlFor="task-response">
-                {focusWriting
-                  ? en
-                    ? "Your response"
-                    : "Votre réponse"
-                  : en
-                    ? "Write your response"
-                    : "Rédigez votre réponse"}
+                {en ? "Your response" : "Votre réponse"}
               </label>
             </h2>
             <div className="row">
@@ -869,13 +856,7 @@ export function Simulator({
             </div>
           </div>
           <p className="response-instructions" id="response-instructions">
-            {focusWriting
-              ? en
-                ? `Task ${info.number} · ${requirement.minWords}–${requirement.maxWords} words in French`
-                : `Tâche ${info.number} · ${requirement.minWords}–${requirement.maxWords} mots en français`
-              : en
-                ? `Task ${info.number} · ${requirement.minWords}–${requirement.maxWords} words in French. Your response is saved as you type.`
-                : `Tâche ${info.number} · ${requirement.minWords}–${requirement.maxWords} mots en français. Votre réponse est enregistrée au fil de la saisie.`}
+            {requirement.minWords}–{requirement.maxWords} {en ? "words in French" : "mots en français"}
           </p>
           {accentsOpen && (
             <div
@@ -1040,8 +1021,8 @@ export function Simulator({
             </span>
             <h2 id="finish-title">
               {en
-                ? "Ready to put down your pen?"
-                : "Prêt à poser votre stylo ?"}
+                ? "Save your writing?"
+                : "Enregistrer votre rédaction ?"}
             </h2>
             <p>
               {en
@@ -1061,7 +1042,7 @@ export function Simulator({
                 const r = session.combination.tasks[k];
                 return (
                   <div key={k}>
-                    <strong>Tâche {TASK_INFO[k].number}</strong>
+                    <strong>{en ? "Task" : "Tâche"} {TASK_INFO[k].number}</strong>
                     <span>
                       {n} {en ? "words" : "mots"}
                     </span>

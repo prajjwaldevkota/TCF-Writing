@@ -46,7 +46,7 @@ export function Analytics({ submissions, onOpen, onPractice }: {
   return <div className="page-enter learning-analytics">
     <div className="page-heading"><div>
       <h1>{en ? "Writing analytics" : "Analyse de mes rédactions"}</h1>
-      <p>{en ? "See what keeps coming up in your reviews and how your writing changes over time." : "Repérez les difficultés récurrentes dans vos bilans et suivez l’évolution de vos rédactions."}</p>
+      <p>{en ? "Find recurring mistakes and compare your latest reviews." : "Repérez les erreurs fréquentes et comparez vos derniers bilans."}</p>
     </div></div>
     <div className="segmented" role="group" aria-label={en ? "Compare writing tasks" : "Comparer les tâches"}>
       {(["all", ...TASK_KEYS] as const).map(key => <button key={key} aria-pressed={filter === key} onClick={() => { setFilter(key); setHistoryLimit(8); }}>

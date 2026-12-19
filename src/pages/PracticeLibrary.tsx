@@ -162,82 +162,40 @@ function TopicList({ task, onStart, progressBySet }: LibraryProps) {
     }
   };
   return (
-    <div className="catalog-layout">
-      <section className="catalog-tools" aria-label={en ? "Choose and filter topics" : "Choisir et filtrer les sujets"}>
-      <div className="filter-bar">
-        <button
-          type="button"
-          className="button secondary random-combination-button"
-          onClick={drawRandom}
-        >
-          <Shuffle size={17} />
-          {randomSelection ? (en ? "Draw another set" : "Tirer une autre série") : (en ? "Random combination" : "Combinaison au hasard")}
-        </button>
-        <label className="search-field">
-          <Search size={18} />
-          <input
-            aria-label={en ? "Search topics" : "Rechercher un sujet"}
-            value={query}
-            onChange={(e) => update(() => setQuery(e.target.value))}
-            placeholder={
-              en
-                ? "Travel, work, the environment…"
-                : "Voyage, travail, environnement…"
-            }
-          />
-        </label>
-        <label className="select-field">
-          <SlidersHorizontal size={16} />
-          <select
-            aria-label={en ? "Filter by year" : "Filtrer par année"}
-            value={year}
-            onChange={(e) => update(() => setYear(e.target.value))}
-          >
-            <option value="all">
-              {en ? "All years" : "Toutes les années"}
-            </option>
-            {years.map((y) => (
-              <option key={y}>{y}</option>
-            ))}
-          </select>
-        </label>
-        <button
-          className={`button secondary ${savedOnly ? "selected" : ""}`}
-          aria-pressed={savedOnly}
-          onClick={() => update(() => setSavedOnly(!savedOnly))}
-        >
-          <Bookmark size={16} />
-          {en ? "Saved" : "Favoris"}
-        </button>
-      </div>
-      <div className="theme-filter-bar" role="group" aria-label={en ? "Filter by theme" : "Filtrer par thème"}>
-        {TOPIC_THEMES.map((themeItem) => {
-          const ThemeIcon = THEME_ICONS[themeItem.key];
-          return (
-            <button
-              key={themeItem.key}
-              type="button"
-              className={`theme-pill ${selectedTheme === themeItem.key ? "active" : ""}`}
-              aria-pressed={selectedTheme === themeItem.key}
-              onClick={() => update(() => setSelectedTheme(themeItem.key))}
-            >
-              <ThemeIcon size={14} />
-              <span>{en ? themeItem.en : themeItem.fr}</span>
-            </button>
-          );
-        })}
-      </div>
-      <label className="select-field catalog-theme-select">
-        <span>{en ? "Theme" : "Thème"}</span>
-        <select value={selectedTheme} onChange={e => update(() => setSelectedTheme(e.target.value as TopicThemeKey))}>
-          {TOPIC_THEMES.map(theme => <option key={theme.key} value={theme.key}>{en ? theme.en : theme.fr}</option>)}
-        </select>
-      </label>
+    <div className="topic-list">
+      <section className="topic-search" aria-label={en ? "Choose and filter topics" : "Choisir et filtrer les sujets"}>
+        <div className="topic-controls flex flex-wrap items-center gap-2">
+          <label className="search-field">
+            <Search size={17} />
+            <input type="search" aria-label={en ? "Search topics" : "Rechercher un sujet"}
+              value={query} onChange={e => update(() => setQuery(e.target.value))}
+              placeholder={en ? "Search topics…" : "Rechercher un sujet…"} />
+          </label>
+          <label className="select-field">
+            <SlidersHorizontal size={16} />
+            <select aria-label={en ? "Year" : "Année"} value={year} onChange={e => update(() => setYear(e.target.value))}>
+              <option value="all">{en ? "All years" : "Toutes les années"}</option>
+              {years.map(y => <option key={y}>{y}</option>)}
+            </select>
+          </label>
+          <label className="select-field">
+            <select aria-label={en ? "Theme" : "Thème"} value={selectedTheme} onChange={e => update(() => setSelectedTheme(e.target.value as TopicThemeKey))}>
+              {TOPIC_THEMES.map(theme => <option key={theme.key} value={theme.key}>{en ? theme.en : theme.fr}</option>)}
+            </select>
+          </label>
+          <button className={`button secondary ${savedOnly ? "selected" : ""}`}
+            aria-pressed={savedOnly} onClick={() => update(() => setSavedOnly(!savedOnly))}>
+            <Bookmark size={16} />{en ? "Saved" : "Favoris"}
+          </button>
+          <button className="button secondary random-combination-button" onClick={drawRandom}>
+            <Shuffle size={16} />{randomSelection ? (en ? "Shuffle again" : "Autre série") : (en ? "Random" : "Au hasard")}
+          </button>
+        </div>
       </section>
       <div className="catalog-results" ref={resultsRef}>
       <div className="row between library-count">
         <span className="muted text-small">
-          {displayed.length} {en ? "sets found" : "séries disponibles"}
+          {displayed.length} {task === "exam" ? (en ? "exams" : "examens") : (en ? "topics" : "sujets")}
         </span>
         <label className="row gap-2 text-small">
           <input type="checkbox" checked={unstartedOnly} onChange={e => update(() => setUnstartedOnly(e.target.checked))} />
@@ -348,7 +306,7 @@ function TopicList({ task, onStart, progressBySet }: LibraryProps) {
                         </li>;
                       })}
                     </ol>
-                  ) : <h3>{normalizeParagraphText(requirement.title || requirement.instruction)}</h3>}
+                  ) : <h3 lang="fr">{normalizeParagraphText(requirement.title || requirement.instruction)}</h3>}
                   {unavailable && (
                     <p className="text-small error-text">
                       {en

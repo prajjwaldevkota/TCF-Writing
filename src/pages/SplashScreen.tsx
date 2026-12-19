@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import {
   ArrowRight,
   Check,
-  Clock3,
   Eye,
   EyeOff,
   Feather,
@@ -10,7 +9,6 @@ import {
   Lock,
   Mail,
   Moon,
-  ShieldCheck,
   Sun,
   User as UserIcon,
 } from "lucide-react";
@@ -296,87 +294,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
   return (
     <div className="splash-shell">
-      {/* Left Column: Studio Identity & Authentic Exam Specimen */}
-      <section className="splash-showcase">
-        <div className="splash-showcase-top">
-          <div className="splash-brand">
-            <span className="splash-brand-icon" aria-hidden="true">
-              <Feather size={22} />
-            </span>
-            <div>
-              <strong>écriture</strong>
-              <span>L’atelier TCF Canada</span>
-            </div>
-          </div>
-
-        </div>
-
-        <div className="splash-hero-copy">
-          <h1>{en ? "TCF Canada writing practice" : "Préparer l’écrit du TCF Canada"}</h1>
-          <p className="splash-lead">
-            {en ? "Choose a topic, write in French and revise with feedback on your own sentences."
-              : "Choisissez un sujet, rédigez en français et retravaillez vos phrases à partir du bilan."}
-          </p>
-        </div>
-
-        {/* Centerpiece: Official 3-Task Exam Sheet Specimen */}
-        <div className="splash-specimen" aria-label={en ? "Exam format overview" : "Aperçu du format de l’épreuve"}>
-          <div className="splash-specimen-head">
-            <span>{en ? "Official 3-task structure" : "Structure officielle en 3 tâches"}</span>
-            <span>
-              <Clock3 size={13} aria-hidden="true" />
-              60 min
-            </span>
-          </div>
-          <ul className="splash-task-list">
-            <li>
-              <span className="splash-task-num">1</span>
-              <div>
-                <strong>{en ? "Message & practical details" : "Message et renseignements"}</strong>
-                <small>{en ? "Clear purpose, adapted tone" : "Destinataire clair, registre adapté"}</small>
-              </div>
-              <span className="splash-word-pill">60–120 {en ? "words" : "mots"}</span>
-            </li>
-            <li>
-              <span className="splash-task-num">2</span>
-              <div>
-                <strong>{en ? "Experience & personal view" : "Récit d’expérience et avis"}</strong>
-                <small>{en ? "Structured account, concrete impressions" : "Narration structurée, impressions précises"}</small>
-              </div>
-              <span className="splash-word-pill">120–150 {en ? "words" : "mots"}</span>
-            </li>
-            <li>
-              <span className="splash-task-num">3</span>
-              <div>
-                <strong>{en ? "Synthesis & reasoned argument" : "Synthèse et prise de position"}</strong>
-                <small>{en ? "Two source texts compared in your words" : "Deux documents confrontés avec vos mots"}</small>
-              </div>
-              <span className="splash-word-pill">120–180 {en ? "words" : "mots"}</span>
-            </li>
-          </ul>
-          <div className="splash-specimen-foot">
-            <Check size={14} aria-hidden="true" />
-            <span>
-              {en
-                ? "Spell-check locked in mock mode · French accent bar included · CEFR / NCLC feedback"
-                : "Correcteur désactivé en examen blanc · Barre d’accents intégrée · Bilan CECRL / NCLC"}
-            </span>
-          </div>
-        </div>
-
-        <footer className="splash-showcase-foot">
-          <span>
-            <ShieldCheck size={14} aria-hidden="true" />
-            {en
-              ? "Drafts autosaved locally · Cloud sync with free account"
-              : "Brouillons sauvegardés localement · Synchronisation cloud avec compte"}
-          </span>
-        </footer>
+      <section className="login-intro flex flex-col justify-center items-start gap-6">
+        <img src="/exam-paper.svg" alt="" width="250" height="146"/>
+        <h1>{en ? "TCF Canada writing practice" : "Expression écrite du TCF Canada"}</h1>
+        <p>{en ? "Save your writing, review corrections and follow your progress across devices." : "Retrouvez vos rédactions, révisez vos corrections et suivez vos progrès sur tous vos appareils."}</p>
       </section>
-
-      {/* Right Column: Controls & Authentication Sheet */}
       <main className="splash-auth-pane">
         <header className="splash-auth-topbar">
+          <span className="masthead-brand mr-auto"><Feather size={22}/> écriture</span>
           <button
             type="button"
             className="theme-toggle"
@@ -438,14 +363,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                         ? "Set a new password"
                         : "Choisir un nouveau mot de passe"
                       : en
-                        ? "Sign in to your workspace"
-                        : "Accéder à votre espace"}
+                        ? "Sign in"
+                        : "Connexion"}
               </h2>
               <p>
                 {tab === "register"
                   ? en
-                    ? "Unlock AI pedagogical reviews, NCLC estimates, and cloud backup across devices."
-                    : "Débloquez les bilans pédagogiques IA, l’estimation NCLC et la synchronisation de vos séances."
+                    ? "Get AI feedback and keep your completed writing in one place."
+                    : "Obtenez des corrections IA et retrouvez toutes vos rédactions."
                   : tab === "forgot"
                     ? en
                       ? "Enter your email address to receive a password reset link."
@@ -804,14 +729,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                   <ArrowRight size={16} />
                 </button>
 
-                <p className="splash-guest-note">
-                  <Lock size={12} aria-hidden="true" />
-                  <span>
-                    {en
-                      ? "All writing topics & mock timer included · Free account required for AI review"
-                      : "Sujets et examen blanc inclus · Compte gratuit requis pour le bilan IA"}
-                  </span>
-                </p>
               </div>
             )}
           </div>

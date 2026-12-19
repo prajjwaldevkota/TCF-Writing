@@ -1,21 +1,27 @@
-import React, { useMemo, useState } from "react";
+import { useBrowseState, useBrowseScroll } from "../utils/browseState";
+import { TASK_KEYS } from "../utils/practice";
+import type { TaskKey } from "../types/exam";
+import React, { useMemo } from "react";
 import { BookOpen, Search, ArrowUpRight } from "lucide-react";
 import source from "../data/writingTemplates.md?raw";
 import {
   parseWritingTemplates,
+  templateTitle,
   filterWritingTemplates,
 } from "../utils/writingTemplates";
 import { TemplateMarkdown } from "../components/WritingTemplatePanel";
 import { useLanguage } from "../context/LanguageContext";
 const entries = parseWritingTemplates(source);
-export function Templates({ onPractice }: { onPractice: () => void }) {
+export function Templates({ onPractice }: { onPractice: (task?: TaskKey) => void }) {
   const { language } = useLanguage();
   const en = language === "en";
-  const [task, setTask] = useState(1);
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState("");
+  const [task, setTask] = useBrowseState("template-task", 1);
+  const [query, setQuery] = useBrowseState("template-query", "");
+  const [selected, setSelected] = useBrowseState("template-id", "");
+  useBrowseScroll("templates");
   const matches = useMemo(
-    () => filterWritingTemplates(entries, task, query),
+    () => filterWritingTemplates(entries, task, query)
+      .sort((a, b) => Number(!a.task) - Number(!b.task)),
     [task, query],
   );
   const active = matches.find((t) => t.id === selected) || matches[0];
@@ -26,12 +32,12 @@ export function Templates({ onPractice }: { onPractice: () => void }) {
           <h1>{en ? "Writing templates" : "Modèles de rédaction"}</h1>
           <p>
             {en
-              ? "Your TCFFormation collection, organised by task and purpose."
-              : "Votre collection TCFFormation, organisée par tâche et par objectif."}
+              ? "Pick a task, then choose a model to study."
+              : "Sélectionnez une tâche, puis un exemple à étudier."}
           </p>
         </div>
-        <button className="button secondary" onClick={onPractice}>
-          {en ? "Put it into practice" : "Passer à la pratique"}
+        <button className="button secondary" onClick={() => onPractice(TASK_KEYS[(active?.task || task) - 1])}>
+          {en ? "Choose a topic" : "Choisir un sujet"}
           <ArrowUpRight size={16} />
         </button>
       </div>
@@ -61,28 +67,33 @@ export function Templates({ onPractice }: { onPractice: () => void }) {
             />
           </label>
           <p className="eyebrow template-count">
-            {matches.length} {en ? "REFERENCES" : "RÉFÉRENCES"}
+            {matches.length} {en ? "templates" : "modèles"}
           </p>
           <nav aria-label={en ? "Template list" : "Liste des modèles"}>
             {matches.map((entry) => (
               <button
                 key={entry.id}
                 className={active?.id === entry.id ? "active" : ""}
-                onClick={() => setSelected(entry.id)}
+                aria-current={active?.id === entry.id ? "true" : undefined}
+                onClick={() => {
+                  setSelected(entry.id);
+                  if (window.matchMedia("(max-width: 760px)").matches)
+                    document.getElementById("template-example")?.scrollIntoView();
+                }}
               >
                 <BookOpen size={15} />
-                <span>{entry.title}</span>
+                <span>{templateTitle(entry.title, en)}</span>
               </button>
             ))}
           </nav>
         </aside>
-        <article>
+        <article id="template-example">
           {active ? (
             <>
               <span className="badge sage">
                 TCFFormation · {en ? "Study reference" : "Support de pratique"}
               </span>
-              <h2>{active.title}</h2>
+              <h2>{templateTitle(active.title, en)}</h2>
               <div className="template-reading">
                 <TemplateMarkdown
                   key={active.id}

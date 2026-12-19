@@ -6,6 +6,7 @@ import './index.css'
 import './styles/themes.css'
 import './styles/studio.css'
 import './styles/atelier.css'
+import './styles/student.css'
 
 // Protection against Google Translate / browser extensions modifying DOM text nodes
 // and causing React's removeChild & insertBefore to throw NotFoundError crashes

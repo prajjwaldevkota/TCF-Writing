@@ -16,7 +16,7 @@
   letter-spacing: -.045em;
 }
 .masthead-brand svg { color: var(--teal); }
-.masthead-navigation { display: none; }
+
 .lab-topbar .breadcrumb { padding-left: 1rem; border-left: 1px solid var(--line); }
 .lab-topbar .breadcrumb-root, .lab-topbar .breadcrumb-separator { display: none; }
 .lab-body .lab-topbar { background: var(--surface); }
@@ -27,30 +27,6 @@
 button, input, textarea, select { accent-color: var(--teal); }
 .button.primary { font-weight: 650; }
 .lab-footer { background: var(--surface-muted); }
-@media (min-width: 761px) {
-  .lab-shell:not(.is-writing) > .lab-sidebar { display: none; }
-  .lab-shell:not(.is-writing) .lab-topbar { padding-inline: var(--workspace-gutter); }
-  .lab-shell:not(.is-writing) .masthead-navigation {
-    display: flex;
-    align-items: stretch;
-    padding: 0;
-    gap: clamp(.65rem, 1.4vw, 1.6rem);
-    background: var(--surface);
-    border-bottom: 0;
-  }
-  .masthead-navigation .lab-nav {
-    gap: .45rem;
-    width: auto;
-    min-height: 44px;
-    padding: .55rem .15rem;
-    border-radius: 0;
-    border-block-end: 3px solid transparent;
-    font-weight: 550;
-  }
-  .masthead-navigation .lab-nav.active { color: var(--teal); border-color: var(--teal); background: transparent; }
-  .masthead-navigation .lab-nav:hover { color: var(--teal); }
-  .masthead-navigation .lab-nav i { margin-left: .15rem; background: var(--teal); }
-}
 @media (max-width: 760px) {
   .lab-topbar .masthead-settings, .lab-topbar .masthead-account, .lab-topbar .breadcrumb { display: none; }
   .masthead-brand { font-size: 1.6rem; }
@@ -182,17 +158,6 @@ button, input, textarea, select { accent-color: var(--teal); }
   .mock-invitation { padding: 1.4rem; gap: .6rem; }
   .mock-duration strong { font-size: 2.8rem; }
 }
-@media (min-width: 761px) and (max-width: 1199px) {
-  .lab-shell:not(.is-writing) .lab-topbar { height: auto; flex-wrap: wrap; padding-top: .65rem; gap: .25rem; }
-  .lab-topbar .masthead-navigation { order: 3; width: 100%; }
-}
-@media (min-width: 1200px) {
-  .lab-shell:not(.is-writing) .lab-topbar { justify-content: flex-start; gap: clamp(1rem, 2vw, 2.8rem); }
-  .lab-topbar .masthead-navigation { align-self: stretch; }
-  .lab-topbar > .row:last-child { margin-left: auto; }
-  .lab-topbar:has(.masthead-navigation .active) .breadcrumb { display: none; }
-}
-
 /* Compare the submitted text with one part of its review at a time. */
 .writing-report .exam-estimate {
   grid-template-columns: minmax(145px, 14rem) minmax(0,1fr);

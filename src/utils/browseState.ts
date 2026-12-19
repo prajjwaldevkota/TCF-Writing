@@ -21,13 +21,19 @@ export function useBrowseState<T>(name: string, initial: T) {
   return [value, setValue] as const;
 }
 
-export function useBrowseScroll(name: string, ready = true) {
+export function useBrowseScroll(name: string, ready = true, anchor?: string) {
   const key = useBrowseKey(name + ":scroll");
   useLayoutEffect(() => {
     if (!ready) return;
     let y = 0;
     try { y = Number(sessionStorage.getItem(key)) || 0; } catch { /* Storage disabled */ }
-    window.scrollTo({ top: y, behavior: "instant" });
+    const target = anchor && document.getElementById(anchor);
+    if (target && y < target.getBoundingClientRect().top + window.scrollY) {
+      target.scrollIntoView({ block: "start" });
+      y = window.scrollY;
+    } else {
+      window.scrollTo({ top: y, behavior: "instant" });
+    }
     // Record before the next route changes the document height.
     const track = () => { y = window.scrollY; };
     const save = () => {
@@ -40,5 +46,5 @@ export function useBrowseScroll(name: string, ready = true) {
       window.removeEventListener("pagehide", save);
       save();
     };
-  }, [key, ready]);
+  }, [key, ready, anchor]);
 }
