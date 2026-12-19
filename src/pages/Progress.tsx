@@ -1,5 +1,7 @@
+import { useBrowseScroll, useBrowseState } from "../utils/browseState";
+import { PracticeModes } from "../components/PracticeModes";
 import { taskGrade } from "../utils/taskGrade";
-import React, { useState } from "react";
+
 import {
   ArrowRight,
   ArrowUpRight,
@@ -34,15 +36,9 @@ export function Progress({
   const summary = practiceSummary(submissions);
   const reviewed = submissions.filter((s) => s.aiEvaluation);
   const revisions = submissions.filter((s) => s.revisionOf);
-  const [filter, setFilter] = useState("all");
-  const [limit, setLimit] = useState(12);
-  const filtered = submissions.filter(
-    (s) =>
-      filter === "all" ||
-      (filter === "exam" && !s.isPracticeMode) ||
-      (filter === "revision" && s.revisionOf) ||
-      (filter === "pending" && !s.aiEvaluation),
-  );
+  const [exam, setExam] = useBrowseState("journal-exam", false);
+  const individual = submissions.filter(s => s.isPracticeMode);
+  const exams = submissions.filter(s => !s.isPracticeMode);
   const projected = summary.latestProjection;
   const projection = projected?.aiEvaluation?.pedagogical?.mock_projection;
   const latestTask = [...reviewed]
@@ -60,18 +56,22 @@ export function Progress({
       <div className="page-heading">
         <div>
           <h1>{en ? "Practice history" : "Ma progression"}</h1>
-          <p>
-            {en
-              ? "Your practice, revisions, and supported estimates. Every number comes from your saved work."
-              : "Vos séances, vos réécritures et vos estimations étayées. Chaque chiffre vient de votre travail enregistré."}
-          </p>
         </div>
         <button className="button primary" onClick={onPractice}>
           <FilePenLine size={16} />
           {en ? "New practice" : "Nouvelle séance"}
         </button>
       </div>
-      <PracticeTracker submissions={submissions} />
+      <section className="writing-journal">
+        <div className="browse-bar">
+          <PracticeModes exam={exam} onChange={setExam} counts={[individual.length, exams.length]} />
+          <button className="text-button" onClick={() => document.getElementById("practice-summary")?.scrollIntoView()}>
+            {en ? "Practice stats" : "Statistiques"} ↓
+          </button>
+        </div>
+        <Journal key={String(exam)} exam={exam} submissions={exam ? exams : individual} onOpen={onOpen} onPractice={onPractice} />
+      </section>
+      <div id="practice-summary"><PracticeTracker submissions={submissions} /></div>
       <div className="stat-grid">
         {[
           {
@@ -214,30 +214,42 @@ export function Progress({
           ))}
         </section>
       </div>
-      <section className="panel progress-history">
-        <div className="section-head">
-          <h2>{en ? "Your writing journal" : "Votre journal de rédaction"}</h2>
-          <select
-            aria-label={en ? "Filter sessions" : "Filtrer les séances"}
-            value={filter}
-            onChange={(e) => {
-              setFilter(e.target.value);
-              setLimit(12);
-            }}
-          >
-            <option value="all">
-              {en ? "All sessions" : "Toutes les séances"}
-            </option>
-            <option value="exam">{en ? "Full mocks" : "Examens blancs"}</option>
-            <option value="revision">{en ? "Revisions" : "Réécritures"}</option>
-            <option value="pending">
-              {en ? "Awaiting feedback" : "À corriger"}
-            </option>
-          </select>
-        </div>
+
+    </div>
+  );
+}
+
+
+function Journal({ exam, submissions, onOpen, onPractice }: {
+  exam: boolean;
+  submissions: ExamResult[];
+  onOpen: (s: ExamResult) => void;
+  onPractice: () => void;
+}) {
+  const en = useLanguage().language === "en";
+  const scope = exam ? "journal-exams" : "journal-tasks";
+  useBrowseScroll(scope);
+  const [filter, setFilter] = useBrowseState(scope + "-filter", "all");
+  const [limit, setLimit] = useBrowseState(scope + "-limit", 12);
+  const filtered = submissions.filter(s =>
+    filter === "all" || (filter === "revision" && s.revisionOf) ||
+    (filter === "pending" && !s.aiEvaluation) ||
+    practicedKeys(s).some(key => key === filter)
+  );
+  return <div className="panel progress-history">
+    <div className="section-head">
+      <h2>{en ? "Writing journal" : "Journal de rédaction"}</h2>
+      <select aria-label={en ? "Filter sessions" : "Filtrer les séances"} value={filter}
+        onChange={e => { setFilter(e.target.value); setLimit(12); }}>
+        <option value="all">{en ? "All sessions" : "Toutes les séances"}</option>
+        {!exam && TASK_KEYS.map(k => <option key={k} value={k}>{en ? "Task" : "Tâche"} {TASK_INFO[k].number}</option>)}
+        <option value="revision">{en ? "Revisions" : "Réécritures"}</option>
+        <option value="pending">{en ? "Awaiting feedback" : "À corriger"}</option>
+      </select>
+    </div>
         {filtered.length ? (
           <>
-            <SessionList sessions={filtered.slice(0, limit)} onOpen={onOpen} />
+            <SessionList preview sessions={filtered.slice(0, limit)} onOpen={onOpen} />
             {filtered.length > limit && (
               <button
                 className="button secondary load-more"
@@ -252,8 +264,8 @@ export function Progress({
             <FilePenLine size={27} />
             <h3>
               {en
-                ? "Your next chapter is unwritten."
-                : "Le prochain chapitre reste à écrire."}
+                ? "No matching sessions"
+                : "Aucune séance correspondante"}
             </h3>
             <p>
               {en
@@ -266,7 +278,5 @@ export function Progress({
             </button>
           </div>
         )}
-      </section>
-    </div>
-  );
+  </div>;
 }

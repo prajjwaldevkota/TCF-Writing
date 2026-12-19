@@ -38,6 +38,7 @@ export function Results({
   onSave,
   onRevise,
   onHomeClick,
+  backLabel,
   onSettings,
   onNotebook,
   onLogin,
@@ -47,6 +48,7 @@ export function Results({
   onSave: (result: ExamResult) => boolean;
   onRevise: (result: ExamResult, key: TaskKey) => void;
   onHomeClick: () => void;
+  backLabel?: string;
   onSettings: () => void;
   onNotebook: () => void;
   onLogin?: () => void;
@@ -161,7 +163,7 @@ export function Results({
     <div className="page-enter writing-report">
       <button className="text-button back-link" onClick={onHomeClick}>
         <ArrowLeft size={15} />
-        {en ? "Back to my practice" : "Retour à mon entraînement"}
+        {backLabel ?? (en ? "Back to my practice" : "Retour à mon entraînement")}
       </button>
       <div className="page-heading">
         <div>

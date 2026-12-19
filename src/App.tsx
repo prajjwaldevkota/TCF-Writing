@@ -1,3 +1,4 @@
+import { useBrowseState } from "./utils/browseState";
 import { useWorkspace, WorkspaceProvider } from "./context/WorkspaceContext";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
 import React, { useSyncExternalStore, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
@@ -75,7 +76,8 @@ function MainRouter() {
   const { user, userName, isConfigured, isPasswordRecovery, loading: authLoading } = useAuth();
   const { language } = useLanguage();
   const en = language === "en";
-  const [libraryTask, setLibraryTask] = useState<TaskKey>("task1");
+  const [libraryTask, setLibraryTask] = useBrowseState<TaskKey | "exam">("library-mode", "task1");
+  const [reviewSource, setReviewSource] = useState<AppView>("home");
   const [reviewTask, setReviewTask] = useState(route().task);
   const [view, setView] = useState<AppView>(() => route().view);
   const [submissions, setSubmissions] = useState(() =>
@@ -150,21 +152,29 @@ function MainRouter() {
   };
   const navigate = (next: AppView, result?: ExamResult, task?: TaskKey) => {
     setReviewTask(task);
-    if (result) setActive(result);
+    if (result) {
+      setActive(result);
+      setReviewSource(view === "dashboard" || view === "analytics" ? view : "home");
+    }
     setView(next);
     location.hash = `/${next}${next === "results" && result?.id ? "/" + result.id + (task ? "/" + task : "") : ""}`;
   };
   useEffect(() => {
+    const restoration = history.scrollRestoration;
+    history.scrollRestoration = "manual";
     const onHash = () => {
       const next = route();
       setView(next.view);
       setReviewTask(next.task);
       if (next.view === "results" && next.id)
         setActive(getStoredSubmissions().find((s) => s.id === next.id) || null);
-      window.scrollTo(0, 0);
+      if (!["library", "dashboard", "analytics"].includes(next.view)) window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    return () => {
+      history.scrollRestoration = restoration;
+      window.removeEventListener("hashchange", onHash);
+    };
   }, []);
   const syncQueue = useRef(Promise.resolve());
   const sync = () => {
@@ -313,14 +323,16 @@ function MainRouter() {
               s,
             )
           }
-          onHomeClick={() => navigate("home")}
+          onHomeClick={() => navigate(reviewSource)}
+          backLabel={reviewSource === "dashboard" ? (en ? "Back to writing journal" : "Retour au journal")
+            : reviewSource === "analytics" ? (en ? "Back to analytics" : "Retour aux analyses") : undefined}
           onSettings={() => navigate("settings")}
           onNotebook={() => navigate("notebook")}
           onLogin={() => navigate("login")}
         />
       );
     if (view === "library")
-      return <PracticeLibrary initialTask={libraryTask} key={progressVersion} onStart={start} progressBySet={progressBySet} />;
+      return <PracticeLibrary task={libraryTask} setTask={setLibraryTask} key={progressVersion} onStart={start} progressBySet={progressBySet} />;
     if (view === "templates")
       return <Templates onPractice={() => navigate("library")} />;
     if (view === "analytics")

@@ -34,7 +34,7 @@ export const Home: React.FC<{
   draft: PracticeSession | null;
   onResume: () => void;
   onPractice: (task: TaskKey | "exam") => void;
-  onLibrary: (task: TaskKey) => void;
+  onLibrary: (task: TaskKey | "exam") => void;
   onProgress: () => void;
   onStart: (entry: QuestionEntry, task: TaskKey | "exam") => void;
   onOpen: (s: ExamResult) => void;
@@ -183,6 +183,9 @@ export const Home: React.FC<{
           <p>{en ? "Write all three responses against one clock. You choose how to divide your time." : "Rédigez les trois réponses dans le temps imparti. Répartissez votre temps librement."}</p>
           <button className="button" onClick={() => selected ? onStart(selected, "exam") : onPractice("exam")}>
             {progress?.mockCompleted ? (en ? "Retake mock exam" : "Refaire l’examen") : (en ? "Start mock exam" : "Commencer l’examen")} <ArrowRight size={16} />
+          </button>
+          <button className="browse-exams" onClick={() => onLibrary("exam")}>
+            {en ? "Browse full exams" : "Parcourir les examens"} <ArrowUpRight size={15} />
           </button>
         </section>
       </div>

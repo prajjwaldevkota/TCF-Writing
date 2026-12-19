@@ -1,3 +1,5 @@
+import { useBrowseScroll, useBrowseState } from "../utils/browseState";
+import { PracticeModes } from "../components/PracticeModes";
 import { useWorkspace } from "../context/WorkspaceContext";
 import React, { useMemo, useState } from "react";
 import {
@@ -39,22 +41,54 @@ const THEME_MAP = Object.fromEntries(
   TOPIC_THEMES.map((t) => [t.key, t]),
 ) as Record<TopicThemeKey, TopicTheme>;
 
-export const PracticeLibrary: React.FC<{
-  initialTask: TaskKey;
+type LibraryProps = {
+  task: TaskKey | "exam";
+  setTask: (task: TaskKey | "exam") => void;
   onStart: (entry: QuestionEntry, task: TaskKey | "exam") => void;
   progressBySet: Map<string, CombinationProgress>;
-}> = ({ initialTask, onStart, progressBySet }) => {
+};
+
+export function PracticeLibrary(props: LibraryProps) {
+  const { task, setTask } = props;
+  const en = useLanguage().language === "en";
+  const [lastTask, remember] = useBrowseState<TaskKey>("last-task", "task1");
+  React.useLayoutEffect(() => {
+    if (task !== "exam") remember(task);
+  }, [task, remember]);
+  return <div className="page-enter browse-page">
+    <div className="page-heading">
+      <h1>{en ? "Topic library" : "Bibliothèque de sujets"}</h1>
+    </div>
+    <div className="browse-bar">
+      <PracticeModes exam={task === "exam"} onChange={exam => {
+        if (exam !== (task === "exam")) setTask(exam ? "exam" : lastTask);
+      }} />
+      {task === "exam" ? <span className="exam-summary">
+        {en ? "3 tasks · 60 minutes · No writing aids" : "3 tâches · 60 minutes · Sans aide à la rédaction"}
+      </span> : <div className="task-switch" role="group" aria-label={en ? "Task" : "Tâche"}>
+        {(["task1", "task2", "task3"] as const).map(k =>
+          <button key={k} aria-pressed={task === k} onClick={() => setTask(k)}>
+            {en ? "Task" : "Tâche"} {TASK_INFO[k].number}
+          </button>)}
+      </div>}
+    </div>
+    <TopicList key={task} {...props} />
+  </div>;
+}
+
+function TopicList({ task, onStart, progressBySet }: LibraryProps) {
   const { store } = useWorkspace();
   const { language } = useLanguage();
   const en = language === "en";
   const { questions: allQuestions, loading, error, retry } = useQuestions();
-  const [task, setTask] = useState<TaskKey | "exam">(initialTask);
-  const [query, setQuery] = useState("");
-  const [year, setYear] = useState("all");
-  const [selectedTheme, setSelectedTheme] = useState<TopicThemeKey>("all");
-  const [unstartedOnly, setUnstartedOnly] = useState(false);
-  const [savedOnly, setSavedOnly] = useState(false);
-  const [page, setPage] = useState(1);
+  const scope = "library-" + task;
+  useBrowseScroll(scope, !loading && !error);
+  const [query, setQuery] = useBrowseState(scope + "-query", "");
+  const [year, setYear] = useBrowseState(scope + "-year", "all");
+  const [selectedTheme, setSelectedTheme] = useBrowseState<TopicThemeKey>(scope + "-theme", "all");
+  const [unstartedOnly, setUnstartedOnly] = useBrowseState(scope + "-new", false);
+  const [savedOnly, setSavedOnly] = useBrowseState(scope + "-saved", false);
+  const [requestedPage, setPage] = useBrowseState(scope + "-page", 1);
   const [saved, setSaved] = useState<string[]>(() => {
     try {
       const value = JSON.parse(
@@ -68,9 +102,7 @@ export const PracticeLibrary: React.FC<{
     }
   });
   const [notice, setNotice] = useState("");
-  const [randomSelection, setRandomSelection] = useState<QuestionEntry | null>(
-    null,
-  );
+  const [randomId, setRandomId] = useBrowseState<string | null>(scope + "-random", null);
   const savedSet = useMemo(() => new Set(saved), [saved]);
   const years = useMemo(
     () => [...new Set(allQuestions.map((q) => q.year))],
@@ -89,11 +121,17 @@ export const PracticeLibrary: React.FC<{
       return true;
     });
   }, [allQuestions, year, savedOnly, savedSet, query, task, selectedTheme, unstartedOnly, progressBySet]);
+  const randomSelection = filtered.find(entry => entry.id === randomId);
+  const page = Math.min(requestedPage, Math.max(1, Math.ceil(filtered.length / 12)));
   const displayed = randomSelection ? [randomSelection] : filtered;
+  const resultsRef = React.useRef<HTMLDivElement>(null);
+  const changePage = (next: number) => {
+    setPage(next);
+    resultsRef.current?.scrollIntoView({ block: "start" });
+  };
   const drawRandom = () => {
     const entry = drawPracticeCombination(filtered, progressBySet, store);
-    setRandomSelection(entry);
-    setPage(1);
+    setRandomId(entry?.id ?? null);
     setNotice(
       entry
         ? ""
@@ -103,7 +141,8 @@ export const PracticeLibrary: React.FC<{
     );
   };
   const update = (action: () => void) => {
-    setRandomSelection(null);
+    if ((resultsRef.current?.getBoundingClientRect().top ?? 0) < 0) resultsRef.current?.scrollIntoView();
+    setRandomId(null);
     action();
     setPage(1);
   };
@@ -123,54 +162,8 @@ export const PracticeLibrary: React.FC<{
     }
   };
   return (
-    <div className="page-enter">
-      <div className="page-heading">
-        <div>
-          <h1>{en ? "Topic library" : "Bibliothèque de sujets"}</h1>
-          <p>
-            {en
-              ? "Choose a topic. Practise one task, or put all three together."
-              : "Choisissez un sujet. Travaillez une tâche, ou réunissez les trois."}
-          </p>
-        </div>
-        <span className="outline-badge">
-          {allQuestions.length} {en ? "topic sets" : "séries de sujets"}
-        </span>
-      </div>
-      <div className="catalog-layout">
+    <div className="catalog-layout">
       <section className="catalog-tools" aria-label={en ? "Choose and filter topics" : "Choisir et filtrer les sujets"}>
-      <div className="library-toolbar">
-        <div className="segmented">
-          {(["task1", "task2", "task3", "exam"] as const).map((k) => (
-            <button
-              key={k}
-              aria-pressed={task === k}
-              onClick={() => {
-                setTask(k);
-                setPage(1);
-              }}
-            >
-              {k === "exam" ? (
-                <>
-                  <Clock3 size={15} />
-                  {en ? "Full mock" : "Examen blanc"}
-                </>
-              ) : (
-                `${en ? "Task" : "Tâche"} ${TASK_INFO[k].number}`
-              )}
-            </button>
-          ))}
-        </div>
-        <p className="muted text-small">
-          {task === "exam"
-            ? en
-              ? "3 tasks · 60 minutes · No writing aids"
-              : "3 tâches · 60 minutes · Sans aide à la rédaction"
-            : en
-              ? "Guided writing · Templates & checklist included"
-              : "Rédaction guidée · Modèles et liste de vérification"}
-        </p>
-      </div>
       <div className="filter-bar">
         <button
           type="button"
@@ -241,7 +234,7 @@ export const PracticeLibrary: React.FC<{
         </select>
       </label>
       </section>
-      <div className="catalog-results">
+      <div className="catalog-results" ref={resultsRef}>
       <div className="row between library-count">
         <span className="muted text-small">
           {displayed.length} {en ? "sets found" : "séries disponibles"}
@@ -266,7 +259,7 @@ export const PracticeLibrary: React.FC<{
           <button
             type="button"
             className="text-button"
-            onClick={() => setRandomSelection(null)}
+            onClick={() => setRandomId(null)}
           >
             {en ? "Show all topics" : "Afficher tous les sujets"}
           </button>
@@ -289,7 +282,7 @@ export const PracticeLibrary: React.FC<{
       ) : displayed.length ? (
         <>
           <div className="topic-grid">
-            {displayed.slice((page - 1) * 12, page * 12).map((entry) => {
+            {(randomSelection ? displayed : displayed.slice((page - 1) * 12, page * 12)).map((entry) => {
               const key = task === "exam" ? "task1" : task;
               const requirement = entry.combination.tasks[key];
               const meta = getTopicMeta(entry);
@@ -310,7 +303,7 @@ export const PracticeLibrary: React.FC<{
                           ? en
                             ? "Full mock"
                             : "Examen blanc"
-                          : `Tâche ${TASK_INFO[key].number}`}
+                          : `${en ? "Task" : "Tâche"} ${TASK_INFO[key].number}`}
                       </span>
                       {themeMeta && themeMeta.key !== "all" && (() => {
                         const BadgeIcon = THEME_ICONS[themeMeta.key];
@@ -346,23 +339,16 @@ export const PracticeLibrary: React.FC<{
                     {entry.month} {entry.year} · {en ? "SET" : "SÉRIE"}{" "}
                     {entry.combination.combinationNumber}
                   </span>
-                  <h3>
-                    {normalizeParagraphText(
-                      requirement.title || requirement.instruction,
-                    ).slice(0, 120)}
-                    {requirement.instruction.length > 120 && !requirement.title
-                      ? "…"
-                      : ""}
-                  </h3>
-                  <p>
-                    {task === "exam"
-                      ? en
-                        ? "Write a message, recount an experience, then compare two viewpoints."
-                        : "Rédigez un message, racontez une expérience, puis confrontez deux points de vue."
-                      : en
-                        ? TASK_INFO[key].en
-                        : TASK_INFO[key].description}
-                  </p>
+                  {task === "exam" ? (
+                    <ol className="exam-prompts">
+                      {(["task1", "task2", "task3"] as const).map(k => {
+                        const prompt = entry.combination.tasks[k];
+                        return <li key={k}><span>{TASK_INFO[k].number}</span>
+                          <p>{normalizeParagraphText(prompt?.title || prompt?.instruction || "—")}</p>
+                        </li>;
+                      })}
+                    </ol>
+                  ) : <h3>{normalizeParagraphText(requirement.title || requirement.instruction)}</h3>}
                   {unavailable && (
                     <p className="text-small error-text">
                       {en
@@ -377,7 +363,7 @@ export const PracticeLibrary: React.FC<{
                     </span>
                     <span>
                       {task === "exam"
-                        ? "3 tâches"
+                        ? (en ? "3 tasks" : "3 tâches")
                         : `${requirement.minWords}–${requirement.maxWords} ${en ? "words" : "mots"}`}
                     </span>
                     <CombinationStatus progress={progress} en={en} />
@@ -387,18 +373,18 @@ export const PracticeLibrary: React.FC<{
                     disabled={unavailable}
                     onClick={() => onStart(entry, task)}
                   >
-                    {completed ? (en ? "Practise again" : "Refaire cet exercice") : (en ? "Start writing" : "Commencer à écrire")}
+                    {task === "exam" ? (completed ? (en ? "Retake exam" : "Refaire l’examen") : (en ? "Start exam" : "Commencer l’examen")) : completed ? (en ? "Practise again" : "Refaire cet exercice") : (en ? "Start writing" : "Commencer à écrire")}
                     <ArrowRight size={16} />
                   </button>
                 </article>
               );
             })}
           </div>
-          <div className="pagination">
+          {!randomSelection && displayed.length > 12 && <div className="pagination">
             <button
               className="button secondary"
               disabled={page === 1}
-              onClick={() => setPage(page - 1)}
+              onClick={() => changePage(page - 1)}
             >
               {en ? "Previous" : "Précédent"}
             </button>
@@ -408,11 +394,11 @@ export const PracticeLibrary: React.FC<{
             <button
               className="button secondary"
               disabled={page >= Math.ceil(displayed.length / 12)}
-              onClick={() => setPage(page + 1)}
+              onClick={() => changePage(page + 1)}
             >
               {en ? "Next" : "Suivant"}
             </button>
-          </div>
+          </div>}
         </>
       ) : (
         <div className="empty-state panel">
@@ -439,7 +425,6 @@ export const PracticeLibrary: React.FC<{
         </div>
       )}
       </div>
-      </div>
     </div>
   );
-};
+}

@@ -11,9 +11,11 @@ import { formatSessionDate, practicedKeys, TASK_INFO } from "../utils/practice";
 import { useLanguage } from "../context/LanguageContext";
 export function SessionList({
   sessions,
+  preview = false,
   onOpen,
 }: {
   sessions: ExamResult[];
+  preview?: boolean;
   onOpen: (result: ExamResult) => void;
 }) {
   const { language } = useLanguage();
@@ -55,6 +57,7 @@ export function SessionList({
                       ? "Full mock exam"
                       : "Examen blanc complet"}
               </strong>
+              {preview && <span className="session-preview">{keys.map(k => s.answers?.[k]?.trim()).filter(Boolean).join(" · ").slice(0, 180)}</span>}
               <small>
                 {s.month} {s.year} · {en ? "Set" : "Série"}{" "}
                 {s.combination.combinationNumber} ·{" "}

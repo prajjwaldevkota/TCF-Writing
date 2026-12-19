@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useBrowseState, useBrowseScroll } from "../utils/browseState";
+import { useMemo } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { ExamResult, TaskKey } from "../types/exam";
 import { useLanguage } from "../context/LanguageContext";
@@ -18,8 +19,9 @@ export function Analytics({ submissions, onOpen, onPractice }: {
 }) {
   const { language } = useLanguage();
   const en = language === "en";
-  const [filter, setFilter] = useState<TaskKey | "all">("all");
-  const [historyLimit, setHistoryLimit] = useState(8);
+  const [filter, setFilter] = useBrowseState<TaskKey | "all">("analytics-filter", "all");
+  const [historyLimit, setHistoryLimit] = useBrowseState("analytics-limit", 8);
+  useBrowseScroll("analytics");
   const { recent, previous, domains, tasks, latestRewrite, original, recommendation, practiceSessions } = useMemo(() => writingAnalytics(submissions, filter), [submissions, filter]);
   const originalRange = latestRewrite && original?.aiEvaluation?.pedagogical?.tasks[latestRewrite.key]?.range;
   const peak = domains[0].examples.length;
