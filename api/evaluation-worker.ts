@@ -1,7 +1,5 @@
 import { recordUsage } from "../server/aiUsage.js";
 import { prepareReview } from "../server/reviewSubmission.js";
-import { allowsNovaFallback, MODEL_IDS, NOVA_MODEL } from "../server/geminiModels.js";
-import { novaCredential, requestNova } from "../server/novaRequest.js";
 import { usesHighThinking, invalidGeminiKey, prepareGeminiRequest, isSingleTaskReview, gradingAttemptMs, singleTaskGradingMs } from "../server/geminiRequest.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -54,17 +52,8 @@ export async function handler(request: Request): Promise<Response> {
       });
       if (!rows.length) throw new Error("lease_lost");
     };
-    // Jobs created before the admin toggle have no recorded opt-in.
-    const submission = job.input.submission as { useNova?: boolean; practiceTasks?: string[] } | null;
-    const legacyNova = job.input.model === NOVA_MODEL && !submission?.useNova;
-    const plan = attemptPlan(legacyNova ? MODEL_IDS[0] : job.input.model);
-    // The queue stores the server-authorized opt-in and the previous provider result.
-    // Keep the Gemini cursor in place during a Nova fallback so a failure resumes Gemini.
-    const gemini = plan[job.next_step];
-    const previousStatus = job.error_code === "timeout" ? 504 : Number(job.error_code?.replace("provider_http_", ""));
-    const fallbackToken = submission?.useNova && submission.practiceTasks?.length === 1 &&
-      gemini?.model !== job.model && allowsNovaFallback(job.model, previousStatus) && novaCredential();
-    const attempt = fallbackToken ? { model: NOVA_MODEL, source: "primary", value: fallbackToken } : gemini;
+    const plan = attemptPlan(job.input.model);
+    const attempt = plan[job.next_step];
     if (!attempt || job.attempts > 8) {
       await update({ status: "failed", error_code: attempt ? "attempts_exhausted" : "models_exhausted" });
       return json({ ok: true });
@@ -91,10 +80,8 @@ export async function handler(request: Request): Promise<Response> {
     let invalidKey = false;
     try {
       // Exactly one provider request per invocation; QStash owns retries/backoff.
-      const signal = AbortSignal.timeout(Math.min(remaining, attempt.model === NOVA_MODEL ? 90_000 : gradingAttemptMs(attempt.model, single)));
-      const response = attempt.model === NOVA_MODEL
-        ? await requestNova(attempt.model, gradingRequest, attempt.value, signal)
-        : await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`, {
+      const signal = AbortSignal.timeout(Math.min(remaining, gradingAttemptMs(attempt.model, single)));
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": attempt.value },
         body: JSON.stringify(prepareGeminiRequest(attempt.model, gradingRequest)), signal,
       });
@@ -117,7 +104,7 @@ export async function handler(request: Request): Promise<Response> {
     }
     if (payload && typeof payload === "object") {
       await update({ status: "completed", response: job.input.request ? payload : gradingOutput(payload), model: attempt.model, key_source: attempt.source, error_code: null,
-        cache_key: !fallbackToken && cacheableResponse(payload) ? job.cache_key || null : null,
+        cache_key: cacheableResponse(payload) ? job.cache_key || null : null,
         // The browser must accept the evidence-validated assessment before
         // this completed provider response becomes a reusable cache entry.
         cache_expires_at: null,
@@ -134,16 +121,14 @@ export async function handler(request: Request): Promise<Response> {
     });
     // Receiving HTTP headers is not a completed response. A deadline/network
     // failure while reading a 200 response body still needs queue fallback.
-    let next = fallbackToken ? job.next_step : job.next_step + 1;
+    let next = job.next_step + 1;
     const backupNext = usesHighThinking(attempt.model) && plan[next]?.model === attempt.model;
-    const retryable = attempt.model === NOVA_MODEL || (invalidKey && backupNext) || code === "timeout" || code === "network_error" ||
+    const retryable = (invalidKey && backupNext) || code === "timeout" || code === "network_error" ||
       (code === "http_error" && [401, 403, 404, 429, 500, 502, 503, 504].includes(status));
     if (!usesHighThinking(attempt.model) && (code === "timeout" || [502, 503, 504].includes(status)))
       while (plan[next]?.model === attempt.model) next++;
     // A primary key quota delay does not apply to a distinct backup credential.
-    if (attempt.model === NOVA_MODEL || (status === 429 && backupNext) ||
-        (submission?.useNova && single && allowsNovaFallback(attempt.model, status) && novaCredential()))
-      retryAfter = null;
+    if (status === 429 && backupNext) retryAfter = null;
     const nextDelivery = Date.now() + (retryAfter ?? 2) * 1000;
     const exhausted = nextDelivery >= deadline || !retryable || next >= plan.length || job.attempts >= 8;
     await update({ status: exhausted ? "failed" : "retrying", next_step: next,

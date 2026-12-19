@@ -7,12 +7,11 @@ export function usageCounts(text: string) {
   let data;
   try { data = JSON.parse(text); } catch { /* Unreadable response still counts as a call. */ }
   const gemini = data?.usageMetadata;
-  const nova = data?.usage;
-  const input = tokens(gemini?.promptTokenCount ?? nova?.inputTokens);
-  const output = tokens(gemini?.candidatesTokenCount ?? nova?.outputTokens);
+  const input = tokens(gemini?.promptTokenCount);
+  const output = tokens(gemini?.candidatesTokenCount);
   const thinking = tokens(gemini?.thoughtsTokenCount) ?? 0;
   // Cached prompt tokens are already included in Gemini's input count.
-  const total = tokens(gemini?.totalTokenCount ?? nova?.totalTokens)
+  const total = tokens(gemini?.totalTokenCount)
     ?? (input !== null && output !== null ? input + output + thinking : null);
   return { p_input: input ?? 0, p_output: output ?? 0, p_thinking: thinking, p_total: total };
 }

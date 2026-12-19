@@ -1,6 +1,5 @@
 import { recordUsage } from "./aiUsage.js";
-import { novaCredential, requestNova } from "../server/novaRequest.js";
-import { NOVA_MODEL, MODEL_IDS } from "../server/geminiModels.js";
+import { MODEL_IDS } from "../server/geminiModels.js";
 import { usesHighThinking, prepareGeminiRequest, invalidGeminiKey } from "../server/geminiRequest.js";
 import {
   persistErrorLog,
@@ -14,7 +13,7 @@ import type { ErrorLogEntry } from "../src/types/errorLog.js";
 /** All deployment credentials stay in this Vercel function. */
 // Node.js permits waiting for the full provider response beyond Edge's 25s
 // initial-response deadline. Keep room for two 120s attempts and diagnostics.
-const allowedModels = new Set([NOVA_MODEL, ...MODEL_IDS]);
+const allowedModels = new Set(MODEL_IDS);
 const headers = {
   "Content-Type": "application/json",
   "Cache-Control": "no-store",
@@ -56,23 +55,6 @@ export async function callProvider(request: Request, body: { stage?: "verificati
   ) {
     await log({ stage: "request", code: "invalid_request", http_status: 400 });
     return jsonError("Invalid Gemini request.", 400);
-  }
-  if (body.model === NOVA_MODEL) {
-    const token = novaCredential();
-    if (token) {
-      try {
-        const timeout = Number.isSafeInteger(body.timeoutMs) ? Math.max(1, Math.min(body.timeoutMs!, 90_000)) : 90_000;
-        const response = await requestNova(NOVA_MODEL, body.request, token, AbortSignal.timeout(timeout));
-        const text = await response.text();
-        await recordUsage(body.model, "primary", stage, response.status, text);
-        if (response.ok) return new Response(text, { headers: { ...responseHeaders, "X-TCF-Key-Source": "primary" } });
-        await log({ stage: "provider_http", code: "http_error", model: NOVA_MODEL, http_status: response.status });
-      } catch (error) {
-        await recordUsage(body.model, "primary", stage, 0);
-        await log({ stage: "provider_network", code: "network_error", model: NOVA_MODEL, error_type: errorType(error) });
-      }
-    }
-    return jsonError("Nova grading unavailable.", 503, { "X-TCF-Error-Source": "provider", "X-TCF-Model-Unavailable": "1" });
   }
   if (!keys.length) {
     await log({

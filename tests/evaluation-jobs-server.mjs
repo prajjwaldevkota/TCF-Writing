@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { serverRuntime } from "./helpers/server-runtime.mjs";
 
 const runtime = await serverRuntime();
-const envNames = ["GEMINI_MODEL", "aws_bearer_token_bedrock", "AWS_BEARER_TOKEN_BEDROCK", "ERGO_AWS_KEY", "EVALUATION_QUEUE_ENABLED", "EVALUATION_PUBLIC_URL", "EVALUATION_WORKER_SECRET", "QSTASH_TOKEN", "SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "GEMINI_API_KEY", "GEMINI_BACKUP_KEY", "GEMINI_BACKUP_API_KEY", "GEMINI_KEY"];
+const envNames = ["GEMINI_MODEL", "EVALUATION_QUEUE_ENABLED", "EVALUATION_PUBLIC_URL", "EVALUATION_WORKER_SECRET", "QSTASH_TOKEN", "SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "GEMINI_API_KEY", "GEMINI_BACKUP_KEY", "GEMINI_BACKUP_API_KEY", "GEMINI_KEY"];
 const savedEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 const oldFetch = globalThis.fetch;
 const oldWarn = console.warn;
@@ -56,7 +56,7 @@ try {
       publications.push({ url: input, options, body });
       return publishFails ? response({}, 503) : response({ messageId: `message-${body.id}` });
     }
-    if (["generativelanguage.googleapis.com", "bedrock-runtime.ca-central-1.amazonaws.com"].includes(url.hostname)) {
+    if (url.hostname === "generativelanguage.googleapis.com") {
       providerCalls.push({ url: input, options });
       assert(providerResponses.length, "Unexpected provider attempt");
       const next = providerResponses.shift();
@@ -332,27 +332,26 @@ try {
   assert.equal(jobs.get(blocked.id).cache_key, null, "Truncated or blocked provider output must not enter the cache");
   assert.equal((await enqueue({ ...blocked, id: randomUUID(), token: randomUUID() }, privateCache)).status, 202);
 
-  process.env.AWS_BEARER_TOKEN_BEDROCK = "nova-sentinel";
-  const novaExam = requestBody();
-  novaExam.submission.practiceTasks = null;
+  const examInput = requestBody();
+  examInput.submission.practiceTasks = null;
   const admin = { Authorization: "Bearer admin-session" };
   for (const headers of [admin, { Authorization: "Bearer valid-session" }]) {
-    const exam = { ...novaExam, id: randomUUID() };
+    const exam = { ...examInput, id: randomUUID() };
     await enqueue(exam, headers);
     assert.equal(jobs.get(exam.id).input.model, "gemini-helium");
   }
-  novaExam.submission.useNova = true;
-  await enqueue(novaExam);
-  assert.equal(jobs.get(novaExam.id).input.model, "gemini-helium");
+  examInput.submission.useNova = true;
+  await enqueue(examInput);
+  assert.equal(jobs.get(examInput.id).input.model, "gemini-helium");
   const direct = (await runtime.load("api/gemini.js")).default.fetch;
-  for (const [model, failure, headers, expectNova] of [
-    ["gemini-helium", 503, admin, false],
-    ["gemini-4-hydrogen", 503, admin, true],
-    ["gemini-3.6-flash", timeout, admin, true],
-    ["gemini-3.6-flash", 404, admin, true],
-    ["gemini-3.6-flash", 429, admin, false],
-    ["gemini-3.8-flash", 503, admin, false],
-    ["gemini-3.6-flash", 503, { Authorization: "Bearer valid-session" }, false],
+  for (const [model, failure, headers] of [
+    ["gemini-helium", 503, admin],
+    ["gemini-4-hydrogen", 503, admin],
+    ["gemini-3.6-flash", timeout, admin],
+    ["gemini-3.6-flash", 404, admin],
+    ["gemini-3.6-flash", 429, admin],
+    ["gemini-3.8-flash", 503, admin],
+    ["gemini-3.6-flash", 503, { Authorization: "Bearer valid-session" }],
   ]) {
     process.env.GEMINI_MODEL = model;
     const task = requestBody();
@@ -361,7 +360,6 @@ try {
     for (const queued of [true, false]) {
       const start = providerCalls.length;
       providerResponses = Array.from({ length: failures }, () => failure === timeout ? timeout : response({}, failure));
-      if (expectNova) providerResponses.push(response({}, 503));
       providerResponses.push(response(cachePayload));
       if (queued) {
         assert.equal((await enqueue(task, headers)).status, 202);
@@ -376,24 +374,28 @@ try {
         }));
       }
       const calls = providerCalls.slice(start);
-      assert.equal(calls.length, failures + Number(expectNova) + 1);
+      assert.equal(calls.length, failures + 1);
       assert(calls.slice(0, failures).every(call => call.url.includes(model)));
-      assert.equal(calls[failures].options.headers.Authorization === "Bearer nova-sentinel", expectNova);
       if (model === "gemini-helium") assert.match(calls.at(-1).url, /gemini-4-hydrogen:generateContent/);
       assert.match(calls.at(-1).url, /generativelanguage/);
     }
   }
   delete process.env.GEMINI_MODEL;
-  for (const firstResponse of [response({}, 429), response({ stopReason: "end_turn", output: { message: { content: [{ text: "{}" }] } } })]) {
-    const exam = { ...novaExam, id: randomUUID() };
-    assert.equal((await enqueue(exam, admin)).status, 202);
-    providerResponses = [firstResponse, response(cachePayload)];
-    assert.equal((await work(exam.id)).status, 503);
-    assert.equal(providerCalls.at(-1).options.headers.Authorization, "Bearer nova-sentinel");
-    assert.equal((await work(exam.id)).status, 200);
-    assert.equal(jobs.get(exam.id).model, "gemini-helium");
-    assert.equal(jobs.get(exam.id).status, "completed");
-  }
+  // Reopening a pre-migration job must reuse the existing capability and grade via Gemini.
+  const legacy = { ...examInput, id: randomUUID(), token: randomUUID() };
+  assert.equal((await enqueue(legacy, admin)).status, 202);
+  const existing = jobs.get(legacy.id);
+  assert.equal(existing.input.submission.useNova, undefined);
+  existing.input.model = "global.amazon.nova-2-lite-v1:0";
+  existing.input.submission.useNova = true;
+  const { hash } = await runtime.load("server/evaluationJobs.js");
+  existing.input_hash = hash(JSON.stringify(existing.input.submission));
+  delete legacy.submission.useNova;
+  assert.equal((await enqueue(legacy, admin)).status, 202);
+  providerResponses = [response(cachePayload)];
+  assert.equal((await work(legacy.id)).status, 200);
+  assert.match(providerCalls.at(-1).url, /generativelanguage.*gemini-/);
+  assert.equal(jobs.get(legacy.id).status, "completed");
 
   process.env.EVALUATION_QUEUE_ENABLED = "false";
   assert.equal((await enqueue(requestBody())).headers.get("X-TCF-Queue-Disabled"), "1");

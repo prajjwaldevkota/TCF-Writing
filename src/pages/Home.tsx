@@ -115,15 +115,17 @@ export const Home: React.FC<{
                 <h3>{en ? info.en : info.fr}</h3>
                 <p>{info.min}–{info.max} {en ? "words" : "mots"} · {info.minutes} min</p>
                 {selected && <p lang="fr">{normalizeParagraphText(selected.combination.tasks[key].instruction)}</p>}
+              </div>
+              <div className="task-actions">
                 <button className="text-button task-browse" onClick={() => onLibrary(key)}>
                   {en ? "Choose a topic" : "Choisir un sujet"} <ArrowUpRight size={14}/>
                   <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span>
                 </button>
+                <button className="study-start" onClick={() => selected ? onStart(selected, key) : onPractice(key)}>
+                  {progress?.tasks.has(key) ? (en ? "Repeat" : "Refaire") : (en ? "Start" : "Écrire")}
+                  <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span><ArrowRight size={16}/>
+                </button>
               </div>
-              <button className="study-start" onClick={() => selected ? onStart(selected, key) : onPractice(key)}>
-                {progress?.tasks.has(key) ? (en ? "Repeat" : "Refaire") : (en ? "Start" : "Écrire")}
-                <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span><ArrowRight size={16}/>
-              </button>
             </div>;
           })}
         </section>

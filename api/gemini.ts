@@ -2,7 +2,7 @@ import { limitedBody } from "../server/requestBody.js";
 import { reviewAccount } from "../server/reviewAuth.js";
 import { prepareReview } from "../server/reviewSubmission.js";
 import { callProvider } from "../server/providerTransport.js";
-import { allowsNovaFallback, fallbackModels, MODEL_IDS, NOVA_MODEL } from "../server/geminiModels.js";
+import { fallbackModels } from "../server/geminiModels.js";
 import { getJob, hash, json, UUID, cacheFingerprint } from "../server/evaluationJobs.js";
 import { safeParseGeminiJson } from "../src/services/aiJson.js";
 import { verifyCorrections } from "../src/services/correctionVerification.js";
@@ -25,7 +25,7 @@ export async function handler(request: Request): Promise<Response> {
   if (text === null) return json({error:"request_too_large"},413);
   let body;
   try { body = JSON.parse(text); } catch { return json({error:"invalid_request"},400); }
-  let review = prepareReview(body?.submission, undefined, user.isAdmin);
+  let review = prepareReview(body?.submission);
   if (!review || body.request || body.model) return json({error:"invalid_submission"},400);
   let requestedModel = review.model;
   let modelName = requestedModel;
@@ -48,10 +48,10 @@ export async function handler(request: Request): Promise<Response> {
                 cacheFingerprint("", t.requirement, "") === cacheFingerprint("", review!.result.combination.tasks[key], ""))))
           return json({error:"job_conflict"},409);
       } else {
-        if (cacheFingerprint("",job.input.submission,"") !== cacheFingerprint("",review.submission,""))
-          return json({error:"job_conflict"},409);
-        const snapshot = prepareReview(job.input.submission,job.input.combination, user.isAdmin);
+        const snapshot = prepareReview(job.input.submission, job.input.combination);
         if (!snapshot) return json({error:"invalid_submission"},400);
+        if (cacheFingerprint("",snapshot.submission,"") !== cacheFingerprint("",review.submission,""))
+          return json({error:"job_conflict"},409);
         review = snapshot;
       }
       payload = job.response;
@@ -69,8 +69,6 @@ export async function handler(request: Request): Promise<Response> {
         const response = await callProvider(request, { model, request: review.request, timeoutMs: remaining, attemptMs: gradingAttemptMs(model,single) });
         if (!response.ok) {
           if (response.headers.has("X-TCF-No-Retry") || ![404,429,502,503,504].includes(response.status)) return response;
-          if (single && review.submission.useNova && allowsNovaFallback(model, response.status))
-            models.unshift(NOVA_MODEL);
           continue;
         }
         modelName = model;
@@ -89,9 +87,8 @@ export async function handler(request: Request): Promise<Response> {
       return json({error:"invalid_assessment"},422);
     }
     const deadline = Math.min(started + 280_000,Date.now()+120_000);
-    const verificationModel = modelName === NOVA_MODEL && review.model !== NOVA_MODEL ? MODEL_IDS[0] : modelName;
     await verifyCorrections(assessment,result,activeTaskKeys,async verification => {
-      for (const model of fallbackModels(verificationModel).slice(0,2)) {
+      for (const model of fallbackModels(modelName).slice(0,2)) {
         const remaining = deadline-Date.now();
         if (remaining <= 0) break;
         const response = await callProvider(request,{ model, stage: "verification", request: verification, timeoutMs: remaining });

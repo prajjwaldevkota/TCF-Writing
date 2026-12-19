@@ -15,7 +15,7 @@ const { safeParseGeminiJson } = await standalone("src/services/aiJson.ts");
 const { limitedBody } = await runtime.load("server/requestBody.js");
 const { findOriginalExcerpt, validatePedagogicalAssessment } = await runtime.load("src/services/pedagogicalAssessment.js");
 const { prepareReview } = await runtime.load("server/reviewSubmission.js");
-const { MODEL_IDS, NOVA_MODEL, fallbackModels } = await runtime.load("server/geminiModels.js");
+const { MODEL_IDS, fallbackModels } = await runtime.load("server/geminiModels.js");
 const { gradingAttemptMs } = await runtime.load("server/geminiRequest.js");
 const { publicJob, publishJob, cacheFingerprint, attemptPlan } = await runtime.load("server/evaluationJobs.js");
 
@@ -110,14 +110,13 @@ test("dc91bdd: status reads never expose inputs, credentials or private server o
   }
 });
 
-test("Nova requires admin opt-in and a mock exam or a single practice task", () => {
+test("Retired provider preferences cannot override Gemini", () => {
   const keys = ["task1","task2","task3"];
   for (let mask=0; mask<8; mask++) for (const admin of [true,false]) for (const useNova of [true,false,"true",1,null]) {
     const practiceTasks = mask ? keys.filter((_,i) => mask & (1 << i)) : null;
     const review = prepareReview({year:"2026",month:"Août",combinationNumber:1,answers:{task1:"a",task2:"b",task3:"c"},language:"fr",practiceTasks,useNova},undefined,admin);
-    const allowed = admin && useNova === true && (practiceTasks === null || practiceTasks.length === 1);
-    assert.equal(review.model === NOVA_MODEL, allowed && practiceTasks === null);
-    assert.equal(review.submission.useNova, allowed ? true : undefined);
+    assert.ok(MODEL_IDS.includes(review.model));
+    assert.equal(review.submission.useNova, undefined);
   }
 });
 
@@ -136,8 +135,9 @@ test("2732c80: cache identity ignores field order but includes complete writing 
 });
 
 test("763eba4, 72b1a33, b685175: bounded attempts, unique credentials and retired model migration", () => {
-  for (const initial of [...MODEL_IDS, "gemini-3.1-flash-lite", NOVA_MODEL]) {
+  for (const initial of [...MODEL_IDS, "gemini-3.1-flash-lite", "retired-model"]) {
     const models = fallbackModels(initial);
+    assert(models.every(model => MODEL_IDS.includes(model)));
     assert.equal(new Set(models).size, models.length);
     assert(!models.includes("gemini-3.1-flash-lite"));
     for (const single of [true,false]) assert(gradingAttemptMs(initial,single) > 0 && gradingAttemptMs(initial,single) <= 120000);

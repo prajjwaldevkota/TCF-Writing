@@ -1,9 +1,7 @@
-import { novaCredential } from "./novaRequest.js";
-import { fallbackModels, MODEL_IDS, NOVA_MODEL } from "./geminiModels.js";
+import { fallbackModels } from "./geminiModels.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const MODELS = [NOVA_MODEL, ...MODEL_IDS];
 export const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 export const terminal = (status: string) => status === "completed" || status === "failed";
 export const json = (value: unknown, status = 200, extra: Record<string, string> = {}) =>
@@ -172,12 +170,6 @@ export function credentials() {
 }
 
 export function attemptPlan(initial: string) {
-  const models = fallbackModels(initial);
-  return models.flatMap(model => {
-    if (model === NOVA_MODEL) {
-      const value = novaCredential();
-      return value ? [{ model, source: "primary", value }] : [];
-    }
-    return credentials().map(key => ({ model, ...key }));
-  });
+  const keys = credentials();
+  return fallbackModels(initial).flatMap(model => keys.map(key => ({ model, ...key })));
 }

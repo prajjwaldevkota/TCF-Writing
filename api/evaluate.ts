@@ -49,11 +49,15 @@ export async function handler(request: Request): Promise<Response> {
     try { body = JSON.parse(text); } catch { return json({ error: "invalid_request" }, 400); }
     if (!body || !UUID.test(body.id) || !UUID.test(body.token) || body.request || body.model)
       return json({ error: "invalid_request" }, 400);
-    const review = prepareReview(body.submission, undefined, account.isAdmin);
+    const review = prepareReview(body.submission);
     if (!review) return json({ error: "invalid_submission" }, 400);
     const input = { model: review.model, submission: review.submission, combination: review.result.combination };
-    const inputHash = hash(JSON.stringify(review.submission));
     let job = await getJob(body.id);
+    // Older jobs included an optional provider preference in their identity.
+    // Match that exact input on retries without letting it select a provider.
+    const legacyInput = job?.input.submission as { useNova?: boolean } | undefined;
+    const inputHash = hash(JSON.stringify(legacyInput?.useNova === true
+      ? { ...review.submission, useNova: true } : review.submission));
     if (job && ((job.user_id && job.user_id !== userId) || job.token_hash !== hash(body.token) || job.input_hash !== inputHash))
       return json({ error: "job_conflict" }, 409);
     if (!job) {

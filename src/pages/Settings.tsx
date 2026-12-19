@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
-import { getGeminiModel, novaExamEnabled, setNovaExamEnabled } from "../utils/geminiSettings";
+import { getGeminiModel } from "../utils/geminiSettings";
 
 const AdminUsage = React.lazy(() => import("../components/AdminUsage"));
 
@@ -28,7 +28,6 @@ export function Settings({
   const { createBackup, importBackup } = useWorkspace();
   const { language, setLanguage } = useLanguage();
   const { user, isConfigured, signOut, isAdmin } = useAuth();
-  const useNova = isAdmin && novaExamEnabled(user?.id);
   const en = language === "en";
   const [notice, setNotice] = useState("");
   const [error, setError] = useState(false);
@@ -193,22 +192,8 @@ export function Settings({
           <strong>
             {en ? "Writing review models" : "Modèles de correction"}
           </strong>
-          <p>{en ? "Mock exams" : "Examens blancs"} · {useNova ? "Amazon Nova 2 Lite" : "Gemini Helium"}</p>
+          <p>{en ? "Mock exams" : "Examens blancs"} · Gemini Helium</p>
           <p>{en ? "Practice" : "Entraînement"} · {getGeminiModel()}</p>
-          {useNova && <p>{en
-            ? "For individual tasks, Nova steps in only if Hydrogen or 3.6 Flash is unavailable or times out."
-            : "Pour les tâches individuelles, Nova prend le relais uniquement si Hydrogen ou 3.6 Flash est indisponible ou dépasse le délai."}</p>}
-          {isAdmin && user && (
-            <label>
-              <input type="checkbox" role="switch" checked={useNova} onChange={event => {
-                setNovaExamEnabled(user.id, event.target.checked);
-                setError(false);
-                setNotice(event.target.checked
-                  ? (en ? "Nova enabled for mock exams and as a fallback for individual tasks." : "Nova activé pour les examens blancs et en secours pour les tâches individuelles.")
-                  : (en ? "Gemini enabled for your mock exams and individual tasks." : "Gemini activé pour vos examens blancs et vos tâches individuelles."));
-              }} /> {en ? "Use AWS Nova for mock exams and as a fallback for individual tasks" : "Utiliser AWS Nova pour les examens blancs et en secours pour les tâches individuelles"}
-            </label>
-          )}
           <a
             className="text-button"
             href="https://ai.google.dev/gemini-api/docs/pricing"
