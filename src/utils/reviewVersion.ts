@@ -1,1 +1,1 @@
-export const RUBRIC_VERSION = "pedagogical-evidence-v12";
+export const RUBRIC_VERSION = "pedagogical-evidence-v13";

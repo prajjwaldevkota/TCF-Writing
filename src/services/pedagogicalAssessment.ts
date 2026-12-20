@@ -17,6 +17,7 @@ export interface PedagogicalTask {
   limiting_evidence: string[];
   priorities: string[];
   risks: string[];
+  source_evidence?: Partial<Record<"document1" | "document2", { source: string; answer: string }>>;
   source_checks: { document1: string; document2: string; comparison: string; reformulation: string } | null;
   feedback: string;
   strengths: string[];
@@ -125,7 +126,7 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
 
   for (const key of keys) {
     const task = raw.tasks[key]; const req = result.combination.tasks[key];
-    if (task) { delete task.suggested_corrections; task.validation_warnings=[]; task.omitted_corrections=0; task.corrections_incomplete=false; }
+    if (task) { delete task.source_evidence; delete task.suggested_corrections; task.validation_warnings=[]; task.omitted_corrections=0; task.corrections_incomplete=false; }
     if (task && ['score', 'clb_level', 'nclc_level', 'official_score'].some(k => task[k] != null)) throw new Error('Task scores and NCLC estimates are not allowed.');
     if (!task || typeof task.feedback !== 'string' || !task.feedback.trim()) throw new Error(`Missing feedback: ${key}`);
     if (requireDiagnostic) {
@@ -254,6 +255,8 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
     }
     if (task.range === null && (typeof task.withholding_reason !== 'string' || !task.withholding_reason.trim())) throw new Error('A withheld range requires a reason.');
     if (key === 'task3' && !missingSource && !blank && (!task.source_checks || ['document1', 'document2', 'comparison', 'reformulation'].some(k => typeof task.source_checks[k] !== 'string' || !task.source_checks[k].trim()))) throw new Error('Missing Task 3 source checks.');
+    if (key !== 'task3' || missingSource || blank) task.source_checks = null;
+    else task.source_checks = Object.fromEntries(['document1','document2','comparison','reformulation'].map(k => [k, task.source_checks[k]]));
     // A bad correction must not discard independently supported feedback.
     const corrections=Array.isArray(task.mistakes)?task.mistakes:[];
     task.corrections_incomplete=!Array.isArray(task.mistakes);

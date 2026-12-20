@@ -470,7 +470,7 @@ const TaskCard: React.FC<{
             icon={<FileText size={15} />}
             defaultOpen={false}
           >
-            {Object.entries(task.source_checks).map(([label, text]) => {
+            {Object.entries(task.source_checks).filter(([, text]) => text).map(([label, text]) => {
               const sourceLabels: Record<string, string> = {
                 document1: 'Document 1',
                 document2: 'Document 2',

@@ -330,3 +330,9 @@ body { font-family:var(--reading-font); }
 @media(min-width:760px) {
   .browse-page .browse-bar { justify-content:flex-start; gap:1rem 2.5rem; }
 }
+
+.feedback-evidence .source-reading section { margin-block:1rem; padding:1rem; background:var(--surface-raised); border-radius:12px; overflow-wrap:anywhere; }
+.feedback-evidence .source-reading h4 { margin:0 0 .5rem; }
+.source-pair strong { font-size:.85rem; color:var(--muted); }
+.feedback-evidence .source-pair blockquote { margin:.4rem 0 .85rem; padding-left:.85rem; border-left:3px solid var(--warning-border); font:1.05rem/1.55 Georgia,serif; color:var(--ink); }
+.feedback-evidence .source-pair blockquote:last-child { border-color:var(--accent); }

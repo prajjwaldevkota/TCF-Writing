@@ -203,3 +203,36 @@ for (const [level, quote, expected] of [
   assert.equal(taskGrade({pedagogical:assessment},'task1'),expected);
   assert.equal(assessment.mock_projection === null,expected === null);
 }
+
+// Evidence for a source finding must exist in the correct document and the answer.
+const sourceExam = {...complete, answers:{...complete.answers,task3:'Le club finance les terrains. Les parents demandent une aide.'}};
+const sourceReview = async (overrides = {}, offline = false) => {
+  const assessment = projection();
+  const task3 = assessment.tasks.task3;
+  const first = {source:'One source', answer:'Le club finance les terrains.', supported:true};
+  const second = {source:'Another source', answer:'Les parents demandent une aide.', supported:true};
+  await verifyCorrections(assessment, sourceExam, ['task3'], async req => {
+    const data = JSON.parse(req.contents[0].parts[0].text);
+    assert.deepEqual(data.task3.source_checks,task3.source_checks);
+    assert.ok(req.generationConfig.responseSchema.properties.task3.required.includes('comparison_ok'));
+    if (offline) throw Error('offline');
+    return {task3:{accepted:[],remaining_errors:[],model_answer_ok:false,
+      document1:{...first,...overrides},document2:second,comparison_ok:true}};
+  });
+  return assessment;
+};
+const confirmedSources = await sourceReview();
+assert.equal(confirmedSources.tasks.task3.source_evidence.document1.answer,'Le club finance les terrains.');
+assert.ok(confirmedSources.mock_projection);
+for (const change of [{source:'Another source'},{answer:'Les carrières sont courtes.'},{supported:false},{source:42}]) {
+  const outcome = await sourceReview(change);
+  assert.equal(outcome.mock_projection,null);
+  assert.equal(outcome.tasks.task3.source_checks.comparison,'');
+  assert.doesNotMatch(outcome.tasks.task3.source_checks.document1,/One/);
+  assert.equal(outcome.tasks.task3.source_checks.document2,'Two');
+  assert.equal(outcome.tasks.task3.corrections_checked,true);
+  if (change.supported !== false) assert.equal(outcome.tasks.task3.source_evidence.document1,undefined);
+}
+const offlineSources = await sourceReview({}, true);
+assert.equal(offlineSources.mock_projection,null);
+assert.deepEqual(offlineSources.tasks.task3.source_evidence,{});

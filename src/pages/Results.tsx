@@ -469,6 +469,26 @@ export function Results({
                     <small>{assessmentLabels[e.domain] || e.domain}</small>
                   </div>
                 ))}
+                {feedback.source_checks && (
+                  <details className="source-reading">
+                    <summary>{en ? "Compare your text with the documents" : "Comparer votre texte aux documents"}<ChevronDown size={14} /></summary>
+                    {(["document1", "document2"] as const).map(key => {
+                      const pair = feedback.source_evidence?.[key];
+                      return <section key={key}>
+                        <h4>{assessmentLabels[key]}</h4>
+                        {pair && <div className="source-pair">
+                          <blockquote lang="fr">{pair.source}</blockquote>
+                          <strong>{en ? "Your wording" : "Votre formulation"}</strong>
+                          <blockquote lang="fr">{pair.answer}</blockquote>
+                        </div>}
+                        <p>{feedback.source_checks?.[key]}</p>
+                      </section>;
+                    })}
+                    {(["comparison", "reformulation"] as const).map(key => feedback.source_checks?.[key] && (
+                      <p key={key}><strong>{assessmentLabels[key]}</strong> · {feedback.source_checks[key]}</p>
+                    ))}
+                  </details>
+                )}
                 <details>
                   <summary>
                     {en
@@ -494,14 +514,6 @@ export function Results({
                       <p>{text}</p>
                     </div>
                   ))}
-                  {feedback.source_checks &&
-                    Object.entries(feedback.source_checks).map(
-                      ([key, value]) => (
-                        <p key={key}>
-                          <strong>{assessmentLabels[key] || key} :</strong> {value}
-                        </p>
-                      ),
-                    )}
                   {!!feedback.limiting_evidence.length && (
                     <ul>
                       {feedback.limiting_evidence.map((item, i) => (
