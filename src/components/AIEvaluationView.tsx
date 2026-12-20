@@ -26,8 +26,8 @@ interface AIEvaluationViewProps {
 const CEFR_STYLES: Record<CefrLevel, { bg: string; text: string; border: string }> = {
   A1: { bg: 'bg-slate-100', text: 'text-slate-800', border: 'border-slate-300' },
   A2: { bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-300' },
-  B1: { bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-300' },
-  B2: { bg: 'bg-indigo-50', text: 'text-indigo-800', border: 'border-indigo-300' },
+  B1: { bg: 'bg-[var(--sage-surface)]', text: 'text-[var(--sage-text)]', border: 'border-[var(--sage-border)]' },
+  B2: { bg: 'bg-[var(--sage-surface)]', text: 'text-[var(--sage-text)]', border: 'border-[var(--sage-border)]' },
   C1: { bg: 'bg-emerald-50', text: 'text-emerald-800', border: 'border-emerald-300' },
   C2: { bg: 'bg-purple-50', text: 'text-purple-800', border: 'border-purple-300' }
 };
@@ -96,7 +96,7 @@ const LegacyAIEvaluationView: React.FC<AIEvaluationViewProps> = ({
       return <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">{t('Structure de phrase')}</span>;
     }
     if (c.includes('gramm')) {
-      return <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">{t('Grammaire')}</span>;
+      return <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[var(--sage-surface)] text-[var(--sage-text)] border border-[var(--sage-border)] whitespace-nowrap">{t('Grammaire')}</span>;
     }
     if (c.includes('vocab')) {
       return <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200 whitespace-nowrap">{t('Vocabulaire')}</span>;
@@ -123,7 +123,7 @@ const LegacyAIEvaluationView: React.FC<AIEvaluationViewProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4 mb-4">
           <div>
             <div className="flex items-center gap-2 mb-1.5">
-              <Sparkles size={18} className="text-blue-600" />
+              <Sparkles size={18} className="text-[var(--sage-text)]" />
               <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
                 {t('Évaluation Détaillée par l’IA')}
               </h2>
@@ -149,11 +149,11 @@ const LegacyAIEvaluationView: React.FC<AIEvaluationViewProps> = ({
             )}
 
             {/* CEFR / CLB Level Badge */}
-            <div className={`px-4 py-2.5 rounded-xl border text-center shadow-2xs min-w-[135px] whitespace-nowrap shrink-0 ${CEFR_STYLES[displayLevel || 'A1']?.bg || 'bg-indigo-50'} ${CEFR_STYLES[displayLevel || 'A1']?.border || 'border-indigo-300'}`}>
+            <div className={`px-4 py-2.5 rounded-xl border text-center shadow-2xs min-w-[135px] whitespace-nowrap shrink-0 ${CEFR_STYLES[displayLevel || 'A1']?.bg || 'bg-[var(--sage-surface)]'} ${CEFR_STYLES[displayLevel || 'A1']?.border || 'border-[var(--sage-border)]'}`}>
               <div className="text-[10px] uppercase font-bold text-slate-500 tracking-wider whitespace-nowrap">
                 {singleTask ? (language === 'en' ? 'Estimated CEFR grade' : 'Niveau CECRL estimé') : t('Niveau estimé')}
               </div>
-              <div className={`text-xl sm:text-2xl font-black ${CEFR_STYLES[displayLevel || 'A1']?.text || 'text-indigo-800'} whitespace-nowrap mt-0.5 flex items-baseline justify-center gap-1.5`}>
+              <div className={`text-xl sm:text-2xl font-black ${CEFR_STYLES[displayLevel || 'A1']?.text || 'text-[var(--sage-text)]'} whitespace-nowrap mt-0.5 flex items-baseline justify-center gap-1.5`}>
                 {singleTask ? <span>{displayLevel || '—'}</span> : <>
                 <span className="whitespace-nowrap">{evaluation.clb_level || ((evaluation.overall_score ?? 0) >= 10 ? 'CLB 7' : 'CLB 6')}</span>
                 <span className="text-xs sm:text-sm font-bold opacity-80 whitespace-nowrap">({evaluation.estimated_cefr_level})</span>
@@ -178,7 +178,7 @@ const LegacyAIEvaluationView: React.FC<AIEvaluationViewProps> = ({
                   onClick={() => setActiveTaskKey(tKey)}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-blue-600 text-white shadow-xs'
+                      ? 'bg-[var(--brand-background)] text-white shadow-xs'
                       : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
                   }`}
                 >
@@ -196,7 +196,7 @@ const LegacyAIEvaluationView: React.FC<AIEvaluationViewProps> = ({
           {/* Task Header Banner (No individual note /20 here) */}
           <div className="bg-white border border-slate-300 rounded-xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-extrabold shrink-0 shadow-2xs">
+              <span className="w-6 h-6 rounded-full bg-[var(--brand-background)] text-white flex items-center justify-center text-xs font-extrabold shrink-0 shadow-2xs">
                 {activeTaskKey.slice(-1)}
               </span>
               <div>
@@ -253,7 +253,7 @@ const LegacyAIEvaluationView: React.FC<AIEvaluationViewProps> = ({
             {taskReq && (
               <div className="text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200 leading-relaxed space-y-1.5">
                 {taskReq.title && (
-                  <div className="font-bold text-blue-800">
+                  <div className="font-bold text-[var(--sage-text)]">
                     {normalizeParagraphText(taskReq.title)}
                   </div>
                 )}

@@ -720,8 +720,8 @@ export function Simulator({
                 <div className="writing-source-documents">
                   <p className="source-intro">
                     {en
-                      ? "Read both documents. Use them to compare the viewpoints in your response."
-                      : "Lisez les deux documents pour comparer leurs points de vue dans votre réponse."}
+                      ? "Compare the two views in your own words, then defend your position. Sample format · 40–60 words for the comparison and 80–120 for your opinion."
+                      : "Comparez les deux points de vue avec vos propres mots, puis défendez votre position. Format type · 40 à 60 mots pour la comparaison et 80 à 120 pour votre avis."}
                   </p>
                   {[cleanedDoc1, cleanedDoc2].map(
                     (doc, i) => (

@@ -1,3 +1,4 @@
+import { TaskArt } from "../components/TaskArt";
 import React, { useState } from "react";
 import {
   ArrowRight,
@@ -64,10 +65,12 @@ export const Home: React.FC<{
     <div className="page-enter study-home">
       <div className="page-heading">
         <div>
-          <h1>{name ? (en ? "Hello, " : "Bonjour, ") + name.split(" ")[0] : (en ? "Writing practice" : "Entraînement écrit")}</h1>
-          <p>{en ? "Choose a task or try all three in a timed exam." : "Choisissez une tâche ou passez les trois en temps limité."}</p>
+          <span className="course-label">TCF Canada · Expression écrite</span>
+          <h1>{name ? (en ? "Hello, " : "Bonjour, ") + name.split(" ")[0] : (en ? "Writing practice" : "À vos plumes")}</h1>
+          <p>{en ? "How much time do you have today?" : "Combien de temps avez-vous aujourd’hui ?"}</p>
         </div>
       </div>
+      <PracticeTracker submissions={submissions} onProgress={onProgress} />
       {draft && (
         <div className="resume-banner">
           <span className="resume-icon">
@@ -95,7 +98,7 @@ export const Home: React.FC<{
       <div className="study-options">
         <section className="study-tasks">
           <header>
-            <h2>{en ? "Individual tasks" : "Tâches individuelles"}</h2>
+            <h2>{en ? "Choose a session" : "Choisir une séance"}</h2>
             <button type="button" className="text-button random-combination-button" onClick={draw}>
               <Shuffle size={16} />{selected ? (en ? "Shuffle again" : "Autre série") : (en ? "Random set" : "Série au hasard")}
             </button>
@@ -109,21 +112,25 @@ export const Home: React.FC<{
           </div>}
           {TASK_KEYS.map(key => {
             const info = TASK_INFO[key];
-            return <div className="study-task" key={key}>
-              <span className={info.color}>{info.number}</span>
+            return <div className={`study-task ${info.color}`} key={key}>
+              <div className="task-cover">
+                <div><strong>{en ? "Task" : "Tâche"} {info.number}</strong>
+                <span><Clock3 size={15} />{info.minutes} min</span></div>
+                <TaskArt task={key} />
+              </div>
               <div>
                 <h3>{en ? info.en : info.fr}</h3>
-                <p>{info.min}–{info.max} {en ? "words" : "mots"} · {info.minutes} min</p>
+                <p>{info.min}–{info.max} {en ? "words" : "mots"}</p>
                 {selected && <p lang="fr">{normalizeParagraphText(selected.combination.tasks[key].instruction)}</p>}
               </div>
               <div className="task-actions">
-                <button className="text-button task-browse" onClick={() => onLibrary(key)}>
-                  {en ? "Choose a topic" : "Choisir un sujet"} <ArrowUpRight size={14}/>
-                  <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span>
-                </button>
                 <button className="study-start" onClick={() => selected ? onStart(selected, key) : onPractice(key)}>
                   {progress?.tasks.has(key) ? (en ? "Repeat" : "Refaire") : (en ? "Start" : "Écrire")}
                   <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span><ArrowRight size={16}/>
+                </button>
+                <button className="text-button task-browse" onClick={() => onLibrary(key)}>
+                  {en ? "Choose a topic" : "Choisir un sujet"} <ArrowUpRight size={14}/>
+                  <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span>
                 </button>
               </div>
             </div>;
@@ -144,7 +151,6 @@ export const Home: React.FC<{
         </section>
       </div>
       <CorrectionDrill en={en} />
-      <PracticeTracker submissions={submissions} onProgress={onProgress} />
       {!!submissions.length && (
         <section className="panel simple-recent">
           <div className="section-head">

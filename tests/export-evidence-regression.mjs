@@ -78,3 +78,13 @@ assert.equal(sampled.evidence_excerpts.length, 3);
 assert.ok(sampled.evidence_excerpts[2].endsWith("mot143"));
 assert.ok(!compact.systemPrompt.includes("https://"));
 assert.ok(!compact.systemPrompt.includes("mot143"));
+
+const message = buildEvaluationInstructions(result,['task1'],'fr');
+assert.ok(message.systemPrompt.length < 5000, 'Keep the grading contract compact');
+assert.match(message.systemPrompt,/tu\/vous/);
+assert.doesNotMatch(message.systemPrompt,/40–60/);
+assert.match(compact.systemPrompt,/sequence and perspective/);
+assert.match(revised.systemPrompt,/40–60.*80–120/);
+assert.match(revised.systemPrompt,/explicitly assigned/);
+assert.match(revised.systemPrompt,/A1 non atteint/);
+assert.match(revised.systemPrompt,/mock_projection must be null/);

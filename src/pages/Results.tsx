@@ -155,7 +155,7 @@ export function Results({
   }, [result.id, authLoading, user?.id]);
   const requirement = result.combination.tasks[active];
   const { word_count: words, whitespace_count, borderline } = taskWordCount(result.answers[active], requirement.minWords, requirement.maxWords);
-  const fullMock = !result.isPracticeMode && TASK_KEYS.every(key => chosen?.evaluated_tasks.includes(key));
+  const fullMock = !result.isPracticeMode && TASK_KEYS.every(key => chosen?.evaluated_tasks?.includes(key));
   const projectionNote = en
     ? "This is an uncalibrated AI readiness projection. It is not an official result and not the product of an official scoring formula."
     : "Cette projection IA non calibrée estime votre préparation. Elle ne constitue ni un résultat officiel ni le produit d’une formule de notation officielle.";
@@ -168,7 +168,7 @@ export function Results({
       <div className="page-heading">
         <div>
           <h1>{en ? "Writing review" : "Bilan de rédaction"}</h1>
-          <p>{result.revisionOf ? (en ? "Revision" : "Réécriture") : result.isPracticeMode ? (en ? "Guided practice" : "Pratique guidée") : (en ? "Full mock" : "Examen blanc")} · {formatTime(result.timeUsedSeconds)} · {result.month} {result.year} · {en ? "Set" : "Série"} {result.combination.combinationNumber}</p>
+          <p>{result.revisionOf ? (en ? "Revision" : "Réécriture") : result.isPracticeMode ? (en ? "Guided practice" : "Pratique guidée") : (en ? "Full mock" : "Examen blanc")}{Number.isFinite(result.timeUsedSeconds) && " · " + formatTime(result.timeUsedSeconds)} · {result.month} {result.year} · {en ? "Set" : "Série"} {result.combination.combinationNumber}</p>
           {chosen && <details className="review-details">
             <summary>{en ? "Review details" : "Détails du bilan"}</summary>
             <p className="review-grader">
@@ -183,13 +183,6 @@ export function Results({
           {en ? "Saved in this browser" : "Enregistré dans ce navigateur"}
         </span>
       </div>
-      {fullMock && assessment && <p>{en ? "Pedagogical level range for each task:" : "Plage de niveau pédagogique pour chaque tâche :"}{" "}
-        {TASK_KEYS.map(key => {
-          const task = assessment.tasks[key];
-          const level = task?.range;
-          return `${en ? "Task" : "Tâche"} ${key.slice(-1)} — ${level ? level.lower + "–" + level.upper : task?.withholding_reason || (en ? "withheld" : "suspendue")}`;
-        }).join(" · ")}
-      </p>}
       {fullMock && projection && (
         <section className="exam-estimate" aria-labelledby="estimate-heading">
           <div className="estimate-range">
@@ -232,9 +225,21 @@ export function Results({
         <div className="task-report-heading">
           <div>
             {keys.length > 1 && <div className="review-task-picker" role="group" aria-label={en ? "Select a task" : "Choisir une tâche"}>
-              {keys.map(k => <button key={k} aria-pressed={active === k} onClick={() => setActive(k)}>
-                {en ? "Task" : "Tâche"} {TASK_INFO[k].number}
-              </button>)}
+              {keys.map(k => {
+                const prompt = result.combination.tasks[k];
+                const count = taskWordCount(result.answers[k] || "", prompt.minWords, prompt.maxWords).word_count;
+                const outside = count < prompt.minWords || count > prompt.maxWords;
+                const range = assessment?.tasks[k]?.range;
+                const grade = range && (range.lower === range.upper ? range.lower : range.lower + "–" + range.upper);
+                return <button key={k} aria-pressed={active === k} onClick={() => setActive(k)}>
+                  {en ? "Task" : "Tâche"} {TASK_INFO[k].number}
+                  <span className={outside ? "count-warning" : ""}>
+                    {outside && <AlertTriangle size={13} aria-label={en ? "Outside word limits" : "Hors limites"} />}
+                    {count} {en ? "words" : "mots"}
+                  </span>
+                  {assessment && <small>{grade || (en ? "Withheld" : "Non estimé")}</small>}
+                </button>;
+              })}
             </div>}
             <h2 id="task-report-title">{en ? "Task" : "Tâche"} {TASK_INFO[active].number} · {en ? TASK_INFO[active].en : TASK_INFO[active].fr}</h2>
           </div>
@@ -257,11 +262,19 @@ export function Results({
               className={`badge ${words >= requirement.minWords && words <= requirement.maxWords ? "sage" : words < requirement.minWords ? "rose" : "sand"}`}
             >
               {words} / {requirement.minWords}–{requirement.maxWords} {en ? "words" : "mots"}
-              {borderline && (en
+              {borderline && words !== whitespace_count && (en
                 ? ` · Borderline count: ${words} excluding standalone signs, ${whitespace_count} including them.`
                 : ` · Décompte proche de la limite : ${words} sans les signes isolés, ${whitespace_count} avec ces signes.`)}
             </span>
           </div>
+          {words > requirement.maxWords && (
+            <div className="length-check-banner is-under" role="note">
+              <AlertTriangle size={15} aria-hidden="true" />
+              <span>{en
+                ? `Words to remove to meet the limit · ${words - requirement.maxWords}`
+                : `Mots à retirer pour respecter la limite · ${words - requirement.maxWords}`}</span>
+            </div>
+          )}
           {words < requirement.minWords && (
             <div className="length-check-banner is-under" role="note">
               <AlertTriangle size={15} aria-hidden="true" />
