@@ -9,12 +9,13 @@ try {
   const data = join(directory, 'cases.json');
   const mock = join(directory, 'provider.mjs');
   const task = { id:'test', source:'synthetic test fixture', examiner_rationale:'local-only-marker', gold:'B2',
-    task:'task1', requirement:{instruction:'Invite a friend', minWords:60,maxWords:120}, answer:'Bonjour Zoé, viens avec moi ! Je réserve les places demain.' };
-  await writeFile(data, JSON.stringify([task,{...task,id:'other',split:'development',answer:'development-only-marker'}]));
+    task:'task1', requirement:{annotation:'local-only-marker',instruction:'Invite a friend', minWords:60,maxWords:120}, answer:'Bonjour Zoé, viens avec moi ! Je réserve les places demain.' };
+  await writeFile(data, JSON.stringify([task,{...task,id:'other',split:'development',answer:task.answer+' development-only-marker'}]));
   await writeFile(mock, `
     let call = 0;
     globalThis.fetch = async (_, options) => {
-      if (/local-only-marker|development-only-marker/.test(options.body)) throw Error("Leaked reference data");
+      if (/local-only-marker|synthetic test fixture/.test(options.body) ||
+          options.body.includes('development-only-marker') !== process.argv.includes('--development')) throw Error("Leaked reference data");
       call++;
       const text = 'Sample explanation.';
       const assessment = {feedback_language:'fr', tasks:{task1:{
@@ -30,6 +31,13 @@ try {
     encoding:'utf8',env:{...process.env,GEMINI_MODEL:'gemini-4-hydrogen',GEMINI_API_KEY:'fixture'},
   });
   const summary = JSON.parse(output.trim().split('\n').at(-1));
+  assert.equal(summary.split,'held-out');
+  const dev = execFileSync(process.execPath,['--import',mock,'scripts/calibrate-writing.mjs',data,'--development'],{
+    encoding:'utf8',env:{...process.env,GEMINI_MODEL:'gemini-4-hydrogen',GEMINI_KEY:'fixture'},
+  }).trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(dev.length,2);
+  assert.equal(dev[0].id,'other');
+  assert.equal(dev[1].split,'development');
   assert.equal(summary.cases,1);
   assert.equal(summary.attempts,3);
   assert.equal(summary.counts.exact,2);

@@ -1,4 +1,4 @@
-// Score held-out, independently labelled scripts using the application's actual rubric.
+// Keep exploratory comparisons separate from independently rated holdouts.
 import { readFile } from 'node:fs/promises';
 import { build } from 'vite';
 
@@ -7,8 +7,8 @@ const repeat = options.length ? Number(options[1]) : 1;
 if (options.length && (options.length !== 2 || options[0] !== '--repeat' || !Number.isSafeInteger(repeat) || repeat < 1)) {
   throw new Error('Expected --repeat followed by a positive integer.');
 }
-if (!file || !['--check', '--run'].includes(mode)) {
-  throw new Error('Usage: node scripts/calibrate-writing.mjs cases.json --check|--run [--repeat 3]');
+if (!file || !['--check', '--run', '--development'].includes(mode)) {
+  throw new Error('Usage: node scripts/calibrate-writing.mjs cases.json --check|--run|--development [--repeat 3]');
 }
 const cases = JSON.parse(await readFile(file, 'utf8'));
 // Bundle the same raw Markdown imports that Vite resolves in the simulator.
@@ -55,18 +55,22 @@ if (mode === '--check') {
   process.exit(0);
 }
 const key = process.env.GEMINI_KEY?.trim() || process.env.GEMINI_API_KEY || process.env.GEMINI_BACKUP_API_KEY;
-if (!key) throw new Error('Set GEMINI_KEY for --run.');
-const heldOut = cases.filter(c => c.split !== 'development');
-if (!heldOut.length) throw new Error('No held-out cases.');
+if (!key) throw new Error('Set GEMINI_KEY for live calibration.');
+const split = mode === '--development' ? 'development' : 'held-out';
+const selected = cases.filter(c => (c.split ?? 'held-out') === split);
+if (!selected.length) throw new Error(`No ${split} cases.`);
 const counts = { exact: 0, withinOneLevel: 0, bestAboveB1: 0, bestBelowB2: 0, rated: 0, covered: 0, over: 0, under: 0, withheld: 0, failed: 0, b1EntirelyAbove: 0, b2EntirelyBelow: 0, crossesB2: 0 };
 let comparablePairs = 0;
 let differentBest = 0;
 let differentRange = 0;
-for (const c of heldOut) {
+for (const c of selected) {
   const estimates = [];
   const keys = [c.task];
   const model = process.env.GEMINI_MODEL || getGeminiModel();
-  const result = { isPracticeMode: true, answers: { [c.task]: c.answer }, combination: { tasks: { [c.task]: c.requirement } } };
+  // Allow only assignment fields. A source file may contain annotations beside the prompt.
+  const { title, instruction, minWords, maxWords, document1, document2 } = c.requirement;
+  const requirement = { title, instruction, minWords, maxWords, ...(c.task === 'task3' && { document1, document2 }) };
+  const result = { isPracticeMode: true, answers: { [c.task]: c.answer }, combination: { tasks: { [c.task]: requirement } } };
   const { systemPrompt, userPrompt, generationConfig } = buildEvaluationInstructions(result, keys, 'fr');
   // Reference labels and examiner rationales stay outside the provider request.
   const body = prepareGeminiRequest(model, { systemInstruction: { parts: [{ text: systemPrompt }] },
@@ -102,13 +106,13 @@ for (const c of heldOut) {
       if (c.gold === 'B1' && outcome === 'over') counts.b1EntirelyAbove++;
       if (c.gold === 'B2' && outcome === 'under') counts.b2EntirelyBelow++;
       if (range && LEVELS.indexOf(range.lower) < LEVELS.indexOf('B2') && LEVELS.indexOf(range.upper) >= LEVELS.indexOf('B2')) counts.crossesB2++;
-      console.log(JSON.stringify({ id: c.id, task: c.task, model, run, gold: c.gold, best_estimate, range, outcome }));
+      console.log(JSON.stringify({ split, id: c.id, task: c.task, model, run, gold: c.gold, best_estimate, range, outcome }));
     } catch (error) {
       counts.failed++;
-      console.error(JSON.stringify({ id: c.id, model, run, failure: error.message }));
+      console.error(JSON.stringify({ split, id: c.id, model, run, failure: error.message }));
     }
   }
 }
-console.log(JSON.stringify({ rubric: RUBRIC_VERSION, cases: heldOut.length, repeat, attempts: heldOut.length * repeat,
+console.log(JSON.stringify({ split, rubric: RUBRIC_VERSION, cases: selected.length, repeat, attempts: selected.length * repeat,
   counts, comparablePairs, differentBest, differentRange }));
 if (counts.failed) process.exitCode = 1;

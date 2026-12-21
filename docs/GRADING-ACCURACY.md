@@ -29,3 +29,27 @@ Run `node scripts/calibrate-writing.mjs cases.json --run --repeat 3` with a prov
 | [Formation TCF Canada, annotated copies](https://formationtcfcanada.com/exemples-copies-corrigees-expression-ecrite-tcf) | Compare the two versions of the late book return, neighbourhood cleanup and city traffic tasks. Check whether an edit fixes a genuine error or makes an already adequate response more effective. |
 
 The publishers describe their NCLC targets as illustrative. Keep these examples in development and exclude them from held-out agreement statistics. No independently rated TCF Canada scripts were available for this revision.
+
+### Blind comparisons with publisher examples
+
+Use the annotated examples from Avec Vitesse for [Task 1](https://www.avecvitesse.ca/fr/blog/tcf-canada-writing-task-1), [Task 2](https://www.avecvitesse.ca/fr/blog/tcf-canada-writing-task-2) and [Task 3](https://www.avecvitesse.ca/fr/blog/tcf-canada-writing-task-3). The authors wrote the examples to illustrate estimated CEFR levels. Record each as `"split": "development"`, put the publisher's estimate in `gold` and identify it as a publisher estimate in `examiner_rationale`. Keep the original prompt, answer and both Task 3 documents free of commentary, labels and headings that reveal the target.
+
+```sh
+node --env-file=.env.local scripts/calibrate-writing.mjs /path/to/examples.json --development
+```
+
+This mode selects only explicit development records. The default live mode (`--run`) excludes them. Each request contains one original answer, its assignment and the simulator's grading instructions. All comparisons happen locally after grading. Compare the same model and cases across versions, report failures separately, and keep the first successful estimate per case when retrying outages. These examples are never appended to student requests.
+
+#### 21 December 2026 development comparison
+
+Gemini Helium graded nine Avec Vitesse examples individually with publisher labels hidden. The first pass used three examples per task. We retried unavailable requests and retained the first successful result. The second verification pass was outside this comparison.
+
+| Task | Publisher estimates in page order | v14 best estimates | v15 best estimates |
+|---|---|---|---|
+| 1 | B1, B2, B2 | B1, C1, B2 | B1, B2, unavailable |
+| 2 | B1, B2, C1 | B1, B2, C1 | B1, unavailable, C1 |
+| 3 | B1, B2, C1 | B1, C1, C1 | B1, unavailable, unavailable |
+
+The original ranges included all nine publisher labels. On the five paired cases, exact agreement went from four to five. HTTP 503 and 429 responses prevented four comparisons, including the second B2/C1 disagreement. These examples informed the revisions, so these counts cannot establish accuracy on unseen student work. Flash-Lite withholds CEFR levels by design. Results from other models are excluded.
+
+The revised rubric asks what sustained control justifies C1. It credits concise purposeful links in a message, looks for commentary grounded in the experience in Task 2, and checks whether the writer connects both views and develops a position in Task 3.

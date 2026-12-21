@@ -87,6 +87,8 @@ assert.match(revised.systemPrompt,/40–60.*80–120/);
 assert.match(revised.systemPrompt,/explicitly assigned/);
 assert.match(revised.systemPrompt,/A1 non atteint/);
 for (const request of [message, compact, revised]) {
+  assert.match(request.systemPrompt, /C1 requires sustained nuance/);
+  assert.ok(request.systemPrompt.length < 2300);
   const props = request.generationConfig.responseSchema.properties;
   assert.equal(props.mock_projection, undefined);
   const [key] = Object.keys(props.tasks.properties);
