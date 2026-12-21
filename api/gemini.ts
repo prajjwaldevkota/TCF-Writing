@@ -2,7 +2,8 @@ import { limitedBody } from "../server/requestBody.js";
 import { reviewAccount } from "../server/reviewAuth.js";
 import { prepareReview } from "../server/reviewSubmission.js";
 import { reviewTransport } from "../server/reviewTransport.js";
-import { getJob, hash, json, UUID, cacheFingerprint } from "../server/evaluationJobs.js";
+import { readDirectCache, saveReviewCache, verificationKey } from "../server/reviewCache.js";
+import { type EvaluationJob, getJob, hash, json, UUID, cacheFingerprint } from "../server/evaluationJobs.js";
 import { safeParseGeminiJson } from "../src/services/aiJson.js";
 import { verifyCorrections } from "../src/services/correctionVerification.js";
 import { validatePedagogicalAssessment } from "../src/services/pedagogicalAssessment.js";
@@ -28,7 +29,9 @@ export async function handler(request: Request): Promise<Response> {
   let requestedModel = review.model;
   let modelName = requestedModel;
   let keySource: "primary"|"backup" = "primary";
+  let existing: EvaluationJob | undefined;
   let payload;
+  let gradeHit = false;
   const started = Date.now();
   try {
     if (body.job) {
@@ -52,34 +55,60 @@ export async function handler(request: Request): Promise<Response> {
           return json({error:"job_conflict"},409);
         review = snapshot;
       }
+      existing = job;
+      gradeHit = !!job.cache_expires_at;
       payload = job.response;
       modelName = job.model || job.input.model;
       requestedModel = job.input.model;
       keySource = job.key_source === "backup" ? "backup" : "primary";
-    } else {
-      const single = review.keys.length === 1;
-      const deadline = started + (single ? 150_000 : 180_000);
-      const attempt = await reviewTransport(request, review.request, requestedModel, "grading", deadline, single);
-      if (attempt) {
-        if (!attempt.response.ok) return attempt.response;
-        modelName = attempt.model;
-        keySource = attempt.response.headers.get("X-TCF-Key-Source") === "backup" ? "backup" : "primary";
-        payload = await attempt.response.json();
+    } else if (body.force !== true) {
+      existing = await readDirectCache(user.id, review);
+      if (existing) {
+        gradeHit = true;
+        payload = existing.response;
+        modelName = existing.model || requestedModel;
+        keySource = existing.key_source === "backup" ? "backup" : "primary";
       }
     }
-    if (!payload) return json({error:"grading_unavailable"},503);
     const {result, keys: activeTaskKeys, language: feedbackLanguage, rubricVersion} = review;
-    let assessment;
-    try {
-      assessment = validatePedagogicalAssessment(parseCandidate(payload),activeTaskKeys,result,true,modelName);
-      if (assessment.feedback_language !== feedbackLanguage) throw new Error("wrong_language");
-    } catch {
-      return json({error:"invalid_assessment"},422);
+    const validate = (value: unknown) => {
+      try {
+        const assessment = validatePedagogicalAssessment(parseCandidate(value),activeTaskKeys,result,true,modelName);
+        return assessment.feedback_language === feedbackLanguage ? assessment : null;
+      } catch { return null; }
+    };
+    let assessment = payload ? validate(payload) : null;
+    // A direct lookup may find an old, invalid first pass. Treat it as a miss.
+    // A queued job must never start a second grading request in this endpoint.
+    if (!body.job && !assessment) {
+      existing = undefined;
+      gradeHit = false;
+      const single = activeTaskKeys.length === 1;
+      const deadline = started + (single ? 150_000 : 180_000);
+      const attempt = await reviewTransport(request, review.request, requestedModel, "grading", deadline, single);
+      if (!attempt) return json({error:"grading_unavailable"},503);
+      if (!attempt.response.ok) return attempt.response;
+      modelName = attempt.model;
+      keySource = attempt.response.headers.get("X-TCF-Key-Source") === "backup" ? "backup" : "primary";
+      payload = await attempt.response.json();
+      assessment = validate(payload);
     }
+    if (!assessment) return json({error:"invalid_assessment"},422);
     const deadline = Math.min(started + 280_000,Date.now()+120_000);
+    let checked: { key: string; verdict: unknown } | undefined;
+    let verificationHit = false;
     await verifyCorrections(assessment,result,activeTaskKeys,async verification => {
+      const key = verificationKey(modelName, verification, rubricVersion);
+      const saved = (existing?.response as { verification?: typeof checked } | undefined)?.verification;
+      if (saved?.key === key) {
+        verificationHit = true;
+        return saved.verdict;
+      }
       const attempt = await reviewTransport(request, verification, modelName, "verification", deadline, activeTaskKeys.length === 1);
-      if (attempt?.response.ok) return parseCandidate(await attempt.response.json());
+      if (attempt?.response.ok) {
+        checked = { key, verdict: parseCandidate(await attempt.response.json()) };
+        return checked.verdict;
+      }
       throw new Error("verification_unavailable");
     });
     const promptHash = hash(JSON.stringify(review.submission));
@@ -114,7 +143,11 @@ export async function handler(request: Request): Promise<Response> {
       pedagogical: assessment,
       tasks,
     };
-    return json(evaluation);
+    const verified = activeTaskKeys.every(key => !result.answers[key]?.trim() || assessment.tasks[key]?.corrections_checked);
+    if (!verificationHit && (!existing || checked)) {
+      await saveReviewCache(user.id, review, existing, payload, modelName, keySource, verified ? checked : undefined);
+    }
+    return json(evaluation, 200, { "X-TCF-Cache": verificationHit ? "hit" : gradeHit ? "grade" : "miss" });
   } catch { return json({error:"review_unavailable"},502); }
 }
 export default { fetch: handler };

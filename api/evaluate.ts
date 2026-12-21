@@ -42,7 +42,6 @@ export async function handler(request: Request): Promise<Response> {
     const account = await reviewAccount(request);
     if (account instanceof Response) return account;
     const userId = account.id;
-    queueConfig();
     const text = await limitedBody(request, 200_000);
     if (text === null) return json({ error: "request_too_large" }, 413);
     let body;
@@ -61,10 +60,13 @@ export async function handler(request: Request): Promise<Response> {
     if (job && ((job.user_id && job.user_id !== userId) || job.token_hash !== hash(body.token) || job.input_hash !== inputHash))
       return json({ error: "job_conflict" }, 409);
     if (!job) {
-      if (!attemptPlan(review.model).length) return json({ error: "missing_credentials" }, 503);
       const scope = `user:${userId}`;
       const cacheKey = cacheFingerprint(review.model, review.request, review.rubricVersion);
       const cached = cacheKey && body.force !== true ? await cachedJob(scope, cacheKey) : undefined;
+      if (!cached) {
+        queueConfig();
+        if (!attemptPlan(review.model).length) return json({ error: "missing_credentials" }, 503);
+      }
       // Ignore a concurrent insert of the same id, then verify its capability
       // and input below. Never overwrite another job or reset running work.
       await database("evaluation_jobs?on_conflict=id", {

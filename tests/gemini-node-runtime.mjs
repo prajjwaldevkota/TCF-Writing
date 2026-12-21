@@ -59,6 +59,7 @@ try {
     method:"POST",headers:{Authorization:authorization},body:JSON.stringify(body)}));
 
   globalThis.fetch = async (url, options) => {
+    if (String(url).startsWith("https://auth.example/rest/v1/evaluation_jobs")) return Response.json([]);
     if (url === "https://auth.example/auth/v1/user") return Response.json({ id: "fixture" });
     if (url === "https://auth.example/rest/v1/rpc/record_ai_usage") {
       usage.push(JSON.parse(options.body));

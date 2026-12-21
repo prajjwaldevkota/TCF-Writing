@@ -22,7 +22,7 @@ export async function requestReview(result: ExamResult, submission: ReturnType<t
   const id = createLogRequestId();
   const response = await fetch("/api/gemini", {
     method: "POST", headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json", "X-TCF-Request-ID": id },
-    body: JSON.stringify({ submission, job: queued?.job }), signal: AbortSignal.timeout(295_000),
+    body: JSON.stringify({ submission, job: queued?.job, ...(!queued && force && { force: true }) }), signal: AbortSignal.timeout(295_000),
   });
   if (!response.ok) {
     if (response.status === 422 || response.status === 409) queued?.rejectCache();

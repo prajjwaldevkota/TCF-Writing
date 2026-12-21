@@ -216,6 +216,7 @@ export async function queueEvaluation(input: {
       acceptCache: async () => {
         if (read(key)?.id === ref.id) {
           ref.pending = false;
+          if (current.cache_expires_at) ref.expiresAt = Math.min(ref.expiresAt, Date.parse(current.cache_expires_at));
           save();
         }
         if (current.cache_expires_at) return;

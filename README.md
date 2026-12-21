@@ -122,10 +122,9 @@ jobs remain available for diagnosis. See [background review setup](LOCAL-SETUP.m
 
 Completed reviews also have a private **7-day response cache** in the existing
 Supabase job store. It matches the exact model request (including answers,
-questions, language and generation settings) and rubric version. A cache hit reuses the grading response. Turning that response into a new review still runs correction verification.
+questions, language and generation settings) and rubric version. Both direct and queued reviews reuse the grading response and the validated second reading across Gemini and Canada Quant Labs. A full hit makes no provider calls. If the second reading was unavailable or its inputs changed, only verification runs again. Evidence checks still run locally on the server. Cache reads never extend expiry.
 Both review endpoints verify a Supabase session before generating feedback.
-The cache belongs to the verified account. Output becomes cacheable only after the browser
-accepts it through the existing evidence validator. Failed, blocked and truncated
+The cache belongs to the verified account. Direct results are stored after server validation. Queued results become reusable after the browser acknowledges the saved review. Failed, blocked and truncated
 responses are excluded. Matching completed browser jobs are also reused directly.
 **Request a new review** bypasses the completed-response cache. Apply
 [supabase/evaluation-cache.sql](supabase/evaluation-cache.sql) before deploying

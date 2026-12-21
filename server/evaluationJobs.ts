@@ -88,7 +88,9 @@ export async function database<T>(resource: string, init: RequestInit = {}): Pro
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error(`database_http_${response.status}`);
-  return response.status === 204 ? null as T : response.json();
+  // PostgREST can also return an empty 201 for a minimal insert.
+  if (response.status === 204 || new Headers(init.headers).get("Prefer") === "return=minimal") return null as T;
+  return response.json();
 }
 
 export async function getJob(id: string): Promise<EvaluationJob | undefined> {

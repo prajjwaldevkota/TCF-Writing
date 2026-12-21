@@ -46,6 +46,11 @@ try {
   authOwner = "different";
   await assert.rejects(run,/Sign in/);
   assert.equal(calls.length,3);
+  authOwner = "owner";
+  job = null;
+  status = 200;
+  await requestReview(result,submission,"fingerprint",true,"owner");
+  assert.deepEqual(calls.at(-1),{submission,force:true});
 } finally {
   globalThis.fetch=actualFetch;
   delete globalThis.__reviewClient;
