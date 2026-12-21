@@ -1,6 +1,6 @@
 # TCF Canada writing evaluation guide
 
-Merged from source checks dated 2026-10-17 and 2026-11-19. The facts below were not re-verified live for this merge. Recheck the official sources before shipping or relying on a rule for a real exam.
+The task formats, assessment criteria and sample instructions were checked against France Éducation international’s published material on 20 December 2026. Level anchors and projection rules are simulator guidance.
 
 ## A. Official public information
 
@@ -75,7 +75,7 @@ One reader makes both passes. They do not simulate two independent official exam
 1. **Communication.** Read without line editing. Check requested actions, clarity of the result, development and progression, coherence and cohesion, genre, recipient, tone and register. For Tâche 3, also check source use and comparison.
 2. **Language control.** Examine vocabulary range, precision and collocation, grammar and sentence variety, spelling and punctuation. Explain how frequently errors recur and what effect they have on the reader.
 
-Give a holistic range such as `B1–B2` supported by quotations. Explain what limits the range and select at most five priorities.
+Give a holistic range such as `B1–B2` supported by quotations. Explain what limits the range and select at most three priorities.
 
 ### B4. Preliminary admissibility-risk check
 

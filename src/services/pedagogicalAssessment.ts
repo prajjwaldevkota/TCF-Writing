@@ -11,8 +11,9 @@ export interface PedagogicalTask {
   best_estimate?: string | null;
   priority_evidence?: { quote: string; error_type: string; drill: string }[];
   withholding_reason: string;
-  communication_pass: string;
-  language_pass: string;
+  off_topic?: boolean;
+  communication_pass?: string; // Legacy summaries, now covered by domains.
+  language_pass?: string;
   domains: { linguistic: string; pragmatic: string; sociolinguistic: string };
   limiting_evidence: string[];
   priorities: string[];
@@ -141,7 +142,10 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
         throw new Error(`Missing language inventory: ${key}`);
       }
     }
-    for (const name of ['communication_pass', 'language_pass']) if (typeof task[name] !== 'string' || !task[name].trim()) throw new Error(`Missing evidence: ${key}/${name}`);
+    for (const name of ['communication_pass', 'language_pass']) {
+      if (typeof task[name] !== 'string') delete task[name];
+    }
+    if (typeof task.off_topic !== 'boolean') delete task.off_topic;
     for (const name of ['linguistic', 'pragmatic', 'sociolinguistic']) if (typeof task.domains?.[name] !== 'string' || !task.domains[name].trim()) throw new Error(`Missing domain: ${name}`);
     const proposedPriorities = task.priorities;
     for (const name of ['limiting_evidence', 'priorities', 'risks'] as const) {
@@ -168,6 +172,10 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
     const answer = result.answers[key] || '';
     const lookup = createExcerptLookup(answer);
     const blank = countFrenchWords(answer) === 0;
+    if (blank || missingPrompt || missingSource) delete task.off_topic;
+    if (task.off_topic) task.risks.push(raw.feedback_language === 'en'
+      ? 'Possible off-topic response. Check the requested subject before rewriting.'
+      : 'Hors-sujet possible. Relisez le sujet demandé avant de réécrire.');
     if (missingPrompt || missingSource || blank) {
       task.range = null;
       task.indicative_score = null;
@@ -309,7 +317,12 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
 
   const eligibility = mockProjectionEligibility(result, keys);
   const unsupportedLevel = keys.some(key => raw.tasks[key]?.range === null);
-  if (eligibility.eligible && unsupportedLevel) {
+  if (eligibility.eligible && keys.some(key => raw.tasks[key]?.off_topic)) {
+    raw.mock_projection = null;
+    raw.projection_withholding_reason = raw.feedback_language === 'en'
+      ? 'Projection withheld because a response may be off topic.'
+      : 'Projection suspendue en raison d’un possible hors-sujet.';
+  } else if (eligibility.eligible && unsupportedLevel) {
     raw.mock_projection=null;
     raw.projection_withholding_reason=raw.feedback_language==='en' ? 'NCLC estimate withheld because a task-level assessment lacks sufficient verified evidence.' : 'Estimation NCLC suspendue : un bilan par tâche manque de citations justificatives vérifiées.';
   } else if (!eligibility.eligible) {

@@ -236,3 +236,22 @@ for (const change of [{source:'Another source'},{answer:'Les carrières sont cou
 const offlineSources = await sourceReview({}, true);
 assert.equal(offlineSources.mock_projection,null);
 assert.deepEqual(offlineSources.tasks.task3.source_evidence,{});
+
+// A possible hors-sujet suspends the unofficial projection, never imposes an automatic grade.
+for (const key of all) {
+  const report = projection();
+  report.tasks[key].off_topic = true;
+  const flagged = pedagogical.validatePedagogicalAssessment(report,all,complete);
+  assert.equal(flagged.mock_projection,null);
+  assert.match(flagged.projection_withholding_reason,/off topic/);
+  assert.deepEqual(flagged.tasks[key].range,{lower:'B1',upper:'B2'});
+  assert.ok(flagged.tasks[key].risks.some(risk => risk.includes('off-topic')));
+}
+const partialReport = projection();
+partialReport.tasks.task1.off_topic = false;
+partialReport.tasks.task1.task_fulfilment_audit = [{requirement:'Date',met:false,finding:'Date missing'}];
+assert.ok(pedagogical.validatePedagogicalAssessment(partialReport,all,complete).mock_projection);
+const compactReview = diagnostic();
+delete compactReview.tasks.task1.communication_pass;
+delete compactReview.tasks.task1.language_pass;
+assert.ok(pedagogical.validatePedagogicalAssessment(compactReview,['task1'],full,true).tasks.task1.range);

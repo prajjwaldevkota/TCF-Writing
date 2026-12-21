@@ -507,10 +507,8 @@ export function Results({
                       <p>{item.finding}</p>
                     </div>)}
                   </div>}
-                  <h4>Communication</h4>
-                  <p>{feedback.communication_pass}</p>
-                  <h4>{en ? "Language control" : "Maîtrise de la langue"}</h4>
-                  <p>{feedback.language_pass}</p>
+                  {feedback.communication_pass && <><h4>Communication</h4><p>{feedback.communication_pass}</p></>}
+                  {feedback.language_pass && <><h4>{en ? "Language control" : "Maîtrise de la langue"}</h4><p>{feedback.language_pass}</p></>}
                   {Object.entries(feedback.domains).map(([domain, text]) => (
                     <div key={domain}>
                       <h4>{assessmentLabels[domain] || domain}</h4>

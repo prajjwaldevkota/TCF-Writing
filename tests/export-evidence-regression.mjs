@@ -43,7 +43,7 @@ const instructionSource = compile('src/services/evaluationInstructions.ts').repl
  .replace(/(['"])\.\.\/utils\/wordCount\1/, JSON.stringify(wordsUrl));
 const {buildEvaluationInstructions}=await import(url(instructionSource));
 const input=JSON.parse(buildEvaluationInstructions(result,['task1'],'fr').userPrompt);
-assert.deepEqual(input.tasks[0].evidence_excerpts, excerpts);
+assert.equal(input.tasks[0].evidence_excerpts, undefined);
 assert.equal(input.tasks[0].answer,answer);
 const task={range:{lower:'B1',upper:'B2'},feedback:'Bilan.',communication_pass:'Clair.',language_pass:'Simple.',domains:{linguistic:'Texte.',pragmatic:'Texte.',sociolinguistic:'Texte.'},limiting_evidence:[],priorities:[],risks:[],mistakes:[],level_evidence:[{quote:excerpts[0],domain:'linguistic',explanation:'Analyse.'},{quote:excerpts[0],domain:'pragmatic',explanation:'Analyse.'}]};
 const checked=validatePedagogicalAssessment({feedback_language:'fr',tasks:{task1:task}},['task1'],result);
@@ -74,17 +74,35 @@ const longAnswer = Array.from({length: 144}, (_, i) => "mot" + i).join(" ");
 const compact = buildEvaluationInstructions({...result, answers: {...result.answers, task2: longAnswer}}, ["task2"], "en");
 const sampled = JSON.parse(compact.userPrompt).tasks[0];
 assert.equal(sampled.answer, longAnswer);
-assert.equal(sampled.evidence_excerpts.length, 3);
-assert.ok(sampled.evidence_excerpts[2].endsWith("mot143"));
+assert.equal(compact.userPrompt.split("mot143").length, 2, "Send every original passage once");
 assert.ok(!compact.systemPrompt.includes("https://"));
 assert.ok(!compact.systemPrompt.includes("mot143"));
 
 const message = buildEvaluationInstructions(result,['task1'],'fr');
-assert.ok(message.systemPrompt.length < 5000, 'Keep the grading contract compact');
+assert.ok(message.systemPrompt.length < 2500, 'Keep the grading contract compact');
 assert.match(message.systemPrompt,/tu\/vous/);
 assert.doesNotMatch(message.systemPrompt,/40–60/);
 assert.match(compact.systemPrompt,/sequence and perspective/);
 assert.match(revised.systemPrompt,/40–60.*80–120/);
 assert.match(revised.systemPrompt,/explicitly assigned/);
 assert.match(revised.systemPrompt,/A1 non atteint/);
-assert.match(revised.systemPrompt,/mock_projection must be null/);
+for (const request of [message, compact, revised]) {
+  const props = request.generationConfig.responseSchema.properties;
+  assert.equal(props.mock_projection, undefined);
+  const [key] = Object.keys(props.tasks.properties);
+  const fields = props.tasks.properties[key].properties;
+  assert.equal(!!fields.source_checks, key === 'task3');
+  assert.deepEqual(Object.keys(fields.domains.properties), ['linguistic','pragmatic','sociolinguistic']);
+  assert.equal(fields.off_topic.type, 'BOOLEAN');
+  assert.equal(fields.communication_pass, undefined);
+  assert.equal(fields.language_pass, undefined);
+  assert.ok(request.systemPrompt.includes('two distinct non-overlapping'));
+}
+const entire = buildEvaluationInstructions({...result, answers: {
+  task1:'A '.repeat(70), task2:'B '.repeat(70), task3:'C '.repeat(70),
+}}, ['task1','task2','task3'], 'fr');
+assert.ok(entire.generationConfig.responseSchema.properties.mock_projection);
+assert.equal(entire.userPrompt.split('Première source.').length,2);
+assert.equal(entire.userPrompt.split('Deuxième source.').length,2);
+assert.equal(buildEvaluationInstructions(result, ['task1','task2','task3'],'fr')
+  .generationConfig.responseSchema.properties.mock_projection, undefined);

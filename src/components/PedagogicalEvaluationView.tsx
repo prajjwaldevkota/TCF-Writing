@@ -419,7 +419,7 @@ const TaskCard: React.FC<{
           <p className="text-sm leading-7 text-slate-700">{task.feedback}</p>
         </CollapsibleSection>
 
-        <CollapsibleSection
+        {task.communication_pass && task.language_pass && <CollapsibleSection
           title={en ? 'Two-Pass Analysis' : 'Analyse en deux passes'}
           icon={<Layers size={15} />}
           defaultOpen={false}
@@ -438,7 +438,7 @@ const TaskCard: React.FC<{
               <p className="text-sm leading-7 text-slate-700">{task.language_pass}</p>
             </div>
           </div>
-        </CollapsibleSection>
+        </CollapsibleSection>}
 
         <CollapsibleSection
           title={en ? 'Evidence Domains' : 'Domaines d\'observation'}
