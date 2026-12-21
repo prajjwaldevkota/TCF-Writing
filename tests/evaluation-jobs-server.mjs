@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { serverRuntime } from "./helpers/server-runtime.mjs";
 
 const runtime = await serverRuntime();
-const envNames = ["GEMINI_MODEL", "EVALUATION_QUEUE_ENABLED", "EVALUATION_PUBLIC_URL", "EVALUATION_WORKER_SECRET", "QSTASH_TOKEN", "SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "GEMINI_API_KEY", "GEMINI_BACKUP_KEY", "GEMINI_BACKUP_API_KEY", "GEMINI_KEY"];
+const envNames = ["CQL_KEY", "GEMINI_MODEL", "EVALUATION_QUEUE_ENABLED", "EVALUATION_PUBLIC_URL", "EVALUATION_WORKER_SECRET", "QSTASH_TOKEN", "SUPABASE_URL", "VITE_SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "GEMINI_API_KEY", "GEMINI_BACKUP_KEY", "GEMINI_BACKUP_API_KEY", "GEMINI_KEY"];
 const savedEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
 const oldFetch = globalThis.fetch;
 const oldWarn = console.warn;
@@ -56,7 +56,7 @@ try {
       publications.push({ url: input, options, body });
       return publishFails ? response({}, 503) : response({ messageId: `message-${body.id}` });
     }
-    if (url.hostname === "generativelanguage.googleapis.com") {
+    if (url.hostname === "generativelanguage.googleapis.com" || url.hostname === "api.cql.ca") {
       providerCalls.push({ url: input, options });
       assert(providerResponses.length, "Unexpected provider attempt");
       const next = providerResponses.shift();
@@ -397,6 +397,69 @@ try {
   assert.match(providerCalls.at(-1).url, /generativelanguage.*gemini-/);
   assert.equal(jobs.get(legacy.id).status, "completed");
 
+  process.env.CQL_KEY = "canadian-sentinel";
+  const cql = data => response({ choices: [{ finish_reason: "stop", message: {
+    content: JSON.stringify(data), reasoning_content: "hidden reasoning" } }],
+    usage: { prompt_tokens: 31, completion_tokens: 16, completion_tokens_details: { reasoning_tokens: 5 }, total_tokens: 47 } });
+  const outage = { ...requestBody(), force: true };
+  const offset = providerCalls.length;
+  providerResponses = [response({}, 503),response({}, 429),cql({feedback_language:"en",tasks:{task1:{feedback:"Ok"}}})];
+  assert.equal((await enqueue(outage)).status,202);
+  for (const code of [503,503,200]) assert.equal((await work(outage.id)).status,code);
+  const attempts = providerCalls.slice(offset);
+  assert.deepEqual(attempts.map(a=>new URL(a.url).hostname),["generativelanguage.googleapis.com","generativelanguage.googleapis.com","api.cql.ca"]);
+  const call = attempts[2];
+  assert.equal(call.url,"https://api.cql.ca/v1/chat/completions");
+  assert.equal(call.options.headers.Authorization,"Bearer canadian-sentinel");
+  assert.equal(call.options.redirect,"error");
+  assert(!JSON.stringify(call).includes("primary-sentinel"));
+  assert(!JSON.stringify(attempts.slice(0,2)).includes("canadian-sentinel"));
+  const sent = JSON.parse(call.options.body);
+  assert.equal(sent.model,"DeepSeek-V4.1-Flash-1214");
+  assert.equal(sent.response_format.json_schema.schema.properties.tasks.properties.task1.properties.range.anyOf[1].type,"null");
+  const finished = jobs.get(outage.id);
+  assert.equal(finished.model,sent.model);
+  assert.equal(finished.response.candidates[0].finishReason,"STOP");
+  assert.doesNotMatch(JSON.stringify(finished),/canadian-sentinel|hidden reasoning/);
+  assert.equal(usageWrites.at(-1).p_total,47);
+  assert.equal(usageWrites.at(-1).p_output,11);
+
+  const {reviewTransport} = await runtime.load("server/reviewTransport.js");
+  const {prepareReview} = await runtime.load("server/reviewSubmission.js");
+  const review = prepareReview(outage.submission);
+  const sendDirect = (stage="grading",model=review.model) => reviewTransport(new Request("https://app.example"),review.request,model,stage,Date.now()+150000,true);
+  providerResponses = [response({},503),timeout,cql({tasks:{}})];
+  assert.equal((await sendDirect()).model,sent.model);
+  providerResponses = [cql({task1:{accepted:[]}})];
+  assert.equal((await sendDirect("verification",sent.model)).model,sent.model);
+  providerResponses = [response({},503),response({},503),response({},401),response(cachePayload)];
+  const recovered = await sendDirect();
+  assert.match(recovered.model,/^gemini-/);
+  assert.notEqual(recovered.model,review.model);
+  for (const blocked of [response({},400),response({promptFeedback:{blockReason:"SAFETY"}}),response(cachePayload)]) {
+    const before = providerCalls.length;
+    providerResponses = [blocked];
+    assert.equal((await sendDirect()).model,review.model);
+    assert.equal(providerCalls.length,before+1);
+  }
+  const sample = { feedback_language:"en", tasks:{task1:{
+    feedback:"Short answer", communication_pass:"Brief", language_pass:"Brief",
+    task_fulfilment_audit:[{requirement:"Write",met:false,finding:"Incomplete"}],
+    syntactic_and_lexical_inventory:{structures:[],recurrent_errors:[]},
+    domains:{linguistic:"Short",pragmatic:"Incomplete",sociolinguistic:"Neutral"},
+    range:null,withholding_reason:"Too short",priorities:[],risks:[],mistakes:[]}}};
+  providerResponses = [response({},503),response({},503),cql(sample),
+    cql({task1:{accepted:[],remaining_errors:[],model_answer_ok:false}})];
+  const finalReview = await direct(new Request("https://app.example/api/gemini", {
+    method:"POST", headers:{Authorization:"Bearer valid-session"},body:JSON.stringify({submission:outage.submission})}));
+  assert.equal(finalReview.status,200);
+  const graded = await finalReview.json();
+  assert.equal(graded.model,sent.model);
+  assert.equal(graded.requested_model,review.model);
+  assert.equal(graded.pedagogical.tasks.task1.corrections_checked,true);
+  assert.doesNotMatch(JSON.stringify(graded),/sentinel|hidden reasoning/);
+  assert.equal(usageWrites.at(-1).p_stage,"verification");
+  delete process.env.CQL_KEY;
   process.env.EVALUATION_QUEUE_ENABLED = "false";
   assert.equal((await enqueue(requestBody())).headers.get("X-TCF-Queue-Disabled"), "1");
   assert.equal((await status(first)).status, 200, "Existing jobs remain readable when new queued jobs are disabled");

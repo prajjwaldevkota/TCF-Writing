@@ -36,6 +36,7 @@ export default defineConfig(({ mode }) => {
             "GEMINI_BACKUP_KEY",
             "GEMINI_BACKUP_API_KEY",
             "GEMINI_KEY",
+            "CQL_KEY",
             "SUPABASE_SERVICE_ROLE_KEY",
             "SUPABASE_URL",
             "VITE_SUPABASE_URL",

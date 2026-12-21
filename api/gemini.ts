@@ -1,13 +1,11 @@
 import { limitedBody } from "../server/requestBody.js";
 import { reviewAccount } from "../server/reviewAuth.js";
 import { prepareReview } from "../server/reviewSubmission.js";
-import { callProvider } from "../server/providerTransport.js";
-import { fallbackModels } from "../server/geminiModels.js";
+import { reviewTransport } from "../server/reviewTransport.js";
 import { getJob, hash, json, UUID, cacheFingerprint } from "../server/evaluationJobs.js";
 import { safeParseGeminiJson } from "../src/services/aiJson.js";
 import { verifyCorrections } from "../src/services/correctionVerification.js";
 import { validatePedagogicalAssessment } from "../src/services/pedagogicalAssessment.js";
-import { gradingAttemptMs } from "../server/geminiRequest.js";
 import type { AIEvaluation } from "../src/types/aiEvaluation.js";
 
 export const config = { maxDuration: 300 };
@@ -61,20 +59,12 @@ export async function handler(request: Request): Promise<Response> {
     } else {
       const single = review.keys.length === 1;
       const deadline = started + (single ? 150_000 : 180_000);
-      const models = fallbackModels(requestedModel);
-      while (models.length) {
-        const model = models.shift()!;
-        const remaining = deadline - Date.now();
-        if (remaining <= 0) break;
-        const response = await callProvider(request, { model, request: review.request, timeoutMs: remaining, attemptMs: gradingAttemptMs(model,single) });
-        if (!response.ok) {
-          if (response.headers.has("X-TCF-No-Retry") || ![404,429,502,503,504].includes(response.status)) return response;
-          continue;
-        }
-        modelName = model;
-        keySource = response.headers.get("X-TCF-Key-Source") === "backup" ? "backup" : "primary";
-        payload = await response.json();
-        break;
+      const attempt = await reviewTransport(request, review.request, requestedModel, "grading", deadline, single);
+      if (attempt) {
+        if (!attempt.response.ok) return attempt.response;
+        modelName = attempt.model;
+        keySource = attempt.response.headers.get("X-TCF-Key-Source") === "backup" ? "backup" : "primary";
+        payload = await attempt.response.json();
       }
     }
     if (!payload) return json({error:"grading_unavailable"},503);
@@ -88,13 +78,8 @@ export async function handler(request: Request): Promise<Response> {
     }
     const deadline = Math.min(started + 280_000,Date.now()+120_000);
     await verifyCorrections(assessment,result,activeTaskKeys,async verification => {
-      for (const model of fallbackModels(modelName).slice(0,2)) {
-        const remaining = deadline-Date.now();
-        if (remaining <= 0) break;
-        const response = await callProvider(request,{ model, stage: "verification", request: verification, timeoutMs: remaining });
-        if (response.ok) return parseCandidate(await response.json());
-        if (response.status !== 503) break;
-      }
+      const attempt = await reviewTransport(request, verification, modelName, "verification", deadline, activeTaskKeys.length === 1);
+      if (attempt?.response.ok) return parseCandidate(await attempt.response.json());
       throw new Error("verification_unavailable");
     });
     const promptHash = hash(JSON.stringify(review.submission));
