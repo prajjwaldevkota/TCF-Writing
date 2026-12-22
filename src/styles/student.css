@@ -218,6 +218,11 @@ body { font-family:var(--reading-font); }
 .writing-workspace .writing-desk:focus-within { border-color:var(--accent); }
 .writing-workspace .writing-editor-header h2 { font:650 1.07rem/1.4 var(--reading-font); }
 .writing-workspace .writing-session-title h1 { letter-spacing:-.02em; }
+.submission-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-bottom:1rem; }
+.submission-actions small { flex-basis:100%; line-height:1.5; }
+@media (max-width:640px) {
+  .submission-actions .button { width:100%; white-space:normal; }
+}
 .writing-report .task-report-heading h2 { font:660 1.3rem/1.35 var(--reading-font); }
 .writing-report .report-sections button[aria-pressed=true] { color:var(--sage-text); background:var(--sage-surface); }
 .review-details { margin-top:.5rem; font-size:.88rem; }

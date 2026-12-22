@@ -214,15 +214,15 @@ export function makeSession(
     mode: task === "exam" ? "exam" : "guided",
     keys: task === "exam" ? [...TASK_KEYS] : [task],
     activeTask: key,
-    answers: revision
-      ? { ...emptyAnswers(), [key]: revision.answers[key] }
-      : emptyAnswers(),
+    answers: !revision ? emptyAnswers()
+      : task === "exam" ? { ...emptyAnswers(), ...revision.answers }
+      : { ...emptyAnswers(), [key]: revision.answers[key] },
     elapsedSeconds: 0,
     runningSince: task === "exam" ? Date.now() : null,
     savedAt: new Date().toISOString(),
     revisionOf: revision?.id,
-    previousAnswer: revision?.answers[key],
-    priorities:
+    previousAnswer: task === "exam" ? undefined : revision?.answers[key],
+    priorities: task === "exam" ? [] :
       revision?.aiEvaluation?.pedagogical?.tasks[key]?.priorities || [],
   };
 }

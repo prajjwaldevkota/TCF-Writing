@@ -296,7 +296,7 @@ function MainRouter() {
           initialTask={reviewTask}
           result={active}
           onSave={saveReview}
-          onRevise={(s, key) =>
+          onStartAttempt={(s, key, copyAnswers) =>
             start(
               {
                 id: `${s.year}-${s.month}-${s.combination.combinationNumber}`,
@@ -305,7 +305,7 @@ function MainRouter() {
                 combination: s.combination,
               },
               key,
-              s,
+              copyAnswers ? s : undefined,
             )
           }
           onHomeClick={() => navigate(reviewSource)}

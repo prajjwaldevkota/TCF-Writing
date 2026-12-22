@@ -778,7 +778,7 @@ export function Simulator({
                   </div>
                 </details>
               )}
-              {session.revisionOf && (
+              {!isExam && session.revisionOf && (
                 <details className="writing-help revision-reference">
                   <summary>
                     {en

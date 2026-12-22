@@ -36,7 +36,7 @@ export function Results({
   result,
   initialTask,
   onSave,
-  onRevise,
+  onStartAttempt,
   onHomeClick,
   backLabel,
   onSettings,
@@ -46,7 +46,7 @@ export function Results({
   result: ExamResult;
   initialTask?: TaskKey;
   onSave: (result: ExamResult) => boolean;
-  onRevise: (result: ExamResult, key: TaskKey) => void;
+  onStartAttempt: (result: ExamResult, key: TaskKey | "exam", copyAnswers: boolean) => void;
   onHomeClick: () => void;
   backLabel?: string;
   onSettings: () => void;
@@ -183,6 +183,31 @@ export function Results({
           {en ? "Saved in this browser" : "Enregistré dans ce navigateur"}
         </span>
       </div>
+      {(chosen || !result.isPracticeMode) && (
+        <div className="submission-actions" role="group" aria-label={en ? "Submission actions" : "Actions sur la copie"}>
+          {chosen && (
+            <button className="button primary" disabled={busy || authLoading}
+              onClick={() => void review(true)}>
+              {busy ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />}
+              {busy ? (en ? "Reviewing…" : "Analyse en cours…")
+                : !user ? (en ? "Sign in to regrade" : "Se connecter pour réévaluer")
+                : result.isPracticeMode ? (en ? "Regrade my work" : "Réévaluer ma copie")
+                : (en ? "Regrade all 3 tasks" : "Réévaluer les 3 tâches")}
+            </button>
+          )}
+          {!result.isPracticeMode && <>
+            <button className="button secondary" disabled={busy} onClick={() => onStartAttempt(result, "exam", true)}>
+              <FilePenLine size={16} />{en ? "Edit all 3 answers" : "Modifier les 3 réponses"}
+            </button>
+            <button className="button secondary" disabled={busy} onClick={() => onStartAttempt(result, "exam", false)}>
+              <RotateCcw size={16} />{en ? "Redo exam from scratch" : "Refaire l’examen à zéro"}
+            </button>
+            <small className="muted">{en
+              ? "Editing or starting over creates a new 60-minute attempt. Your original answers stay saved."
+              : "Modifier ou refaire l’examen ouvre une nouvelle session de 60 minutes. Votre copie initiale reste enregistrée."}</small>
+          </>}
+        </div>
+      )}
       {fullMock && projection && (
         <section className="exam-estimate" aria-labelledby="estimate-heading">
           <div className="estimate-range">
@@ -243,7 +268,7 @@ export function Results({
             </div>}
             <h2 id="task-report-title">{en ? "Task" : "Tâche"} {TASK_INFO[active].number} · {en ? TASK_INFO[active].en : TASK_INFO[active].fr}</h2>
           </div>
-          <button className="button secondary" onClick={() => onRevise(result, active)} disabled={busy}>
+          <button className="button secondary" onClick={() => onStartAttempt(result, active, true)} disabled={busy}>
             <FilePenLine size={16} />{en ? "Rewrite this task" : "Réécrire cette tâche"}
           </button>
         </div>
@@ -685,14 +710,6 @@ export function Results({
                   : "Un nouveau bilan utilise la sélection automatique du modèle et consomme du quota API. Votre bilan enregistré reste disponible si la demande échoue."}
               </p>
               <div className="row wrap">
-                <button
-                  className="button secondary"
-                  disabled={!!busy}
-                  onClick={() => void review(true)}
-                >
-                  <RotateCcw size={14} />
-                  {en ? "New review" : "Nouvelle correction"}
-                </button>
                 <button className="text-button" onClick={onSettings}>
                   {en ? "AI settings" : "Réglages IA"}
                 </button>
