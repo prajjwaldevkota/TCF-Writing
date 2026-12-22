@@ -22,6 +22,6 @@ The application renders the source as text rather than executable HTML.
 2. Complete all three tasks inside their requested word ranges. Task 3 needs the
    actual prompt and both source documents.
 3. Finish the mock, sign in, and request feedback on the results page.
-4. Read the NCLC writing projection and its rationale, or the reason it was withheld.
+4. Read the NCLC writing projection and its rationale.
 
-Gemini estimates the range holistically across the three responses. Missing inputs, word-limit violations, and significant task-fulfilment risks can prevent a projection. Guided practice gives task-level feedback.
+Gemini estimates the range holistically across the three responses. Complete mocks include a projection even when word counts or task fulfilment trigger warnings. Guided practice gives task-level feedback.

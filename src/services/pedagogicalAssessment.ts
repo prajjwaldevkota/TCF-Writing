@@ -316,33 +316,17 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
   raw.overall_indicative_score = null;
 
   const eligibility = mockProjectionEligibility(result, keys);
-  const unsupportedLevel = keys.some(key => raw.tasks[key]?.range === null);
-  if (eligibility.eligible && keys.some(key => raw.tasks[key]?.off_topic)) {
-    raw.mock_projection = null;
-    raw.projection_withholding_reason = raw.feedback_language === 'en'
-      ? 'Projection withheld because a response may be off topic.'
-      : 'Projection suspendue en raison d’un possible hors-sujet.';
-  } else if (eligibility.eligible && unsupportedLevel) {
-    raw.mock_projection=null;
-    raw.projection_withholding_reason=raw.feedback_language==='en' ? 'NCLC estimate withheld because a task-level assessment lacks sufficient verified evidence.' : 'Estimation NCLC suspendue : un bilan par tâche manque de citations justificatives vérifiées.';
-  } else if (!eligibility.eligible) {
+  if (!eligibility.eligible) {
     raw.mock_projection = null;
     raw.projection_withholding_reason = raw.feedback_language === 'en' ? eligibility.reason_en : eligibility.reason_fr;
-  } else if (raw.mock_projection != null) {
+  } else {
     const p = raw.mock_projection;
-    if (!Number.isInteger(p.lower) || !Number.isInteger(p.upper) || p.lower < 3 || p.upper > 10 || p.lower >= p.upper || typeof p.rationale !== 'string' || !p.rationale.trim()) {
+    if (!p || !Number.isInteger(p.lower) || !Number.isInteger(p.upper) ||
+        p.lower < 3 || p.upper > 10 || p.lower >= p.upper || p.upper - p.lower > 2 ||
+        typeof p.rationale !== 'string' || !p.rationale.trim()) {
       throw new Error('Invalid NCLC mock-exam projection: a justified range is required.');
     }
-    if (p.upper - p.lower > 2) {
-      raw.mock_projection = null;
-      raw.projection_withholding_reason = raw.feedback_language === 'en'
-        ? 'The estimate spans more than two NCLC points.' : 'L’estimation couvre plus de deux points NCLC.';
-    } else raw.projection_withholding_reason = '';
-  } else {
-    raw.mock_projection = null;
-    raw.projection_withholding_reason = typeof raw.projection_withholding_reason === 'string' && raw.projection_withholding_reason.trim()
-      ? raw.projection_withholding_reason
-      : (raw.feedback_language === 'en' ? 'The assessor withheld the full-exam projection because the evidence was insufficient.' : 'La projection globale est suspendue : les éléments disponibles sont insuffisants.');
+    raw.projection_withholding_reason = '';
   }
   return raw;
 }
@@ -356,9 +340,9 @@ export function mockProjectionEligibility(result: ExamResult, keys: TaskKey[]) {
   };
   for (const key of allKeys) {
     const req = result.combination.tasks[key]; const words = countFrenchWords(result.answers[key] || '');
-    if (!req.instruction?.trim() || words < req.minWords || words > req.maxWords) return {
-      eligible: false, reason_en: 'All three tasks must have a prompt and a response within the requested word range.',
-      reason_fr: 'Chaque tâche doit comporter une consigne et une réponse respectant la plage de mots demandée.'
+    if (!req.instruction?.trim() || words === 0) return {
+      eligible: false, reason_en: 'All three tasks must have a prompt and a nonempty response.',
+      reason_fr: 'Chaque tâche doit comporter une consigne et une réponse non vide.'
     };
   }
   const task3 = result.combination.tasks.task3;

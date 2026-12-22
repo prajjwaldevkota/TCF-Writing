@@ -52,7 +52,7 @@ assert.equal(taskWordCount(repeated(123),60,120).borderline,true);
 const complete={...full,isPracticeMode:false,answers:{task1:repeated(60),task2:repeated(120),task3:repeated(120)},combination:{tasks:{task1:{instruction:'Message',minWords:60,maxWords:120},task2:{instruction:'Récit',minWords:120,maxWords:150},task3:{instruction:'Compare',document1:'One source',document2:'Another source',minWords:120,maxWords:180}}}};
 const all=['task1','task2','task3'];
 assert.equal(pedagogical.mockProjectionEligibility(complete,all).eligible,true);
-assert.equal(pedagogical.mockProjectionEligibility({...complete, answers:{...complete.answers,task1:repeated(59)+' !'}},all).eligible,false);
+assert.equal(pedagogical.mockProjectionEligibility({...complete, answers:{...complete.answers,task1:repeated(59)+' !'}},all).eligible,true);
 assert.equal(pedagogical.mockProjectionEligibility({...complete,isPracticeMode:true},all).eligible,false);
 assert.equal(pedagogical.mockProjectionEligibility({...complete,answers:{...complete.answers,task2:''}},all).eligible,false);
 const projectedTask=()=>({...task(),level_evidence:[{quote:'mot mot',domain:'linguistic',explanation:'Evidence.'},{quote:'mot',domain:'pragmatic',explanation:'Evidence.'}]});
@@ -76,7 +76,7 @@ const unverified=payload();unverified.tasks.task1.mistakes=[{category:'Grammaire
 const retained=pedagogical.validatePedagogicalAssessment(unverified,['task1'],full);
 assert.equal(retained.tasks.task1.mistakes.length,1);assert.equal(retained.tasks.task1.mistakes[0].original_text,'Bonjour');assert.equal(retained.tasks.task1.omitted_corrections,3);assert.equal(retained.tasks.task1.corrections_incomplete,true);assert.ok(retained.tasks.task1.validation_warnings.length);assert.deepEqual(retained.tasks.task1.range,{lower:'B1',upper:'B2'});
 const noQuotes=payload();noQuotes.tasks.task1.level_evidence[0].quote='not in response';const withheld=pedagogical.validatePedagogicalAssessment(noQuotes,['task1'],full);assert.equal(withheld.tasks.task1.range,null);assert.equal(withheld.tasks.task1.mistakes.length,0);
-const badProjection=projection();badProjection.tasks.task1.level_evidence=[];assert.equal(pedagogical.validatePedagogicalAssessment(badProjection,all,complete).mock_projection,null);
+const badProjection=projection();badProjection.tasks.task1.level_evidence=[];assert.ok(pedagogical.validatePedagogicalAssessment(badProjection,all,complete).mock_projection);
 const missingCorrections=payload();missingCorrections.tasks.task1.mistakes=null;assert.equal(pedagogical.validatePedagogicalAssessment(missingCorrections,['task1'],full).tasks.task1.corrections_incomplete,true);
 assert.equal(pedagogical.findOriginalExcerpt("j'ai re\u0301pondu",'j’ai répondu'),"j'ai re\u0301pondu");
 assert.equal(pedagogical.findOriginalExcerpt('bonjour mon ami','bonjour mon frère'),null);
@@ -89,7 +89,7 @@ const normalizedSingle=pedagogical.validatePedagogicalAssessment(singleTaskRewri
 assert.deepEqual(normalizedSingle.tasks.task1.limiting_evidence,['« Bonjour » — Simple opening.','Limited connector range.']);
 assert.deepEqual(normalizedSingle.tasks.task1.priorities,['Vary connectors.']);
 assert.equal(normalizedSingle.tasks.task2,undefined);
-console.log('PASS: unverified corrections omitted with warnings, verified feedback retained, unsupported levels/NCLC withheld, and Unicode-equivalent excerpts matched.');
+console.log('PASS: unverified corrections omitted with warnings, verified feedback retained, unsupported task levels withheld, and Unicode-equivalent excerpts matched.');
 const diagnosed = payload();
 diagnosed.tasks.task1.task_fulfilment_audit = [{requirement:'Invite a friend',met:true,finding:'Addresses the recipient.'}];
 diagnosed.tasks.task1.syntactic_and_lexical_inventory = {structures:['Direct address'],recurrent_errors:[]};
@@ -148,7 +148,9 @@ assert.equal(pedagogical.validatePedagogicalAssessment(vague,['task1'],full,true
 const outside=diagnostic();outside.tasks.task1.best_estimate='C2';
 assert.equal(pedagogical.validatePedagogicalAssessment(outside,['task1'],full,true).tasks.task1.best_estimate,null);
 const wide=projection();wide.mock_projection.upper=10;
-assert.equal(pedagogical.validatePedagogicalAssessment(wide,all,complete).mock_projection,null);
+for (const mock_projection of [wide.mock_projection, null, undefined]) {
+  assert.throws(() => pedagogical.validatePedagogicalAssessment({...projection(),mock_projection},all,complete), /Invalid NCLC/);
+}
 const audited=checked();
 const revisions=[];
 await verifyCorrections(audited,full,['task1'],async req=>{
@@ -201,7 +203,7 @@ for (const [level, quote, expected] of [
     task1:{original_level:level,supporting_quote:quote,accepted:[],remaining_errors:[],model_answer_ok:false}
   }));
   assert.equal(taskGrade({pedagogical:assessment},'task1'),expected);
-  assert.equal(assessment.mock_projection === null,expected === null);
+  assert.equal(assessment.mock_projection.lower,6);
 }
 
 // Evidence for a source finding must exist in the correct document and the answer.
@@ -226,7 +228,8 @@ assert.equal(confirmedSources.tasks.task3.source_evidence.document1.answer,'Le c
 assert.ok(confirmedSources.mock_projection);
 for (const change of [{source:'Another source'},{answer:'Les carrières sont courtes.'},{supported:false},{source:42}]) {
   const outcome = await sourceReview(change);
-  assert.equal(outcome.mock_projection,null);
+  assert.ok(outcome.mock_projection);
+  assert.match(outcome.tasks.task3.validation_warnings.join(' '), /Task 3 .*document 1/);
   assert.equal(outcome.tasks.task3.source_checks.comparison,'');
   assert.doesNotMatch(outcome.tasks.task3.source_checks.document1,/One/);
   assert.equal(outcome.tasks.task3.source_checks.document2,'Two');
@@ -234,16 +237,16 @@ for (const change of [{source:'Another source'},{answer:'Les carrières sont cou
   if (change.supported !== false) assert.equal(outcome.tasks.task3.source_evidence.document1,undefined);
 }
 const offlineSources = await sourceReview({}, true);
-assert.equal(offlineSources.mock_projection,null);
+assert.ok(offlineSources.mock_projection);
+assert.match(offlineSources.tasks.task3.validation_warnings.join(' '), /Task 3 .*unavailable/);
 assert.deepEqual(offlineSources.tasks.task3.source_evidence,{});
 
-// A possible hors-sujet suspends the unofficial projection, never imposes an automatic grade.
+// A possible hors-sujet adds a warning and keeps the projection.
 for (const key of all) {
   const report = projection();
   report.tasks[key].off_topic = true;
   const flagged = pedagogical.validatePedagogicalAssessment(report,all,complete);
-  assert.equal(flagged.mock_projection,null);
-  assert.match(flagged.projection_withholding_reason,/off topic/);
+  assert.deepEqual(flagged.mock_projection,projection().mock_projection);
   assert.deepEqual(flagged.tasks[key].range,{lower:'B1',upper:'B2'});
   assert.ok(flagged.tasks[key].risks.some(risk => risk.includes('off-topic')));
 }

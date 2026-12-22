@@ -657,8 +657,8 @@ export const PedagogicalEvaluationView: React.FC<{
             </p>
             <p className="text-xs text-slate-500 mt-2">
               {en
-                ? 'Two reading passes with quoted evidence. No invented points or task averaging. A complete mock may receive a separate estimated NCLC range.'
-                : 'Deux passes de lecture avec citations. Aucun barème inventé ni moyenne des tâches. Un examen blanc complet peut recevoir une plage NCLC estimée distincte.'}
+                ? 'Two reading passes with quoted evidence. No invented points or task averaging. A complete mock receives a separate estimated NCLC range.'
+                : 'Deux passes de lecture avec citations. Aucun barème inventé ni moyenne des tâches. Un examen blanc complet reçoit une plage NCLC estimée distincte.'}
             </p>
           </div>
 

@@ -85,8 +85,8 @@ are excluded. See [setup details](LOCAL-SETUP.md#error-logs).
 The browser sends the catalog reference, answers, practice task selection and feedback language. Vercel resolves the question from the catalog, builds the grading and verification requests, and returns the checked assessment. Both graders use `src/services/evaluationInstructions.ts`, the supplied
 [assessment guide](docs/tcf-writing-evaluation-guide.md), and the evidence validator.
 A task receives a pedagogical CEFR range only when supporting excerpts can be
-verified against the learner's original text. Full-mock NCLC projections remain
-broad, optional and non-official. An isolated task does not determine final /20
+verified against the learner's original text. Every complete mock review includes an
+unofficial NCLC range. An isolated task does not determine final /20
 or NCLC. A separate request to the starting model checks proposed edits, examples and the edited text. A rejected edit triggers a final check of the retained edits. If the second check is unavailable, the report labels edits anchored to the submitted text as first-pass suggestions.
 
 There are no automatic evaluation requests. Matching saved reviews are reused
@@ -130,7 +130,7 @@ responses are excluded. Matching completed browser jobs are also reused directly
 [supabase/evaluation-cache.sql](supabase/evaluation-cache.sql) before deploying
 this feature on an existing database.
 
-The final Flash-Lite fallback can supply feedback only. Its task levels and projection are withheld.
+The final Flash-Lite fallback withholds task CEFR levels. Complete mocks still include an unofficial NCLC range.
 `GEMINI_MODEL` may override its starting point; no browser selection is needed. These have published [free API tiers](https://ai.google.dev/gemini-api/docs/pricing),
 checked November 14, 2026. Project access and limits vary; a model selection does
 not change billing settings. [Google quotas](https://ai.google.dev/gemini-api/docs/rate-limits)

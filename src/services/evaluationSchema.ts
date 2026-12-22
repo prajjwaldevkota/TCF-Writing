@@ -28,8 +28,7 @@ export function evaluationSchema(keys: TaskKey[], eligible: boolean) {
     feedback_language: { ...string, enum: ['en','fr'] },
     tasks: object(Object.fromEntries(keys.map(key => [key, diagnostic(key)]))),
     ...(eligible && {
-      projection_withholding_reason: string,
-      mock_projection: { ...object({ lower: { type: 'INTEGER' }, upper: { type: 'INTEGER' }, rationale: string }), nullable: true },
+      mock_projection: object({ lower: { type: 'INTEGER' }, upper: { type: 'INTEGER' }, rationale: string }),
     }),
   });
 }

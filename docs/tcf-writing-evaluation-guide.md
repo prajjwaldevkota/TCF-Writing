@@ -115,20 +115,20 @@ Use the configured feedback language. For single-task and targeted practice, inc
 
 When relevant, add `Admissibility risk: ...` on its own line with the supporting evidence.
 
-## D. Optional full-mock NCLC projection
+## D. Required full-mock NCLC projection
 
 This feature was added at the learner’s explicit request.
 
-**Eligibility.** Before calling the model, the application checks that all three responses are present and in range, all task instructions are supplied, and both Tâche 3 documents are present. Pass the computed eligibility flag to the model. The model must not decide eligibility. Isolated tasks and targeted practice never receive a projection.
+**Eligibility.** Before calling the model, the application checks that all three responses are nonempty, all task instructions are supplied, and both Tâche 3 documents are present. Pass the computed eligibility flag to the model. The model must not decide eligibility. Isolated tasks and targeted practice never receive a projection.
 
-**Method.** Estimate a separate, broad NCLC writing range holistically across the three tasks. Never average task ranges, use an official-result field, or imply an official scoring formula. Material task-fulfilment risks can justify withholding even when the inputs are mechanically complete. Give the reason.
+**Method.** Estimate a separate, broad NCLC writing range holistically across the three tasks. Never average task ranges, use an official-result field, or imply an official scoring formula. Explain word-count violations, task-fulfilment risks and uncertainty in the rationale. Keep the projection even when verification flags a task.
 
-**Interpreting Tâche 3.** It gives the strongest opportunity to demonstrate synthesis and sustained argument. If Tâches 1 and 2 look B2 but Tâche 3 shows only B1 development, explain the conflict and widen the range or withhold an unsupported NCLC 7+ estimate.
+**Interpreting Tâche 3.** It gives the strongest opportunity to demonstrate synthesis and sustained argument. If Tâches 1 and 2 look B2 but Tâche 3 shows only B1 development, explain the conflict and choose a range supported by the full submission.
 
 **Full-mock feedback.** Retain the non-official assessment statement and any individual risk lines from section C. Identify each task and its range or withholding reason. Use the following wording in the configured language:
 
 - `Pedagogical level range for each task: ...`
-- `NCLC writing projection: NCLC X–Y` or `NCLC writing projection: withheld: <reason>.`
+- `NCLC writing projection: NCLC X–Y`
 - `This is an uncalibrated AI readiness projection. It is not an official result and not the product of an official scoring formula.`
 - `Only an official TCF Canada result determines the final /20 score and NCLC level.`
 

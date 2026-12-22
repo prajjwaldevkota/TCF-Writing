@@ -103,8 +103,10 @@ for (const request of [message, compact, revised]) {
 const entire = buildEvaluationInstructions({...result, answers: {
   task1:'A '.repeat(70), task2:'B '.repeat(70), task3:'C '.repeat(70),
 }}, ['task1','task2','task3'], 'fr');
-assert.ok(entire.generationConfig.responseSchema.properties.mock_projection);
+assert.ok(entire.generationConfig.responseSchema.required.includes('mock_projection'));
+assert.ok(!entire.generationConfig.responseSchema.properties.mock_projection.nullable);
+assert.match(entire.systemPrompt,/always return mock_projection/);
 assert.equal(entire.userPrompt.split('Première source.').length,2);
 assert.equal(entire.userPrompt.split('Deuxième source.').length,2);
 assert.equal(buildEvaluationInstructions(result, ['task1','task2','task3'],'fr')
-  .generationConfig.responseSchema.properties.mock_projection, undefined);
+  .generationConfig.responseSchema.properties.mock_projection.type, "OBJECT");

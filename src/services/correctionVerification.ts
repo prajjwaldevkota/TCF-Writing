@@ -83,12 +83,6 @@ function checkLevel(assessment: PedagogicalAssessment, task: PedagogicalTask, or
   task.withholding_reason = en
     ? 'The two readings disagree beyond the proposed range. A reliable level could not be established.'
     : 'Les deux lectures divergent au-delà de la fourchette proposée. Le niveau reste incertain.';
-  if (assessment.mock_projection) {
-    assessment.mock_projection = null;
-    assessment.projection_withholding_reason = en
-      ? 'The two readings could not agree on a task level.'
-      : 'Les deux lectures divergent sur le niveau d’une tâche.';
-  }
 }
 
 function checkSources(assessment: PedagogicalAssessment, task: PedagogicalTask, result: ExamResult, verdict?: Verdict) {
@@ -99,7 +93,7 @@ function checkSources(assessment: PedagogicalAssessment, task: PedagogicalTask, 
   const passage = (text: string, quote: unknown) =>
     typeof quote === 'string' && quote.trim().split(/\s+/u).length >= 2 ? findOriginalExcerpt(text, quote) : null;
   const evidence: NonNullable<PedagogicalTask['source_evidence']> = {};
-  let confirmed = verdict?.comparison_ok === true;
+  const unverified: string[] = [];
   const documents = ['document1', 'document2'] as const;
   for (const key of documents) {
     const review = verdict?.[key];
@@ -108,20 +102,27 @@ function checkSources(assessment: PedagogicalAssessment, task: PedagogicalTask, 
     if (source && answer) evidence[key] = { source, answer };
     if (!evidence[key] || review?.supported !== true) {
       checks[key] = unavailable;
-      confirmed = false;
+      unverified.push(key === 'document1' ? '1' : '2');
     }
   }
   task.source_evidence = evidence;
-  if (confirmed) return;
+  if (!unverified.length && verdict?.comparison_ok === true) return;
   checks.comparison = checks.reformulation = '';
-  const reason = en
-    ? 'The second reading could not confirm how both documents were used. Compare each source with your wording.'
-    : 'La seconde lecture n’a pas confirmé l’utilisation des deux documents. Comparez chaque source à votre formulation.';
-  (task.validation_warnings ??= []).push(reason);
-  if (assessment.mock_projection) {
-    assessment.mock_projection = null;
-    assessment.projection_withholding_reason = reason;
+  let reason: string;
+  if (!verdict) {
+    reason = en ? 'Task 3 — The AI source check was unavailable.'
+      : 'Tâche 3 — La vérification des sources par l’IA était indisponible.';
+  } else if (unverified.length) {
+    const sources = unverified.length === 2
+      ? (en ? 'both documents' : 'les deux documents')
+      : (en ? 'document ' : 'le document ') + unverified[0];
+    reason = en ? `Task 3 — The AI could not verify its feedback on ${sources}. Check that your summary expresses each author’s main idea in your own words.`
+      : `Tâche 3 — L’IA n’a pas pu vérifier son commentaire sur ${sources}. Vérifiez que votre synthèse reprend avec vos propres mots l’idée principale de chaque auteur.`;
+  } else {
+    reason = en ? 'Task 3 — The AI could not verify its feedback on your comparison. Check that you explain how the two views agree, differ or complement each other.'
+      : 'Tâche 3 — L’IA n’a pas pu vérifier son commentaire sur votre comparaison. Vérifiez que vous expliquez en quoi les deux points de vue se rejoignent, divergent ou se complètent.';
   }
+  (task.validation_warnings ??= []).push(reason);
 }
 
 export async function verifyCorrections(assessment: PedagogicalAssessment, result: ExamResult, keys: TaskKey[], dispatch: Dispatch) {
