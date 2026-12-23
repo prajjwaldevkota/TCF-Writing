@@ -1,4 +1,4 @@
-import type { WorkspaceStorage } from "./workspaceStorage";
+import { mergeDrills, type WorkspaceStorage } from "./workspaceStorage";
 import type { ExamResult } from "../types/exam";
 import { submissionStorage, mergeSubmissions } from "./storage";
 import { DRAFT_KEY, TASK_KEYS, isPracticeSession } from "./practice";
@@ -78,6 +78,7 @@ export function backupStorage(store: WorkspaceStorage) {
       const validTimes = (value: any) => value && typeof value === "object"
         ? Object.fromEntries(Object.entries(value).filter(([, time]) => typeof time === "number" && Number.isFinite(time) && time > 0)) : {};
       updates.tcf_mistake_lifecycle_v1 = JSON.stringify({
+        drills: mergeDrills(old?.drills, incoming.drills),
         deleted: [...new Set([...(Array.isArray(old?.deleted) ? old.deleted : []), ...(Array.isArray(incoming.deleted) ? incoming.deleted : [])]
           .filter(id => typeof id === "string" && /^[0-9a-f]{16}$/.test(id)))],
         reviewedAt: { ...validTimes(incoming.reviewedAt), ...validTimes(old?.reviewedAt) },

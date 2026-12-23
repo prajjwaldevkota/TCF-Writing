@@ -39,6 +39,7 @@ const storage = { ...storageModule, ...storageModule.submissionStorage(localStor
 const backupModule = await import(
   url(
     compile("src/utils/backup.ts")
+      .replace('"./workspaceStorage"', JSON.stringify(url(compile("src/utils/workspaceStorage.ts"))))
       .replace(/(['"])\.\/practice\1/, JSON.stringify(practiceUrl))
       .replace(/(['"])\.\/storage\1/, JSON.stringify(storageUrl)),
   )

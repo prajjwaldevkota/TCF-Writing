@@ -13,7 +13,8 @@ globalThis.localStorage = {
   setItem: (key, value) => { if (key === failKey) throw new Error("Storage full"); values.set(key, value); },
   removeItem: key => values.delete(key),
 };
-const lifecycleUrl = url(compile("src/utils/mistakeLifecycle.ts"));
+const lifecycleUrl = url(compile("src/utils/mistakeLifecycle.ts")
+  .replace('"./workspaceStorage"', JSON.stringify(url(compile("src/utils/workspaceStorage.ts")))));
 const lifecycleModule = await import(lifecycleUrl);
 const lifecycle = { ...lifecycleModule, ...lifecycleModule.notebookLifecycle(localStorage) };
 const storageUrl = url(compile("src/utils/storage.ts"));
@@ -22,6 +23,7 @@ const mistakesModule = await import(url(compile("src/utils/mistakesStorage.ts")
   .replace(/(["'])\.\/storage\1/, JSON.stringify(storageUrl))));
 const practiceUrl = url(compile("src/utils/practice.ts"));
 const backupModule = await import(url(compile("src/utils/backup.ts")
+      .replace('"./workspaceStorage"', JSON.stringify(url(compile("src/utils/workspaceStorage.ts"))))
   .replace(/(["'])\.\/storage\1/, JSON.stringify(storageUrl))
   .replace(/(["'])\.\/practice\1/, JSON.stringify(practiceUrl))));
 const mistakes = mistakesModule.notebookStorage(localStorage);
@@ -33,12 +35,50 @@ const second = { ...first, id: "two", original_text: "il vont", corrected_text: 
 const drill = await import(url(compile("src/utils/correctionDrill.ts")
   .replace(/(["'])\.\/mistakeLifecycle\1/, JSON.stringify(lifecycleUrl))));
 const cards = [first, second, { ...first, id: "duplicate" }];
-assert.equal(drill.dueCorrections(cards, localStorage, now).length, 2);
-drill.scheduleCorrection(localStorage, first, false, now);
-drill.scheduleCorrection(localStorage, second, true, now);
-assert.deepEqual(drill.dueCorrections(cards, localStorage, now), []);
-assert.deepEqual(drill.dueCorrections(cards, localStorage, now + day), [first]);
-assert.deepEqual(drill.dueCorrections(cards, localStorage, now + 3 * day), [first, second]);
+const queue = time => drill.correctionQueue(cards, localStorage, time);
+const start = new Date(2026, 2, 7, 18).getTime();
+const midnight = days => new Date(2026, 2, 7 + days).getTime();
+assert.deepEqual(queue(start).cards, [first, second]);
+assert.equal(drill.scheduleCorrection(localStorage, first, false, start), midnight(1));
+assert.equal(drill.scheduleCorrection(localStorage, second, true, start), midnight(1));
+assert.deepEqual(queue(midnight(1) - 1).cards, []);
+assert.equal(queue(start).next, midnight(1));
+assert.deepEqual(queue(midnight(1)).cards, [first, second]);
+const snapshot = backup.createBackup();
+assert.equal(drill.scheduleCorrection(localStorage, second, true, midnight(1)), midnight(4));
+assert.equal(drill.scheduleCorrection(localStorage, second, true, midnight(2)), midnight(4));
+assert.equal(drill.scheduleCorrection(localStorage, second, true, midnight(4)), midnight(11));
+assert.equal(drill.scheduleCorrection(localStorage, second, true, midnight(11)), midnight(25));
+assert.equal(drill.scheduleCorrection(localStorage, second, true, midnight(25)), midnight(39));
+assert.equal(drill.scheduleCorrection(localStorage, second, false, midnight(39)), midnight(40));
+assert.equal(drill.scheduleCorrection(localStorage, second, true, midnight(40)), midnight(41));
+backup.importBackup(snapshot);
+assert.deepEqual(queue(midnight(40)).cards, [first], "Older backups cannot reset newer answers");
+values.clear();
+backup.importBackup(snapshot);
+assert.equal(queue(start).next, midnight(1));
+const { mergeProgress } = await import(url(compile("src/utils/workspaceStorage.ts")));
+const key = lifecycle.LIFECYCLE_KEY;
+const before = { [key]: values.get(key) };
+drill.scheduleCorrection(localStorage, first, true, midnight(1));
+const local = { [key]: values.get(key) };
+values.set(key, before[key]);
+drill.scheduleCorrection(localStorage, second, true, midnight(1));
+values.set(key, mergeProgress(before, local, { [key]: values.get(key) })[key]);
+assert.equal(queue(midnight(1)).total, 0);
+assert.deepEqual(queue(midnight(2)).cards, [first]);
+values.clear();
+const legacyKey = "tcf_drill_due:" + lifecycle.mistakeFingerprint({
+  original_text: first.original_text, corrected_text: first.corrected_text,
+});
+values.set(legacyKey, String(midnight(1)));
+assert.deepEqual(queue(start).cards, [second]);
+assert.equal(queue(midnight(1)).reviews, 1);
+values.clear();
+failKey = key;
+assert.throws(() => drill.scheduleCorrection(localStorage, first, true, start), /Storage full/);
+failKey = "";
+assert.equal(queue(start).total, 2);
 assert.equal(drill.matchesCorrection("j’ai  mangé", "j'ai mange\u0301"), true);
 assert.equal(drill.matchesCorrection("j’ai mange", "j’ai mangé"), false);
 const submission = {

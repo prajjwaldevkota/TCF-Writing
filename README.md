@@ -23,6 +23,12 @@ target.
   with a manual copy fallback when clipboard access is blocked. Read evidence, corrections and
   revision priorities alongside the original text, then rewrite the same task.
   Both versions remain in your journal.
+- **Mistake trainer:** on Today, practise up to three distinct notebook passages per
+  round. Due reviews come first, with missed passages ahead of matches. Repeated
+  errors take priority among new passages. Matches schedule reviews after 1, 3,
+  7 and then 14 days. A miss or reveal resets the sequence for tomorrow.
+  Dates follow local calendar days. Only this trainer changes the schedule,
+  which travels with workspace progress and backups. No AI request is needed.
 - **My corrections:** practise correcting your own sentences before revealing
   saved corrections. The reviewed status is self-reported, not a mastery score.
 - **My progress:** session counts, revisions, task balance, and supported full-mock

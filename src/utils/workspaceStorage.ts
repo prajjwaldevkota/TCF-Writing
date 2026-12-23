@@ -4,6 +4,30 @@ const progressKeys = new Set([
   "tcf_favorite_topics", "tcf_user_target_goal_v1", "ecriture_personal_notes",
   "tcf_saved_mistakes_v1", "tcf_reviewed_corrections", "tcf_mistake_lifecycle_v1",
 ]);
+export interface DrillRecord {
+  answeredAt: number;
+  due: number;
+  streak: number;
+}
+
+// A restored backup or delayed sync may contain older answers for the same passage.
+export function mergeDrills(...sources: unknown[]): Record<string, DrillRecord> {
+  const merged: Record<string, DrillRecord> = {};
+  for (const source of sources) {
+    if (!source || typeof source !== "object") continue;
+    for (const [id, record] of Object.entries(source)) {
+      if (!/^[0-9a-f]{16}$/.test(id) || !record) continue;
+      const { answeredAt, due, streak } = record;
+      if (!Number.isSafeInteger(answeredAt) || answeredAt <= 0 ||
+          !Number.isSafeInteger(due) || due <= answeredAt || due - answeredAt > 15 * 86400000 ||
+          !Number.isInteger(streak) || streak < 0 || streak > 4) continue;
+      if (!merged[id] || answeredAt > merged[id].answeredAt)
+        merged[id] = { answeredAt, due, streak };
+    }
+  }
+  return merged;
+}
+
 interface ProgressCache {
   base: ProgressData;
   data: ProgressData;
@@ -104,6 +128,7 @@ export function mergeProgress(base: ProgressData, local: ProgressData, remote: P
         ...cloud,
         deleted: [...new Set([...(cloud.deleted || []), ...(current.deleted || [])])],
         reviewedAt: dates,
+        drills: mergeDrills(cloud.drills, current.drills),
         askAfterDays: old.askAfterDays !== current.askAfterDays ? current.askAfterDays : cloud.askAfterDays,
         remindAfter: old.remindAfter !== current.remindAfter ? current.remindAfter : cloud.remindAfter,
       });

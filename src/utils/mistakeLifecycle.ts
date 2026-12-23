@@ -1,4 +1,4 @@
-import type { WorkspaceStorage } from "./workspaceStorage";
+import { mergeDrills, type DrillRecord, type WorkspaceStorage } from "./workspaceStorage";
 import type { SavedMistake } from "../types/aiEvaluation";
 
 export const MISTAKES_STORAGE_KEY = "tcf_saved_mistakes_v1";
@@ -6,6 +6,7 @@ export const REVIEWED_KEY = "tcf_reviewed_corrections";
 export const LIFECYCLE_KEY = "tcf_mistake_lifecycle_v1";
 export type CleanupDays = 0 | 30 | 90;
 interface Lifecycle {
+  drills: Record<string, DrillRecord>;
   deleted: string[];
   reviewedAt: Record<string, number>;
   askAfterDays: CleanupDays;
@@ -34,6 +35,7 @@ export function notebookLifecycle(store: WorkspaceStorage) {
     let value;
     try { value = JSON.parse(store.getItem(LIFECYCLE_KEY) || "{}"); } catch { value = {}; }
     return {
+      drills: mergeDrills(value?.drills),
       deleted: Array.isArray(value?.deleted) ? value.deleted.filter((id: unknown) => typeof id === "string" && /^[0-9a-f]{16}$/.test(id)) : [],
       reviewedAt: value?.reviewedAt && typeof value.reviewedAt === "object"
         ? Object.fromEntries(Object.entries(value.reviewedAt).filter(([, time]) => typeof time === "number" && Number.isFinite(time) && time > 0)) as Record<string, number> : {},
