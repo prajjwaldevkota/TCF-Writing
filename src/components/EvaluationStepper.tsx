@@ -4,11 +4,13 @@ import { CheckCircle2, Loader2, Sparkles, ShieldCheck } from "lucide-react";
 interface EvaluationStepperProps {
   en: boolean;
   isBackground?: boolean;
+  retryAttempt?: number;
 }
 
 export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
   en,
   isBackground,
+  retryAttempt = 0,
 }) => {
   const [seconds, setSeconds] = useState(0);
 
@@ -78,7 +80,11 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
         <span className="badge neutral">{seconds}s</span>
       </div>
 
-      <ol className="eval-stepper-list">
+      {retryAttempt > 0 ? (
+        <p>{en
+          ? `Grading attempt ${retryAttempt} could not finish. Waiting for an automatic retry.`
+          : `La tentative de correction nº ${retryAttempt} a échoué. Une nouvelle tentative est prévue.`}</p>
+      ) : <ol className="eval-stepper-list">
         {steps.map((step, idx) => {
           const isDone = idx < currentStepIndex;
           const isCurrent = idx === currentStepIndex;
@@ -105,7 +111,7 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
             </li>
           );
         })}
-      </ol>
+      </ol>}
 
       <div className="eval-stepper-foot">
         <ShieldCheck size={15} aria-hidden="true" />

@@ -1,7 +1,7 @@
 import { taskGrade } from "../utils/taskGrade";
 import { CorrectionPassage } from "../components/CorrectionPassage";
 import { useWorkspace } from "../context/WorkspaceContext";
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -61,6 +61,7 @@ export function Results({
   const [active, setActive] = useState<TaskKey>(initialTask && keys.includes(initialTask) ? initialTask : keys[0] || "task1");
   const [section, setSection] = useState<"feedback" | "answer" | "corrections" | "examples" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [retryAttempt, setRetryAttempt] = useState(0);
   const [background, setBackground] = useState(() => hasPendingEvaluationJob(result.id, user?.id));
   const [error, setError] = useState("");
   const locked = useRef(false);
@@ -122,6 +123,7 @@ export function Results({
     if (locked.current) return;
     locked.current = true;
     setBusy(true);
+    setRetryAttempt(0);
     setError("");
     try {
       const data = resume ? await resumeSubmissionReview(result, user.id) : await reviewSubmission(result, force, user.id);
@@ -142,7 +144,10 @@ export function Results({
   useEffect(() => {
     const queued = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      if (detail?.submissionId === result.id && detail.owner === user?.id) setBackground(true);
+      if (detail?.submissionId === result.id && detail.owner === user?.id) {
+        setBackground(true);
+        setRetryAttempt(detail.retryAttempt || 0);
+      }
     };
     window.addEventListener("tcf-review-queued", queued);
     return () => window.removeEventListener("tcf-review-queued", queued);
@@ -222,7 +227,7 @@ export function Results({
         </section>
       )}
       {busy && (
-        <EvaluationStepper en={en} isBackground={background} />
+        <EvaluationStepper en={en} isBackground={background} retryAttempt={retryAttempt} />
       )}
       {error && (
         <div ref={errorRef} className="notice warning" role="alert">

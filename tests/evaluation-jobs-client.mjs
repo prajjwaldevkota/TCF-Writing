@@ -97,6 +97,16 @@ try {
   eventOnSubscribe = "running";
   await queueEvaluation({ ...input, fingerprint: "realtime-running" });
   assert.equal(pollDelays.length, beforeRealtime + 1, "Intermediate Realtime events must not trigger extra status reads");
+  const attempts = [];
+  globalThis.window = new EventTarget();
+  window.addEventListener("tcf-review-queued", event => attempts.push(event.detail.retryAttempt));
+  try {
+    eventOnSubscribe = "retrying";
+    await queueEvaluation({ ...input, fingerprint: "retry-notice" });
+    assert.deepEqual(attempts, [0, 1, 0], "Polling completion clears the Realtime retry notice");
+  } finally {
+    delete globalThis.window;
+  }
   eventOnSubscribe = null;
 
   for (const [name, steps, succeeds] of [

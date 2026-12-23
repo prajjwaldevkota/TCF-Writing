@@ -16,6 +16,7 @@ interface JobReference {
   legacyStatusOnly?: boolean;
 }
 interface JobStatus {
+  attempts?: number;
   id: string;
   status: "queued" | "running" | "retrying" | "completed" | "failed";
   response: unknown;
@@ -144,8 +145,14 @@ export async function queueEvaluation(input: {
     ? "The background review service is unavailable. Your writing is saved; reopen this submission to try resuming the same job."
     : "Le service de correction en arrière-plan est indisponible. Votre texte est sauvegardé ; rouvrez cette rédaction pour reprendre la même demande.");
   let current = await readStatus(response);
-  if (typeof window !== "undefined")
-    window.dispatchEvent(new CustomEvent("tcf-review-queued", { detail: { submissionId: input.result.id, owner: input.owner } }));
+  const notifyStatus = (status: string, attempts?: number) => {
+    if (typeof window !== "undefined")
+      window.dispatchEvent(new CustomEvent("tcf-review-queued", { detail: {
+        submissionId: input.result.id, owner: input.owner,
+        retryAttempt: status === "retrying" ? attempts || 1 : 0,
+      } }));
+  };
+  notifyStatus(current.status, current.attempts);
 
   let wake: (() => void) | undefined;
   let completionNotified = false;
@@ -155,6 +162,7 @@ export async function queueEvaluation(input: {
   const channel = waitingForWorker && auth.Authorization && supabase
     ? supabase.channel(`evaluation:${ref.id}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "evaluation_jobs", filter: `id=eq.${ref.id}` }, event => {
+        notifyStatus(event.new.status, event.new.attempts);
         // Intermediate worker updates do not need another status request.
         if (["completed", "failed"].includes(event.new.status)) {
           completionNotified = true;
@@ -196,6 +204,7 @@ export async function queueEvaluation(input: {
         continue;
       }
       current = await readStatus(status);
+      notifyStatus(current.status, current.attempts);
       consecutiveReadFailures = 0;
     }
     ref.failed = current.status === "failed";
