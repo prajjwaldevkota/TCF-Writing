@@ -1,3 +1,4 @@
+import { useOfflineStatus } from "../utils/offline";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { ErrorLogPanel } from "../components/ErrorLogPanel";
 import React, { useRef, useState } from "react";
@@ -25,7 +26,8 @@ export function Settings({
   onSync: () => Promise<void>;
   syncStatus: string;
 }) {
-  const { createBackup, importBackup } = useWorkspace();
+  const offline = useOfflineStatus();
+  const { store, createBackup, importBackup } = useWorkspace();
   const { language, setLanguage } = useLanguage();
   const { user, isConfigured, signOut, isAdmin } = useAuth();
   const en = language === "en";
@@ -34,14 +36,27 @@ export function Settings({
   const inputRef = useRef<HTMLInputElement>(null);
   const [syncing, setSyncing] = useState(false);
   const exportData = () => {
-    const blob = new Blob([JSON.stringify(createBackup(), null, 2)], {
+    try {
+      downloadBackup();
+    } catch {
+      setError(true);
+      setNotice(en ? "Backup failed. Keep your data on this device and try again." : "Échec de la sauvegarde. Conservez vos données sur cet appareil et réessayez.");
+    }
+  };
+  const downloadBackup = () => {
+    const blob = new Blob([JSON.stringify(createBackup())], {
       type: "application/json",
     });
+    if (blob.size > 15_000_000) {
+      setError(true);
+      setNotice(en ? "This file exceeds the 15 MB import limit. Keep a copy of your data here." : "Ce fichier dépasse la limite d’import de 15 Mo. Gardez une copie de vos données ici.");
+    }
     const href = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = href;
     a.download = `ecriture-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
+    try { store.setItem("backup_prompt_after", String(Date.now() + 7 * 86400000)); } catch { /* Download is independent of reminder storage. */ }
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   };
   const restore = async (file?: File) => {
@@ -157,13 +172,28 @@ export function Settings({
       </section>
       <section className="panel settings-section">
         <div className="section-head">
+          <h2>{en ? "Offline practice" : "Pratique hors ligne"}</h2>
+        </div>
+        <p role="status">{({
+          ready: en ? "Ready offline on this device." : "Prêt pour la pratique hors ligne sur cet appareil.",
+          preparing: en ? "Downloading the writing library…" : "Téléchargement des sujets…",
+          update: en ? "Update ready. Close all app tabs and reopen to update." : "Mise à jour prête. Fermez tous les onglets puis rouvrez l’application.",
+          unavailable: en ? "Offline installation is unavailable here." : "Installation hors ligne indisponible ici.",
+          failed: en ? "Download failed. Reconnect and reload to try again." : "Échec du téléchargement. Reconnectez-vous et rechargez la page."
+        })[offline.status]}</p>
+        {offline.canInstall ? <button className="button secondary" onClick={offline.prompt}>{en ? "Install Écriture" : "Installer Écriture"}</button>
+          : offline.status === "ready" && <p className="footnote">{en ? "Use Install or Add to Home Screen in your browser menu if available." : "Dans le menu du navigateur, choisissez Installer ou Sur l’écran d’accueil si disponible."}</p>}
+        <p>{en ? "Writing, topics and saved reviews work offline. Sign-in, sync and AI feedback need an internet connection. Keep a backup before clearing site data." : "Rédactions, sujets et bilans enregistrés restent accessibles hors ligne. La connexion au compte, la synchronisation et les bilans IA nécessitent Internet. Exportez une sauvegarde avant d’effacer les données du site."}</p>
+      </section>
+      <section className="panel settings-section">
+        <div className="section-head">
           <h2>{en ? "Your practice data" : "Vos données de pratique"}</h2>
           <ShieldCheck size={21} />
         </div>
         <p>
           {en
-            ? "Backups include writing, the current draft and learning progress from this workspace. Importing a backup adds its contents here."
-            : "Les sauvegardes incluent les rédactions, le brouillon et la progression de cet espace. Importer une sauvegarde ajoute son contenu ici."}
+            ? "Backups include writing, your draft, phrases, study plan and review history. Imports keep your current draft, settings and existing phrase cues."
+            : "Les sauvegardes incluent rédactions, brouillon, expressions, programme et progression. L’import conserve votre brouillon actuel, vos réglages et les indices déjà enregistrés."}
         </p>
         <div className="row wrap">
           <button className="button secondary" onClick={exportData}>

@@ -1,3 +1,4 @@
+import { DailyCoach } from "../components/StudyCoach";
 import { TaskArt } from "../components/TaskArt";
 import React, { useState } from "react";
 import {
@@ -53,6 +54,13 @@ export const Home: React.FC<{
   const en = language === "en";
   const [selected, setSelected] = useState<QuestionEntry | null>(null);
   const progress = selected ? progressBySet.get(selected.id) : undefined;
+  const [backupDue, setBackupDue] = useState(() => {
+    try {
+      const after = Number(store.getItem("backup_prompt_after"));
+      return after ? Date.now() >= after : submissions.length >= 5;
+    } catch { return false; }
+  });
+  const [hasDrill, setHasDrill] = useState(false);
   const [drawError, setDrawError] = useState(false);
   const draw = async () => {
     try {
@@ -95,6 +103,7 @@ export const Home: React.FC<{
           </button>
         </div>
       )}
+      <DailyCoach submissions={submissions} en={en} drill={hasDrill} onPractice={onPractice} onProgress={onProgress} />
       <div className="study-options">
         <section className="study-tasks">
           <header>
@@ -150,7 +159,15 @@ export const Home: React.FC<{
           </button>
         </section>
       </div>
-      <CorrectionDrill en={en} />
+      {backupDue && !!submissions.length && <div className="row wrap notice">
+        <span>{en ? "Keep a copy of your writing and study progress." : "Gardez une copie de vos rédactions et de votre progression."}</span>
+        <a href="#/settings" className="text-button">{en ? "Backup settings" : "Réglages de sauvegarde"}</a>
+        <button className="text-button" onClick={() => {
+          setBackupDue(false);
+          try { store.setItem("backup_prompt_after", String(Date.now() + 7 * 86400000)); } catch { /* Dismiss for this visit. */ }
+        }}>{en ? "Remind me in a week" : "Me le rappeler dans une semaine"}</button>
+      </div>}
+      <CorrectionDrill en={en} onReady={setHasDrill} />
       {!!submissions.length && (
         <section className="panel simple-recent">
           <div className="section-head">

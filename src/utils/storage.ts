@@ -16,7 +16,7 @@ export function submissionStorage(store: WorkspaceStorage) {
     }
   }
 
-  function saveSubmission(result: ExamResult): ExamResult {
+  function saveSubmission(result: ExamResult): ExamResult | null {
     const submissions = getStoredSubmissions();
 
     const dateFormatted = new Date().toLocaleString('fr-FR', {
@@ -39,6 +39,7 @@ export function submissionStorage(store: WorkspaceStorage) {
       store.setItem(STORAGE_KEY, JSON.stringify(updated));
     } catch (e) {
       console.error('Error saving submission to localStorage:', e);
+      return null;
     }
 
     return newSubmission;
@@ -80,11 +81,8 @@ export function submissionStorage(store: WorkspaceStorage) {
   }
 
   function syncStoredSubmissions(submissions: ExamResult[]): void {
-    try {
-      store.setItem(STORAGE_KEY, JSON.stringify(submissions));
-    } catch (e) {
-      console.error('Error syncing submissions to localStorage:', e);
-    }
+    // The caller must report failed writes and allow a retry.
+    store.setItem(STORAGE_KEY, JSON.stringify(submissions));
   }
   return { getStoredSubmissions, saveSubmission, updateStoredSubmission, deleteStoredSubmission, clearSubmissions, syncStoredSubmissions };
 }

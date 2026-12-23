@@ -5,7 +5,7 @@ import { useWorkspace } from "../context/WorkspaceContext";
 import type { MistakeItem } from "../types/aiEvaluation";
 import { correctionQueue, matchesCorrection, scheduleCorrection } from "../utils/correctionDrill";
 
-export function CorrectionDrill({ en, focus }: { en: boolean; focus?: { cards: (MistakeItem & { answer: string })[]; description: string } }) {
+export function CorrectionDrill({ en, focus, onReady }: { en: boolean; onReady?: (ready: boolean) => void; focus?: { cards: (MistakeItem & { answer: string })[]; description: string } }) {
   const { store, getStoredMistakes } = useWorkspace();
   const [queue, setQueue] = useState<ReturnType<typeof correctionQueue>>({ cards: [], total: 0, reviews: 0, next: null });
   const [nextDate, setNextDate] = useState<number | null>(null);
@@ -49,6 +49,10 @@ export function CorrectionDrill({ en, focus }: { en: boolean; focus?: { cards: (
   useEffect(() => {
     if (stage === "active") field.current?.focus();
   }, [stage, index]);
+
+  useEffect(() => {
+    onReady?.(!readError && queue.total > 0 && stage !== "done");
+  }, [readError, queue.total, stage, onReady]);
 
   function check(reveal: boolean) {
     if (matched !== null || !current) return;

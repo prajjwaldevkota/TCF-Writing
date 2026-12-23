@@ -90,3 +90,33 @@ assert.equal(aliceHistory.getStoredSubmissions()[0].pendingAccountSave, false);
 assert.deepEqual(backupStorage(bob).createBackup().submissions, bobBefore);
 await syncAccountHistory(guest);
 console.log("PASS: isolated accounts, guests, backups, legacy records, delayed sync, offline retry and concurrent progress edits.");
+
+const { PHRASES, phraseList } = await import(moduleUrl("src/utils/workspaceStorage.ts"));
+const phrases = phraseList([{text:"  D’abord ",cue:"first"}, {text:"D'abord",cue:"begin"}, {text:9}, null]);
+assert.equal(phrases.length,1);
+alice.setItem(PHRASES, JSON.stringify(phrases));
+assert.deepEqual(backupStorage(guest).createBackup().phrases, []);
+const copy = backupStorage(alice).createBackup();
+assert.deepEqual(copy.phrases, phrases);
+const restored = workspaceStorage("restored");
+const phraseBackup = { ...copy, submissions: [], draft: null };
+backupStorage(restored).importBackup(phraseBackup);
+backupStorage(restored).importBackup(phraseBackup);
+assert.deepEqual(JSON.parse(restored.getItem(PHRASES)), phrases);
+const extra = phraseList([{text:"En revanche",cue:"contrast"}]);
+const both = mergeProgress({}, {[PHRASES]: JSON.stringify(phrases)}, {[PHRASES]:JSON.stringify(extra)});
+assert.deepEqual(JSON.parse(both[PHRASES]),[...extra,...phrases]);
+restored.setItem("ecriture_personal_notes", "new note");
+restored.setItem("tcf_user_target_goal_v1", "new goal");
+backupStorage(restored).importBackup({...phraseBackup,notes:"old",target:"old",coachDate:"2027-03-12",coachMinutes:"25"});
+assert.equal(restored.getItem("ecriture_personal_notes"),"new note");
+assert.equal(restored.getItem("tcf_user_target_goal_v1"),"new goal");
+assert.equal(restored.getItem("coach_date"),"2027-03-12");
+assert.equal(restored.getItem("coach_minutes"),"25");
+const full = submissionStorage({...alice,setItem(){throw Error("quota");}});
+assert.throws(()=>full.syncStoredSubmissions([]),/quota/);
+const logError = console.error;
+try {
+  console.error = () => {};
+  assert.equal(full.saveSubmission({id:"same-id",answers:{task1:"updated"}}),null);
+} finally { console.error = logError; }

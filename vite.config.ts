@@ -5,6 +5,8 @@ import { handler as evaluateHandler } from "./api/evaluate";
 import { handler as evaluationWorkerHandler } from "./api/evaluation-worker";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -87,6 +89,24 @@ export default defineConfig(({ mode }) => {
         configurePreviewServer: installGeminiRoute,
       },
       react(),
+      {
+        name: "offline-writing",
+        apply: "build",
+        writeBundle(options, bundle) {
+          const dir = options.dir!;
+          const files = [
+            "index.html", "theme-init.js", "manifest.webmanifest", "brand-mark.svg",
+            "exam-paper.svg", "app-192.png", "app-512.png",
+            ...Object.keys(bundle).filter(name => /^assets\/[^/]+\.(js|css|json)$/.test(name)),
+          ].sort();
+          const worker = readFileSync("scripts/offline-worker.js", "utf8");
+          const version = createHash("sha256").update(worker);
+          for (const name of files) version.update(name).update(readFileSync(path.join(dir, name)));
+          const cache = "ecriture-shell-" + version.digest("hex").slice(0, 20);
+          const header = `const CACHE_NAME = ${JSON.stringify(cache)}, FILES = ${JSON.stringify(files.map(f => "/" + f))};\n`;
+          writeFileSync(path.join(dir, "sw.js"), header + worker);
+        },
+      },
     ],
     base: "./",
     build: {

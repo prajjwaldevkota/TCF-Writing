@@ -1,3 +1,4 @@
+import { Readiness } from "../components/StudyCoach";
 import { useBrowseScroll, useBrowseState } from "../utils/browseState";
 import { PracticeModes } from "../components/PracticeModes";
 import { useState } from "react";
@@ -49,10 +50,6 @@ export function Progress({
       const keys = practicedKeys(s);
       return keys.length === 1 && taskGrade(s.aiEvaluation, keys[0]);
     });
-  const history = [...submissions]
-    .filter((s) => s.aiEvaluation?.pedagogical?.mock_projection)
-    .sort((a, b) => resultTimestamp(a) - resultTimestamp(b))
-    .slice(-6);
   return (
     <div className="page-enter student-progress">
       <div className="page-heading">
@@ -70,6 +67,7 @@ export function Progress({
         </div>
       </div>
       <div id="practice-summary"><PracticeTracker submissions={submissions} /></div>
+      <Readiness submissions={submissions} en={en} onOpen={onOpen} />
       <div className="stat-grid">
         {[
           {
@@ -137,27 +135,6 @@ export function Progress({
                   : "Lire le bilan et ses preuves"}
                 <ArrowUpRight size={15} />
               </button>
-              {history.length > 1 && (
-                <div
-                  className="range-history"
-                  aria-label={
-                    en ? "Recent NCLC estimates" : "Estimations NCLC récentes"
-                  }
-                >
-                  {history.map((s) => {
-                    const p = s.aiEvaluation!.pedagogical!.mock_projection!;
-                    return (
-                      <button key={s.id} onClick={() => onOpen(s)}>
-                        <span>
-                          NCLC {p.lower === 3 ? "<4" : p.lower}–
-                          {p.upper === 10 ? "10+" : p.upper}
-                        </span>
-                        <small>{formatSessionDate(s, language)}</small>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </>
           ) : latestTask ? (
             <>

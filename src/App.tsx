@@ -1,3 +1,4 @@
+import { useOnline } from "./utils/offline";
 import { useBrowseState } from "./utils/browseState";
 import { useWorkspace, WorkspaceProvider } from "./context/WorkspaceContext";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
@@ -72,6 +73,7 @@ function WebsiteAnalytics() {
 }
 
 function MainRouter() {
+  const online = useOnline();
   const { getStoredSubmissions, saveSubmission, updateStoredSubmission, loadPracticeSession, savePracticeSession, saveEvaluationMistakes, store } = useWorkspace();
   const { user, userName, isConfigured, isPasswordRecovery } = useAuth();
   const { language } = useLanguage();
@@ -262,7 +264,7 @@ function MainRouter() {
   };
   const finish = (result: ExamResult): boolean => {
     const saved = saveSubmission({ ...result, pendingAccountSave: Boolean(user && isConfigured) });
-    if (!getStoredSubmissions().some((s) => s.id === saved.id)) {
+    if (!saved) {
       setNotice(
         en
           ? "Your response could not be saved. Keep this page open and export a backup."
@@ -371,7 +373,10 @@ function MainRouter() {
 
   return (
     <AppLayout view={view} onNavigate={navigate} name={name} hasDraft={!!draft}>
-      {progressError && <p className="notice warning" role="status">{en
+      {!online && <p className="notice" role="status">{en
+        ? "Offline. You can write and practise here. Reconnect for AI feedback and account sync."
+        : "Hors ligne. Vous pouvez écrire et réviser ici. Reconnectez-vous pour le bilan IA et la synchronisation."}</p>}
+      {online && progressError && <p className="notice warning" role="status">{en
         ? "Learning progress sync is unavailable. Changes are saved on this device. Retry in Settings."
         : "La synchronisation de votre progression est indisponible. Les changements sont enregistrés sur cet appareil. Réessayez dans les réglages."}</p>}
       {notice && (

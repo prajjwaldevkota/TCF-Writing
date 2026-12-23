@@ -1,3 +1,4 @@
+import { PhraseBank } from "../components/PhraseBank";
 import { CorrectionQuiz } from "../components/CorrectionQuiz";
 import { CorrectionPassage } from "../components/CorrectionPassage";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -111,6 +112,7 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
           {mastered} / {mistakes.length} {en ? "reviewed" : "revues"}
         </span>
       </div>
+      <PhraseBank en={en} />
       {notice && <p className="notice" role="status">{notice}</p>}
       {!!mistakes.length && <details className="study-details">
         <summary>{en ? "Manage reviewed corrections" : "Gérer les corrections revues"}</summary>

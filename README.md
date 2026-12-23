@@ -162,3 +162,17 @@ The practice flow is checked in isolated Brave browser sessions, using synthetic
 AI fixtures for retry and failure paths. Live grading is not a calibration study.
 Account sync and deployed configuration require verification in your own
 Supabase/Vercel environment.
+
+## Coaching and offline study
+
+On Home, choose your available time and optionally set an exam date. Progress
+shows recent NCLC 7 ranges and verified recurring errors. Open Corrections to
+save a French phrase with a recall cue, or save an excerpt from a reviewed
+correction or example. The study tools use existing data without new AI calls.
+
+Open Settings on the production build to check offline readiness or install
+the app where supported. Load it online first. Sign-in, grading and account
+sync require connectivity. Export a backup before clearing browser storage.
+
+See [MAINTENANCE.md](MAINTENANCE.md) for the release checklist, architecture,
+backup recovery, database tables and provider troubleshooting.

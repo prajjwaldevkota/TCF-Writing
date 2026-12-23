@@ -1,3 +1,5 @@
+import { useOnline } from "../utils/offline";
+import { SavePhrase } from "../components/PhraseBank";
 import { taskGrade } from "../utils/taskGrade";
 import { CorrectionPassage } from "../components/CorrectionPassage";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -60,6 +62,7 @@ export function Results({
   const keys = result.isPracticeMode ? practicedKeys(result) : TASK_KEYS;
   const [active, setActive] = useState<TaskKey>(initialTask && keys.includes(initialTask) ? initialTask : keys[0] || "task1");
   const [section, setSection] = useState<"feedback" | "answer" | "corrections" | "examples" | null>(null);
+  const online = useOnline();
   const [busy, setBusy] = useState(false);
   const [retryAttempt, setRetryAttempt] = useState(0);
   const [background, setBackground] = useState(() => hasPendingEvaluationJob(result.id, user?.id));
@@ -111,6 +114,10 @@ export function Results({
     result.isPracticeMode ? keys : ["task1", "task2", "task3"],
   );
   const review = async (force = false, resume = false) => {
+    if (!online) {
+      setError(en ? "Reconnect to request feedback." : "Reconnectez-vous pour demander un bilan.");
+      return;
+    }
     if (!user) {
       setError(
         en
@@ -153,11 +160,11 @@ export function Results({
     return () => window.removeEventListener("tcf-review-queued", queued);
   }, [result.id, user?.id]);
   useEffect(() => {
-    if (authLoading || !user) return;
+    if (authLoading || !user || !online) return;
     // Resuming a saved job reads its existing result; it never creates a new
     // evaluation just because the learner opened this page.
     if (hasPendingEvaluationJob(result.id, user?.id)) void review(true, true);
-  }, [result.id, authLoading, user?.id]);
+  }, [result.id, authLoading, user?.id, online]);
   const requirement = result.combination.tasks[active];
   const { word_count: words, whitespace_count, borderline } = taskWordCount(result.answers[active], requirement.minWords, requirement.maxWords);
   const fullMock = !result.isPracticeMode && TASK_KEYS.every(key => chosen?.evaluated_tasks?.includes(key));
@@ -191,7 +198,7 @@ export function Results({
       {(chosen || !result.isPracticeMode) && (
         <div className="submission-actions" role="group" aria-label={en ? "Submission actions" : "Actions sur la copie"}>
           {chosen && (
-            <button className="button primary" disabled={busy || authLoading}
+            <button className="button primary" disabled={!online || busy || authLoading}
               onClick={() => void review(true)}>
               {busy ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />}
               {busy ? (en ? "Reviewing…" : "Analyse en cours…")
@@ -368,7 +375,7 @@ export function Results({
             <div className="review-provider-actions">
               <button
                 className="button primary"
-                disabled={!!busy}
+                disabled={!online || busy}
                 onClick={() => void review()}
               >
                 {busy ? (
@@ -584,6 +591,7 @@ export function Results({
                     {m.corrected_text}
                   </p>
                   <p>{m.explanation}</p>
+                  <SavePhrase key={m.corrected_text} text={m.corrected_text} en={en} />
                 </article>
               ))}
             </div>
@@ -617,6 +625,7 @@ export function Results({
                   : "Exemple de travail, sans niveau certifié. Essayez d’abord de réécrire votre propre texte."}
               </p>
               <p>{feedback.model_answer}</p>
+              <SavePhrase key={feedback.model_answer} text={feedback.model_answer} en={en} />
             </details>
           )}
           {feedback.model_answer_warning && (

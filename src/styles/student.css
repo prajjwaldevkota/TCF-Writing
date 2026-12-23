@@ -341,3 +341,45 @@ body { font-family:var(--reading-font); }
 .source-pair strong { font-size:.85rem; color:var(--muted); }
 .feedback-evidence .source-pair blockquote { margin:.4rem 0 .85rem; padding-left:.85rem; border-left:3px solid var(--warning-border); font:1.05rem/1.55 Georgia,serif; color:var(--ink); }
 .feedback-evidence .source-pair blockquote:last-child { border-color:var(--accent); }
+
+/* Study plan, readiness and phrase practice */
+.daily-coach, .readiness, .phrase-bank { padding:1.15rem 1.35rem; min-width:0; overflow-wrap:anywhere; }
+.study-home .daily-coach { margin:0; display:grid; gap:.8rem; }
+.coach-controls, .plan-actions, .phrase-line { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; }
+.coach-controls h2, .readiness h2 { font:650 1.15rem/1.35 var(--reading-font); margin-right:auto; color:var(--ink); }
+.coach-controls label, .phrase-form label, .phrase-recall label { font-size:.92rem; font-weight:550; color:var(--text); }
+.coach-controls :is(input,select), .phrase-form input, .phrase-recall input {
+  max-width:100%; border:1px solid var(--line); background:var(--surface); color:var(--ink);
+  border-radius:8px; padding:.55rem .7rem; font:inherit; min-width:0;
+}
+.coach-controls input { margin-left:.3rem; }
+.daily-coach > .text-button { justify-self:start; text-align:left; }
+.plan-actions > * { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.55rem; padding:.68rem 1rem; border-radius:9px; background:var(--surface-muted); color:var(--ink); font-weight:600; }
+.plan-actions > :last-child { background:var(--accent); color:var(--primary-contrast,#fff); }
+.plan-actions > *:hover, .range-strip button:hover { text-decoration:underline; }
+.readiness { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:1rem; }
+.readiness > div { display:grid; align-content:start; min-width:0; gap:.6rem; }
+.readiness > div + div { border-left:1px solid var(--line); padding-left:1.5rem; }
+.range-strip { display:flex; gap:.35rem; flex-wrap:wrap; }
+.range-strip button { padding:.5rem .65rem; background:var(--surface-muted); border-radius:7px; color:var(--ink); font-variant-numeric:tabular-nums; }
+.range-strip button small { display:block; font-size:.75rem; color:inherit; }
+.range-strip .met { background:var(--accent); color:var(--primary-contrast,#fff); }
+.range-strip .overlap { box-shadow:inset 0 -3px #c69754; }
+.phrase-bank { margin-bottom:1rem; }
+.phrase-bank summary, .save-phrase summary, .readiness summary { cursor:pointer; font-weight:600; color:var(--teal); }
+.save-phrase summary svg { display:inline; margin-right:.45rem; }
+.phrase-form, .phrase-recall { display:grid; gap:.85rem; margin:1rem 0; justify-items:start; }
+.phrase-form label, .phrase-recall label { width:100%; min-width:0; }
+.phrase-form input, .phrase-recall input { display:block; width:100%; margin-top:.35rem; font-size:1rem; }
+.phrase-line { justify-content:space-between; border-top:1px solid var(--line); padding-top:.8rem; margin-top:.8rem; }
+.phrase-line > div { min-width:0; flex:1; }
+@media(min-width:850px) {
+  .phrase-bank .phrase-form { grid-template-columns:1fr 1fr auto; align-items:end; }
+  .phrase-form small { grid-column:1/-1; }
+}
+@media(max-width:720px) {
+  .readiness { grid-template-columns:1fr; }
+  .readiness > div + div { border:0; border-top:1px solid var(--line); padding:1rem 0 0; }
+  .plan-actions > * { width:100%; }
+  .daily-coach, .readiness, .phrase-bank { padding:1rem; }
+}

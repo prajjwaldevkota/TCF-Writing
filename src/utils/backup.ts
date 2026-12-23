@@ -1,4 +1,4 @@
-import { mergeDrills, type WorkspaceStorage } from "./workspaceStorage";
+import { mergeDrills, phraseList, PHRASES, type WorkspaceStorage } from "./workspaceStorage";
 import type { ExamResult } from "../types/exam";
 import { submissionStorage, mergeSubmissions } from "./storage";
 import { DRAFT_KEY, TASK_KEYS, isPracticeSession } from "./practice";
@@ -32,7 +32,10 @@ export function backupStorage(store: WorkspaceStorage) {
     };
     return {
       app: "ecriture",
-      version: 4,
+      version: 5,
+      coachMinutes: store.getItem("coach_minutes"),
+      coachDate: store.getItem("coach_date"),
+      phrases: phraseList(read(PHRASES)),
       notes: store.getItem("ecriture_personal_notes"),
       target: store.getItem("tcf_user_target_goal_v1"),
       exportedAt: new Date().toISOString(),
@@ -50,7 +53,7 @@ export function backupStorage(store: WorkspaceStorage) {
     if (
       !data ||
       data.app !== "ecriture" ||
-      ![1, 2, 3, 4].includes(data.version) ||
+      ![1, 2, 3, 4, 5].includes(data.version) ||
       !Array.isArray(data.submissions) ||
       !data.submissions.every(isSubmission)
     )
@@ -67,8 +70,15 @@ export function backupStorage(store: WorkspaceStorage) {
     const updates: Record<string, string> = {
       tcf_exam_submissions_v1: JSON.stringify(combined),
     };
-    if (typeof data.notes === "string") updates.ecriture_personal_notes = data.notes;
-    if (typeof data.target === "string") updates.tcf_user_target_goal_v1 = data.target;
+    if (typeof data.coachMinutes === "string" && ["15","20","25","30","45","60"].includes(data.coachMinutes)
+        && store.getItem("coach_minutes") === null) updates.coach_minutes = data.coachMinutes;
+    if (typeof data.coachDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(data.coachDate)
+        && Number.isFinite(Date.parse(data.coachDate)) && store.getItem("coach_date") === null)
+      updates.coach_date = data.coachDate;
+    if (Array.isArray(data.phrases))
+      updates[PHRASES] = JSON.stringify(phraseList(data.phrases, readArray(PHRASES)));
+    if (typeof data.notes === "string" && store.getItem("ecriture_personal_notes") === null) updates.ecriture_personal_notes = data.notes;
+    if (typeof data.target === "string" && store.getItem("tcf_user_target_goal_v1") === null) updates.tcf_user_target_goal_v1 = data.target;
     // Keep deletions when restoring practice data on another browser, so saved
     // feedback cannot silently repopulate corrections the learner removed.
     if (data.mistakeLifecycle && typeof data.mistakeLifecycle === "object") {

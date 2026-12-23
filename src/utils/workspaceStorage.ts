@@ -1,6 +1,26 @@
 export type WorkspaceStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export type ProgressData = Record<string, string>;
+export const PHRASES = "tcf_phrases_v1";
+export interface Phrase { id: string; text: string; cue: string }
+
+export function phraseList(...lists: unknown[]): Phrase[] {
+  const phrases = new Map<string, Phrase>();
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const entry of list) {
+      if (typeof entry?.text !== "string" || typeof entry.cue !== "string") continue;
+      const text = entry.text.trim().normalize("NFC").replace(/\s+/gu, " ");
+      const cue = entry.cue.trim();
+      if (!text || text.length > 500 || !cue || cue.length > 500) continue;
+      const id = text.toLowerCase().replace(/[’‘]/gu, "'");
+      phrases.set(id, { id, text, cue });
+    }
+  }
+  return [...phrases.values()];
+}
+
 const progressKeys = new Set([
+  PHRASES,
   "tcf_favorite_topics", "tcf_user_target_goal_v1", "ecriture_personal_notes",
   "tcf_saved_mistakes_v1", "tcf_reviewed_corrections", "tcf_mistake_lifecycle_v1",
 ]);
@@ -102,7 +122,7 @@ export function mergeProgress(base: ProgressData, local: ProgressData, remote: P
     if (base[key] === local[key]) continue;
     if (local[key] === undefined) {
       // Removing a list clears items from this device's snapshot. Keep concurrent additions.
-      if (remote[key] && remote[key] !== base[key] && ["tcf_favorite_topics", "tcf_saved_mistakes_v1", "tcf_reviewed_corrections"].includes(key)) {
+      if (remote[key] && remote[key] !== base[key] && [PHRASES, "tcf_favorite_topics", "tcf_saved_mistakes_v1", "tcf_reviewed_corrections"].includes(key)) {
         const remaining = mergeList(JSON.parse(base[key]), [], JSON.parse(remote[key]));
         if (remaining.length) {
           merged[key] = JSON.stringify(remaining);
