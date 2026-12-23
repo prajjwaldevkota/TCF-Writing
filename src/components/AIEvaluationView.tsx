@@ -56,10 +56,6 @@ const LegacyAIEvaluationView: React.FC<AIEvaluationViewProps> = ({
   const userText = userAnswers?.[activeTaskKey] || '';
   const currentWordCount = wordCounts?.[activeTaskKey] || countFrenchWords(userText);
 
-  const isWithinWordTarget = taskReq
-    ? currentWordCount >= taskReq.minWords && currentWordCount <= taskReq.maxWords
-    : true;
-
   const handleCopyModel = (text: string) => {
     if (!text) return;
     navigator.clipboard.writeText(text);

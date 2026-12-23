@@ -1,7 +1,7 @@
 import { CorrectionQuiz } from "../components/CorrectionQuiz";
 import { CorrectionPassage } from "../components/CorrectionPassage";
 import { useWorkspace } from "../context/WorkspaceContext";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,

@@ -1,7 +1,7 @@
 import { useBrowseState, useBrowseScroll } from "../utils/browseState";
 import { TASK_KEYS } from "../utils/practice";
 import type { TaskKey } from "../types/exam";
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { BookOpen, Search, ArrowUpRight } from "lucide-react";
 import source from "../data/writingTemplates.md?raw";
 import {

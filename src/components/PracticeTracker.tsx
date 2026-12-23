@@ -1,4 +1,3 @@
-import React from "react";
 import { CalendarDays, ArrowUpRight } from "lucide-react";
 import type { ExamResult } from "../types/exam";
 import { practiceSummary } from "../utils/practice";

@@ -16,7 +16,7 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import type { ExamResult, TaskKey } from "../types/exam";
+import type { ExamResult } from "../types/exam";
 import { PracticeSession, sessionElapsed, TASK_INFO, TASK_KEYS } from "../utils/practice";
 import { countFrenchWords, formatTime } from "../utils/wordCount";
 import { cleanDocumentText, normalizeParagraphText } from "../utils/cleanText";

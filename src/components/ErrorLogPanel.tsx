@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useLanguage } from "../context/LanguageContext";

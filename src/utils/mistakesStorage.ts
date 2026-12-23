@@ -1,5 +1,5 @@
 import type { WorkspaceStorage } from "./workspaceStorage";
-import { AIEvaluation, MistakeItem, SavedMistake } from '../types/aiEvaluation';
+import { AIEvaluation, SavedMistake } from '../types/aiEvaluation';
 import { ExamResult, TaskKey } from '../types/exam';
 import { submissionStorage } from './storage';
 import { MISTAKES_STORAGE_KEY, notebookLifecycle, mistakeFingerprint } from './mistakeLifecycle';

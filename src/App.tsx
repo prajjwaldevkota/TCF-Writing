@@ -1,7 +1,7 @@
 import { useBrowseState } from "./utils/browseState";
 import { useWorkspace, WorkspaceProvider } from "./context/WorkspaceContext";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
-import React, { useSyncExternalStore, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { useSyncExternalStore, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { ThemeProvider } from "./context/ThemeContext";
 import { Home } from "./pages/Home";
 import { SplashScreen } from "./pages/SplashScreen";

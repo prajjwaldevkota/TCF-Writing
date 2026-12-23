@@ -222,7 +222,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signIn = async (email: string, pass: string) => {
     const normalized = email.trim().toLowerCase();
-    const cleanPass = pass.trim();
 
     recordUserEmail(normalized);
 

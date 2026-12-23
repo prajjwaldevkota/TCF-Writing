@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Check, Copy, ExternalLink, X } from "lucide-react";
 import type { ExamResult } from "../types/exam";
 import { useLanguage } from "../context/LanguageContext";
