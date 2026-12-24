@@ -614,15 +614,23 @@ export function Results({
           {feedback.model_answer && (
             <details className="model-answer" open>
               <summary>
-                {en
-                  ? "See an illustrative response"
-                  : "Voir un exemple de réponse"}
+                {feedback.model_answer_level
+                  ? en
+                    ? `See a ${feedback.model_answer_level} example, one level up`
+                    : `Voir un exemple de niveau ${feedback.model_answer_level}, un cran au-dessus`
+                  : en
+                    ? "See an illustrative response"
+                    : "Voir un exemple de réponse"}
                 <ChevronDown size={15} />
               </summary>
               <p className="footnote">
                 {en
-                  ? "A study example, not a certified level exemplar. Try revising your own response first."
-                  : "Exemple de travail, sans niveau certifié. Essayez d’abord de réécrire votre propre texte."}
+                  ? feedback.model_answer_level
+                    ? `Your ideas rewritten at ${feedback.model_answer_level}, the next level above your estimate. A study example, not a certified exemplar. Try revising your own response first.`
+                    : "A study example, not a certified level exemplar. Try revising your own response first."
+                  : feedback.model_answer_level
+                    ? `Vos idées reformulées au niveau ${feedback.model_answer_level}, juste au-dessus de votre estimation. Exemple de travail, sans niveau certifié. Essayez d’abord de réécrire votre propre texte.`
+                    : "Exemple de travail, sans niveau certifié. Essayez d’abord de réécrire votre propre texte."}
               </p>
               <p>{feedback.model_answer}</p>
               <SavePhrase key={feedback.model_answer} text={feedback.model_answer} en={en} />

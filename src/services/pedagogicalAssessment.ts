@@ -3,6 +3,11 @@ import { countFrenchWords } from '../utils/wordCount.js';
 import type { DimensionScore, MistakeItem } from '../types/aiEvaluation.js';
 
 export const LEVELS = ['A1 not achieved', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+/** The example targets one level above the learner's estimate (B2 when withheld). */
+export function modelAnswerTarget(best?: string | null): string {
+  const index = LEVELS.indexOf(best as typeof LEVELS[number]);
+  return index < 0 ? 'B2' : LEVELS[Math.min(index + 1, LEVELS.length - 1)];
+}
 
 export interface PedagogicalTask {
   task_fulfilment_audit?: { requirement: string; met: boolean; finding: string }[];
@@ -26,6 +31,7 @@ export interface PedagogicalTask {
   indicative_score: number | null; // /20 indicative score
   model_answer: string;
   model_answer_warning?: string;
+  model_answer_level?: string;
   validation_warnings?: string[];
   omitted_corrections?: number;
   corrections_incomplete?: boolean;
@@ -261,6 +267,8 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
         task.model_answer_warning=raw.feedback_language === 'en' ? 'Illustrative answer omitted: it did not meet the requested word range.' : 'Exemple omis : il ne respectait pas la plage de mots demandée.';
       }
     }
+    if (task.model_answer) task.model_answer_level = modelAnswerTarget(task.best_estimate);
+    else delete task.model_answer_level;
     if (task.range === null && (typeof task.withholding_reason !== 'string' || !task.withholding_reason.trim())) throw new Error('A withheld range requires a reason.');
     if (key === 'task3' && !missingSource && !blank && (!task.source_checks || ['document1', 'document2', 'comparison', 'reformulation'].some(k => typeof task.source_checks[k] !== 'string' || !task.source_checks[k].trim()))) throw new Error('Missing Task 3 source checks.');
     if (key !== 'task3' || missingSource || blank) task.source_checks = null;

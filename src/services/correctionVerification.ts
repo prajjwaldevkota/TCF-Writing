@@ -42,7 +42,7 @@ function verificationRequest(data: Record<string, unknown>, checkSources: boolea
     data.task1 && 'Task 1: message clarity, recipient and requested details.',
     data.task2 && 'Task 2: experience, progression and purposeful commentary.',
     data.task3 && 'Task 3: fidelity to both views, comparison and justified personal stance.',
-    'Accept only grammatical edits preserving meaning with correct classification and explanation. Separate genuine errors from optional improvements. After accepted edits quote remaining errors verbatim. Approve examples only if faithful, correct and task-compliant.',
+    'Accept only grammatical edits preserving meaning with correct classification and explanation. Separate genuine errors from optional improvements. After accepted edits quote remaining errors verbatim. Approve examples only if faithful, correct, task-compliant and at model_answer_level.',
     checkSources && sourceInstruction,
   ].filter(Boolean).join(' ');
   return {
@@ -130,7 +130,7 @@ export async function verifyCorrections(assessment: PedagogicalAssessment, resul
   const entries = keys.filter(key => !!result.answers[key]?.trim()).map(key => {
     const task = assessment.tasks[key]!;
     const original = result.answers[key];
-    return { key, task, data: { original, requirement: result.combination.tasks[key], model_answer: task.model_answer,
+    return { key, task, data: { original, requirement: result.combination.tasks[key], model_answer: task.model_answer, ...(task.model_answer ? { model_answer_level: task.model_answer_level } : {}),
       ...(key === 'task3' && task.source_checks ? { source_checks: task.source_checks } : {}),
       proposals: task.mistakes.map((m, index) => ({ ...m, index })) } };
   });
@@ -162,6 +162,7 @@ export async function verifyCorrections(assessment: PedagogicalAssessment, resul
     task.priorities = (task.priority_evidence ?? []).map(p => p.drill);
     if (task.model_answer && (!ok || !v.model_answer_ok)) {
       task.model_answer = '';
+      delete task.model_answer_level;
       task.model_answer_warning = en ? 'The example did not pass independent review.' : 'L’exemple n’a pas été validé à la seconde lecture.';
     }
     if (ok) {

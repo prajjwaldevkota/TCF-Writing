@@ -18,8 +18,10 @@ const diagnostic = (key: TaskKey) => object({
   ...(key === 'task3' && { source_checks: { ...object({ document1: string, document2: string, comparison: string, reformulation: string }), nullable: true } }),
   strengths: strings, priorities: array(object({ quote: string, error_type: string, drill: string })), risks: strings, feedback: string,
   mistakes: array(object({ kind: { ...string, enum: ['error','improvement'] }, severity: { ...string, enum: ['minor','major'] }, error_type: string, category: string, original_text: string, corrected_text: string, explanation: string })),
-  model_answer: string, withholding_reason: string,
+  withholding_reason: string,
   best_estimate: { ...level, nullable: true },
+  // Written after best_estimate so the example can target the next level up.
+  model_answer: string,
   range: { ...object({ lower: level, upper: level }), nullable: true },
 });
 
