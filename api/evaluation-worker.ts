@@ -1,6 +1,12 @@
 import { recordUsage } from "../server/aiUsage.js";
+import { VERIFICATION_MODEL } from "../server/geminiModels.js";
+import { verificationKey } from "../server/reviewCache.js";
 import { prepareReview } from "../server/reviewSubmission.js";
+import { reviewTransport } from "../server/reviewTransport.js";
 import { invalidGeminiKey, prepareGeminiRequest, isSingleTaskReview, gradingAttemptMs, singleTaskGradingMs } from "../server/geminiRequest.js";
+import { safeParseGeminiJson } from "../src/services/aiJson.js";
+import { verifyCorrections } from "../src/services/correctionVerification.js";
+import { validatePedagogicalAssessment } from "../src/services/pedagogicalAssessment.js";
 import { randomUUID } from "node:crypto";
 import {
   UUID, json, database, getJob, terminal, workerAuthorized, attemptPlan,
@@ -59,7 +65,8 @@ export async function handler(request: Request): Promise<Response> {
       return json({ ok: true });
     }
     const started = Date.now();
-    const gradingRequest = job.input.request ?? prepareReview(job.input.submission, job.input.combination)?.request;
+    const review = job.input.request ? null : prepareReview(job.input.submission, job.input.combination);
+    const gradingRequest = job.input.request ?? review?.request;
     if (!gradingRequest) {
       await update({ status: "failed", error_code: "invalid_submission" });
       return json({ ok: true });
@@ -103,7 +110,41 @@ export async function handler(request: Request): Promise<Response> {
       code = type === "TimeoutError" || type === "AbortError" ? "timeout" : "network_error";
     }
     if (payload && typeof payload === "object") {
-      await update({ status: "completed", response: job.input.request ? payload : gradingOutput(payload), model: attempt.model, key_source: attempt.source, error_code: null,
+      let savedResponse: Record<string, unknown> = job.input.request ? (payload as Record<string, unknown>) : gradingOutput(payload);
+      if (!job.input.request && review) {
+        try {
+          const candidate = (payload as any)?.candidates?.[0];
+          if (!(payload as any)?.promptFeedback?.blockReason && candidate?.finishReason === "STOP") {
+            const rawText = (Array.isArray(candidate.content?.parts) ? candidate.content.parts : [])
+              .filter((p: any) => !p?.thought && typeof p?.text === "string").map((p: any) => p.text).join("");
+            const assessment = validatePedagogicalAssessment(safeParseGeminiJson(rawText), review.keys, review.result, true, attempt.model);
+            // Complete Pass 2 inside the worker when enough QStash delivery budget (150s) remains.
+            const workerVerifyDeadline = started + 125_000;
+            if (assessment.feedback_language === review.language && Date.now() + 10_000 < workerVerifyDeadline) {
+              let checked: { key: string; verdict: unknown } | undefined;
+              await verifyCorrections(assessment, review.result, review.keys, async verification => {
+                const key = verificationKey(attempt.model, verification, review.rubricVersion);
+                const verifiedAttempt = await reviewTransport(request, verification, VERIFICATION_MODEL, "verification", workerVerifyDeadline, single);
+                if (verifiedAttempt?.response.ok) {
+                  const vPayload = await verifiedAttempt.response.json();
+                  const vCand = vPayload?.candidates?.[0];
+                  if (!vPayload?.promptFeedback?.blockReason && vCand?.finishReason === "STOP") {
+                    const vText = vCand.content.parts.filter((p: any) => !p.thought).map((p: any) => p.text).join("");
+                    checked = { key, verdict: safeParseGeminiJson(vText) };
+                    return checked.verdict;
+                  }
+                }
+                throw new Error("verification_unavailable");
+              });
+              const allVerified = review.keys.every(k => !review.result.answers[k]?.trim() || assessment.tasks[k]?.corrections_checked);
+              if (allVerified && checked) savedResponse = { ...savedResponse, verification: checked };
+            }
+          }
+        } catch {
+          // Keep the completed Pass 1 grade; /api/gemini retries Pass 2 on demand if needed.
+        }
+      }
+      await update({ status: "completed", response: savedResponse, model: attempt.model, key_source: attempt.source, error_code: null,
         cache_key: cacheableResponse(payload) ? job.cache_key || null : null,
         // The browser must accept the evidence-validated assessment before
         // this completed provider response becomes a reusable cache entry.
@@ -121,13 +162,22 @@ export async function handler(request: Request): Promise<Response> {
     });
     // Receiving HTTP headers is not a completed response. A deadline/network
     // failure while reading a 200 response body still needs queue fallback.
+    const rawDead = (job.response as { deadKeys?: unknown } | null)?.deadKeys;
+    const priorDead: string[] = Array.isArray(rawDead)
+      ? rawDead.filter((k): k is string => k === "primary" || k === "backup")
+      : [];
+    const keyRejected = invalidKey || status === 401 || status === 403;
+    const deadKeys = keyRejected && !priorDead.includes(attempt.source)
+      ? [...priorDead, attempt.source] : priorDead;
     let next = job.next_step + 1;
-    const backupNext = plan[next]?.model === attempt.model;
+    const backupNext = plan[next]?.model === attempt.model && !deadKeys.includes(plan[next]?.source);
     const retryable = (invalidKey && backupNext) || code === "timeout" || code === "network_error" ||
       (code === "http_error" && [401, 403, 404, 429, 500, 502, 503, 504].includes(status));
     // Advance past the backup key when the model endpoint timed out or is overloaded.
     if (code === "timeout" || [502, 503, 504].includes(status))
       while (plan[next]?.model === attempt.model) next++;
+    // Never waste future model attempts on a credential that was already rejected.
+    while (next < plan.length && deadKeys.includes(plan[next].source)) next++;
     // A primary key quota delay does not apply to a distinct backup credential.
     if (status === 429 && plan[next]?.model === attempt.model) retryAfter = null;
     const nextDelivery = Date.now() + (retryAfter ?? 2) * 1000;
@@ -135,6 +185,7 @@ export async function handler(request: Request): Promise<Response> {
     await update({ status: exhausted ? "failed" : "retrying", next_step: next,
       error_code: code === "http_error" ? `provider_http_${status}` : code,
       model: attempt.model, key_source: attempt.source,
+      ...(deadKeys.length ? { response: { deadKeys } } : {}),
     });
     return exhausted ? json({ ok: true }) : json({ error: "retry_pending" }, 503,
       retryAfter ? { "Retry-After": String(Math.min(retryAfter, 3600)) } : {});

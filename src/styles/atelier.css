@@ -213,6 +213,9 @@ button, input, textarea, select { accent-color: var(--teal); }
 .review-reading-pane .correction-grid { grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); }
 .review-examples { padding: 1.1rem; }
 .review-examples .model-answer { margin-top: .8rem; }
+.model-answer-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.model-answer-body { display: grid; gap: .75rem; margin: .75rem 0; line-height: 1.65; white-space: pre-line; }
+.model-answer-body p { margin: 0; }
 .task-audit > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .35rem; margin-block: .7rem; }
 .task-audit small { color: var(--muted); }
 .task-audit p { grid-column: 1/-1; }

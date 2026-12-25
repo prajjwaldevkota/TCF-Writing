@@ -150,6 +150,7 @@ export async function queueEvaluation(input: {
       window.dispatchEvent(new CustomEvent("tcf-review-queued", { detail: {
         submissionId: input.result.id, owner: input.owner,
         retryAttempt: status === "retrying" ? attempts || 1 : 0,
+        stage: status === "queued" ? "queued" : "grading",
       } }));
   };
   notifyStatus(current.status, current.attempts);

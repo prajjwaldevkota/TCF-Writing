@@ -209,6 +209,20 @@ try {
     ["gemini-4-hydrogen", "primary-sentinel"],
   ]);
 
+  const deadPrimaryJob = requestBody();
+  await enqueue(deadPrimaryJob);
+  const deadStart = providerCalls.length;
+  providerResponses = [response({}, 401), timeout, response({ candidates: [] })];
+  for (const expectedStatus of [503, 503, 200]) {
+    assert.equal((await work(deadPrimaryJob.id)).status, expectedStatus);
+  }
+  assert.deepEqual(providerCalls.slice(deadStart).map(call => [
+    new URL(call.url).pathname.split("/").pop().split(":")[0], call.options.headers["x-goog-api-key"],
+  ]), [
+    ["gemini-helium", "primary-sentinel"], ["gemini-helium", "backup-sentinel"],
+    ["gemini-4-hydrogen", "backup-sentinel"],
+  ], "A rejected primary credential is skipped on subsequent fallback models");
+
   process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
   const lite = requestBody();
   await enqueue(lite);

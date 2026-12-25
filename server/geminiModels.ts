@@ -1,3 +1,4 @@
+export const VERIFICATION_MODEL = "gemini-3.6-flash";
 export const GEMINI_MODELS = [
   { id: "gemini-helium", label: "Gemini Helium" },
   { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },

@@ -11,6 +11,7 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
+  Copy,
   AlertCircle,
   FilePenLine,
   Loader2,
@@ -23,6 +24,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
 
 import { taskWordCount, formatTime } from "../utils/wordCount";
+import { normalizeParagraphText } from "../utils/cleanText";
 import { practicedKeys, TASK_INFO, TASK_KEYS } from "../utils/practice";
 import { withGeminiReview } from "../utils/reviewState";
 import { reviewSubmission, resumeSubmissionReview } from "../services/reviewWorkflow";
@@ -65,6 +67,8 @@ export function Results({
   const online = useOnline();
   const [busy, setBusy] = useState(false);
   const [retryAttempt, setRetryAttempt] = useState(0);
+  const [reviewStage, setReviewStage] = useState<"queued" | "grading" | "verifying" | undefined>(undefined);
+  const [copiedExample, setCopiedExample] = useState(false);
   const [background, setBackground] = useState(() => hasPendingEvaluationJob(result.id, user?.id));
   const [error, setError] = useState("");
   const locked = useRef(false);
@@ -131,6 +135,7 @@ export function Results({
     locked.current = true;
     setBusy(true);
     setRetryAttempt(0);
+    setReviewStage(undefined);
     setError("");
     try {
       const data = resume ? await resumeSubmissionReview(result, user.id) : await reviewSubmission(result, force, user.id);
@@ -154,6 +159,7 @@ export function Results({
       if (detail?.submissionId === result.id && detail.owner === user?.id) {
         setBackground(true);
         setRetryAttempt(detail.retryAttempt || 0);
+        if (detail.stage) setReviewStage(detail.stage);
       }
     };
     window.addEventListener("tcf-review-queued", queued);
@@ -234,7 +240,7 @@ export function Results({
         </section>
       )}
       {busy && (
-        <EvaluationStepper en={en} isBackground={background} retryAttempt={retryAttempt} />
+        <EvaluationStepper en={en} isBackground={background} retryAttempt={retryAttempt} stage={reviewStage} />
       )}
       {error && (
         <div ref={errorRef} className="notice warning" role="alert">
@@ -611,31 +617,65 @@ export function Results({
       {visibleSection === "examples" && feedback && (
         <section className="panel review-examples">
           <h3>{en ? "Examples for this task" : "Exemples pour cette tâche"}</h3>
-          {feedback.model_answer && (
-            <details className="model-answer" open>
-              <summary>
-                {feedback.model_answer_level
-                  ? en
-                    ? `See a ${feedback.model_answer_level} example, one level up`
-                    : `Voir un exemple de niveau ${feedback.model_answer_level}, un cran au-dessus`
-                  : en
-                    ? "See an illustrative response"
-                    : "Voir un exemple de réponse"}
-                <ChevronDown size={15} />
-              </summary>
-              <p className="footnote">
-                {en
-                  ? feedback.model_answer_level
-                    ? `Your ideas rewritten at ${feedback.model_answer_level}, the next level above your estimate. A study example, not a certified exemplar. Try revising your own response first.`
-                    : "A study example, not a certified level exemplar. Try revising your own response first."
-                  : feedback.model_answer_level
-                    ? `Vos idées reformulées au niveau ${feedback.model_answer_level}, juste au-dessus de votre estimation. Exemple de travail, sans niveau certifié. Essayez d’abord de réécrire votre propre texte.`
-                    : "Exemple de travail, sans niveau certifié. Essayez d’abord de réécrire votre propre texte."}
-              </p>
-              <p>{feedback.model_answer}</p>
-              <SavePhrase key={feedback.model_answer} text={feedback.model_answer} en={en} />
-            </details>
-          )}
+          {feedback.model_answer && (() => {
+            const exampleWords = taskWordCount(feedback.model_answer, requirement.minWords, requirement.maxWords).word_count;
+            const paragraphs = normalizeParagraphText(feedback.model_answer).split(/\n\n+/).filter(Boolean);
+            return (
+              <details className="model-answer" open>
+                <summary>
+                  {feedback.model_answer_level
+                    ? en
+                      ? `See a ${feedback.model_answer_level} example, one level up`
+                      : `Voir un exemple de niveau ${feedback.model_answer_level}, un cran au-dessus`
+                    : en
+                      ? "See an illustrative response"
+                      : "Voir un exemple de réponse"}
+                  <ChevronDown size={15} />
+                </summary>
+                <div className="model-answer-meta">
+                  <div className="row">
+                    {feedback.model_answer_level && (
+                      <span className="badge sage">
+                        {en ? `Target ${feedback.model_answer_level}` : `Cible ${feedback.model_answer_level}`}
+                      </span>
+                    )}
+                    <span className="badge neutral">
+                      {exampleWords} / {requirement.minWords}–{requirement.maxWords} {en ? "words" : "mots"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(normalizeParagraphText(feedback.model_answer));
+                      setCopiedExample(true);
+                      window.setTimeout(() => setCopiedExample(false), 2000);
+                    }}
+                  >
+                    {copiedExample ? <Check size={14} /> : <Copy size={14} />}
+                    {copiedExample
+                      ? en ? "Copied" : "Copié"
+                      : en ? "Copy example" : "Copier l’exemple"}
+                  </button>
+                </div>
+                <p className="footnote">
+                  {en
+                    ? feedback.model_answer_level
+                      ? `Your ideas rewritten at ${feedback.model_answer_level}, the next level above your estimate. A study example, not a certified exemplar. Try revising your own response first.`
+                      : "A study example, not a certified level exemplar. Try revising your own response first."
+                    : feedback.model_answer_level
+                      ? `Vos idées reformulées au niveau ${feedback.model_answer_level}, juste au-dessus de votre estimation. Exemple de travail, sans niveau certifié. Essayez d’abord de réécrire votre propre texte.`
+                      : "Exemple de travail, sans niveau certifié. Essayez d’abord de réécrire votre propre texte."}
+                </p>
+                <div className="model-answer-body">
+                  {(paragraphs.length ? paragraphs : [feedback.model_answer]).map((para, idx) => (
+                    <p key={idx}>{para}</p>
+                  ))}
+                </div>
+                <SavePhrase key={feedback.model_answer} text={feedback.model_answer} en={en} />
+              </details>
+            );
+          })()}
           {feedback.model_answer_warning && (
             <p className="footnote">{feedback.model_answer_warning}</p>
           )}

@@ -19,6 +19,11 @@ export async function requestReview(result: ExamResult, submission: ReturnType<t
   const en = submission.language === "en";
   if (!session?.access_token || (owner && session.user.id !== owner)) throw new Error(en
     ? "Sign in again to request feedback." : "Reconnectez-vous pour demander une correction.");
+  if (typeof window !== "undefined")
+    window.dispatchEvent(new CustomEvent("tcf-review-queued", { detail: {
+      submissionId: result.id, owner, retryAttempt: 0,
+      stage: queued ? "verifying" : "grading",
+    } }));
   const id = createLogRequestId();
   const response = await fetch("/api/gemini", {
     method: "POST", headers: { Authorization: "Bearer " + session.access_token, "Content-Type": "application/json", "X-TCF-Request-ID": id },

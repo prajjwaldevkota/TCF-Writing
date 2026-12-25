@@ -1,6 +1,7 @@
 import { limitedBody } from "../server/requestBody.js";
 import { reviewAccount } from "../server/reviewAuth.js";
 import { prepareReview } from "../server/reviewSubmission.js";
+import { VERIFICATION_MODEL } from "../server/geminiModels.js";
 import { reviewTransport } from "../server/reviewTransport.js";
 import { readDirectCache, saveReviewCache, verificationKey } from "../server/reviewCache.js";
 import { type EvaluationJob, getJob, hash, json, UUID, cacheFingerprint } from "../server/evaluationJobs.js";
@@ -104,7 +105,7 @@ export async function handler(request: Request): Promise<Response> {
         verificationHit = true;
         return saved.verdict;
       }
-      const attempt = await reviewTransport(request, verification, modelName, "verification", deadline, activeTaskKeys.length === 1);
+      const attempt = await reviewTransport(request, verification, VERIFICATION_MODEL, "verification", deadline, activeTaskKeys.length === 1);
       if (attempt?.response.ok) {
         checked = { key, verdict: parseCandidate(await attempt.response.json()) };
         return checked.verdict;

@@ -5,12 +5,14 @@ interface EvaluationStepperProps {
   en: boolean;
   isBackground?: boolean;
   retryAttempt?: number;
+  stage?: "queued" | "grading" | "verifying";
 }
 
 export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
   en,
   isBackground,
   retryAttempt = 0,
+  stage,
 }) => {
   const [seconds, setSeconds] = useState(0);
 
@@ -49,7 +51,15 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
   ];
 
   const currentStepIndex =
-    seconds < 4 ? 0 : seconds < 13 ? 1 : seconds < 24 ? 2 : 3;
+    stage === "queued"
+      ? 0
+      : stage === "verifying"
+        ? 3
+        : seconds < 4
+          ? 0
+          : seconds < 14
+            ? 1
+            : 2;
 
   return (
     <section
@@ -80,11 +90,15 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
         <span className="badge neutral">{seconds}s</span>
       </div>
 
-      {retryAttempt > 0 ? (
-        <p>{en
-          ? `Grading attempt ${retryAttempt} could not finish. Waiting for an automatic retry.`
-          : `La tentative de correction nº ${retryAttempt} a échoué. Une nouvelle tentative est prévue.`}</p>
-      ) : <ol className="eval-stepper-list">
+      {retryAttempt > 0 && (
+        <p className="eval-stepper-retry">
+          {en
+            ? `High demand on primary model — switching automatically (attempt ${retryAttempt + 1})…`
+            : `Forte demande sur le modèle principal — bascule automatique (tentative ${retryAttempt + 1})…`}
+        </p>
+      )}
+
+      <ol className="eval-stepper-list">
         {steps.map((step, idx) => {
           const isDone = idx < currentStepIndex;
           const isCurrent = idx === currentStepIndex;
@@ -111,7 +125,7 @@ export const EvaluationStepper: React.FC<EvaluationStepperProps> = ({
             </li>
           );
         })}
-      </ol>}
+      </ol>
 
       <div className="eval-stepper-foot">
         <ShieldCheck size={15} aria-hidden="true" />

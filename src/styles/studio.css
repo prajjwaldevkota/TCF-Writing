@@ -1243,6 +1243,14 @@ progress::-moz-progress-bar {
   font-size: 13px;
   margin-top: 2px;
 }
+.eval-stepper-retry {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--sand-surface, rgba(180, 130, 50, 0.08));
+  color: var(--ink);
+  font-size: 13px;
+}
 .eval-stepper-list {
   list-style: none;
   margin: 16px 0;
