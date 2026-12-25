@@ -98,7 +98,7 @@ try {
     calls[0].options.headers["x-goog-api-key"],
     "alternate-backup-sentinel",
   );
-  for (const status of [401, 403, 404, 429, 500, 502, 503, 504]) {
+  for (const status of [401, 403, 404, 429, 500]) {
     arrange("primary-sentinel", "backup-sentinel", [
       new Response("primary-sentinel", { status }),
       success(),
@@ -122,18 +122,17 @@ try {
   }
   arrange("primary-sentinel", "backup-sentinel", [
     new Response("primary-sentinel", { status: 504 }),
-    new Response("backup-sentinel", { status: 504 }),
   ]);
   const timeout = await handler(request());
   assert.equal(timeout.status, 504);
   assert.equal(timeout.headers.get("X-TCF-Error-Source"), "provider");
   assert.equal(timeout.headers.get("X-TCF-Model-Unavailable"), "1");
-  assert.equal(calls.length, 2, "Advance models after both Hydrogen keys fail");
+  assert.equal(calls.length, 1, "Advance models immediately on provider deadline/504");
   assert.equal(logged[0].http_status, 504);
   assert(!(await timeout.text()).includes("sentinel"));
   for (const status of [502, 503]) {
     arrange("primary-sentinel", "backup-sentinel", [new Response("{}", { status })]);
-    const unavailable = await handler(request({...body, model:"gemini-3.6-flash"}));
+    const unavailable = await handler(request());
     assert.equal(unavailable.status, status);
     assert.equal(unavailable.headers.get("X-TCF-Error-Source"), "provider");
     assert.equal(unavailable.headers.get("X-TCF-Model-Unavailable"), "1");
@@ -142,7 +141,7 @@ try {
   arrange("primary-sentinel", "backup-sentinel", [
     Response.json({ error: { details: [{ reason: "API_KEY_INVALID" }] } }, { status: 400 }), success(),
   ]);
-  assert.equal((await handler(request())).headers.get("X-TCF-Key-Source"), "backup");
+  assert.equal((await handler(request({ ...body, model: "gemini-3.6-flash" }))).headers.get("X-TCF-Key-Source"), "backup");
   arrange("same-sentinel", "same-sentinel", [
     new Response("same-sentinel", { status: 403 }),
   ]);
@@ -175,27 +174,26 @@ try {
   assert(!(await quota.text()).includes("sentinel"));
   arrange("primary-sentinel", "backup-sentinel", [
     new Error("primary-sentinel"),
-    new Error("backup-sentinel"),
   ]);
   const failure = await handler(request());
   assert.equal(failure.status, 502);
   assert.equal(failure.headers.get("X-TCF-No-Retry"), "1");
   assert.equal(
     calls.length,
-    2,
-    "A Hydrogen provider connection failure tries the backup once",
+    1,
+    "Ambiguous connection failures are not replayed against the backup key",
   );
   assert(!(await failure.text()).includes("sentinel"));
   for (const name of ["TimeoutError", "AbortError"]) {
     const error = new Error("primary-sentinel");
     error.name = name;
-    arrange("primary-sentinel", "backup-sentinel", [error, error]);
+    arrange("primary-sentinel", "backup-sentinel", [error]);
     const expired = await handler(request());
     assert.equal(expired.status, 504);
     assert.equal(expired.headers.get("X-TCF-Error-Source"), "provider");
     assert.equal(expired.headers.get("X-TCF-Model-Unavailable"), "1");
     assert.equal(expired.headers.get("X-TCF-No-Retry"), null);
-    assert.equal(calls.length, 2, "Both Hydrogen keys are tried on deadline");
+    assert.equal(calls.length, 1, "Provider deadlines advance to the next model immediately");
     assert.equal(logged[0].code, "timeout");
   }
   arrange("primary", "", []);

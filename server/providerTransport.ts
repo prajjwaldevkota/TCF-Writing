@@ -1,6 +1,6 @@
 import { recordUsage } from "./aiUsage.js";
 import { MODEL_IDS } from "../server/geminiModels.js";
-import { usesHighThinking, prepareGeminiRequest, invalidGeminiKey } from "../server/geminiRequest.js";
+import { prepareGeminiRequest, invalidGeminiKey } from "../server/geminiRequest.js";
 import {
   persistErrorLog,
   requestId,
@@ -81,10 +81,9 @@ export async function callProvider(request: Request, body: { stage?: "verificati
   for (let index = 0; index < keys.length; index++) {
     const key = keys[index];
     const started = Date.now();
-    const hasBackup = usesHighThinking(body.model) && index + 1 < keys.length;
+    const hasBackup = index + 1 < keys.length;
     const remaining = deadline - started;
-    // Reserve time for the backup even when verification has a short shared budget.
-    const attemptMs = Math.min(perKeyMs, hasBackup ? Math.ceil(remaining / 2) : remaining);
+    const attemptMs = Math.min(perKeyMs, remaining);
     try {
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(body.model)}:generateContent`,
@@ -117,10 +116,10 @@ export async function callProvider(request: Request, body: { stage?: "verificati
         provider_code: providerCode(text),
       });
       if ([404, 429, 502, 503, 504].includes(response.status)) modelUnavailable = true;
-      // Each high-thinking model gets its backup attempt before any model fallback.
+      // Use the backup key for credential/quota rejections; timeouts and 502/503/504 advance models.
       if (
-        (hasBackup && ([502, 503, 504].includes(response.status) || invalidGeminiKey(response.status, text))) ||
-        (index + 1 < keys.length && [401, 403, 404, 429, 500].includes(response.status))
+        hasBackup &&
+        (invalidGeminiKey(response.status, text) || [401, 403, 404, 429, 500].includes(response.status))
       )
         continue;
       // Provider diagnostics can contain credentials; relay only a status.
@@ -146,7 +145,6 @@ export async function callProvider(request: Request, body: { stage?: "verificati
         duration_ms: Date.now() - started,
         error_type: type,
       });
-      if (hasBackup && Date.now() < deadline) continue;
       if (type === "TimeoutError" || type === "AbortError")
         return jsonError("Gemini provider deadline exceeded.", 504, {
           "X-TCF-Error-Source": "provider",

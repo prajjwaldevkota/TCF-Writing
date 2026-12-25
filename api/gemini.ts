@@ -84,7 +84,7 @@ export async function handler(request: Request): Promise<Response> {
       existing = undefined;
       gradeHit = false;
       const single = activeTaskKeys.length === 1;
-      const deadline = started + (single ? 150_000 : 180_000);
+      const deadline = started + (single ? 220_000 : 180_000);
       const attempt = await reviewTransport(request, review.request, requestedModel, "grading", deadline, single);
       if (!attempt) return json({error:"grading_unavailable"},503);
       if (!attempt.response.ok) return attempt.response;

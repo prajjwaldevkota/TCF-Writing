@@ -144,8 +144,8 @@ try {
   assert.equal((await work(first.id, false)).status, 401);
   assert.equal(providerCalls.length, 0);
 
-  // Transient failures are persisted between invocations; no in-handler retries.
-  providerResponses = [response({}, 503), response({ candidates: [] })];
+  // Quota rejections use the backup key on the same model; no in-handler retries.
+  providerResponses = [response({}, 429), response({ candidates: [] })];
   assert.equal((await work(first.id)).status, 503);
   assert.equal(providerCalls.length, 1);
   assert.equal(jobs.get(first.id).status, "retrying");
@@ -164,9 +164,9 @@ try {
   const single = requestBody();
   await enqueue(single);
   assert.equal(publications.at(-1).options.headers["Upstash-Retry-Delay"], "min(10000, 2000 * pow(2, retried))");
-  jobs.get(single.id).created_at = new Date(Date.now() - 151_000).toISOString();
+  jobs.get(single.id).created_at = new Date(Date.now() - 241_000).toISOString();
   assert.deepEqual(usageWrites.map(u => [u.p_status, u.p_key, u.p_stage, u.p_total]),
-    [[503, "primary", "grading", null], [200, "backup", "grading", null]]);
+    [[429, "primary", "grading", null], [200, "backup", "grading", null]]);
   const attemptsBeforeExpiry = providerCalls.length;
   assert.equal((await work(single.id)).status, 200);
   assert.equal(jobs.get(single.id).error_code, "timeout");
@@ -177,9 +177,9 @@ try {
   const timeout = new Error("primary-sentinel"); timeout.name = "TimeoutError";
   providerResponses = [timeout, response({ candidates: [] })];
   assert.equal((await work(timeoutJob.id)).status, 503);
-  assert.equal(jobs.get(timeoutJob.id).next_step, 1, "Helium deadline retries the backup key");
+  assert.equal(jobs.get(timeoutJob.id).next_step, 2, "Helium deadline advances past backup key to Hydrogen");
   assert.equal((await work(timeoutJob.id)).status, 200);
-  assert(providerCalls.at(-1).url.includes("gemini-helium"));
+  assert(providerCalls.at(-1).url.includes("gemini-4-hydrogen"));
 
   // Headers can arrive before the provider's body finishes. A 200 header
   // must not turn a body deadline into a permanent job failure.
@@ -191,14 +191,14 @@ try {
   ];
   assert.equal((await work(stalledBodyJob.id)).status, 503);
   assert.equal(jobs.get(stalledBodyJob.id).status, "retrying");
-  assert.equal(jobs.get(stalledBodyJob.id).next_step, 1);
+  assert.equal(jobs.get(stalledBodyJob.id).next_step, 2);
   assert.equal((await work(stalledBodyJob.id)).status, 200);
-  assert.equal(jobs.get(stalledBodyJob.id).model, "gemini-helium");
+  assert.equal(jobs.get(stalledBodyJob.id).model, "gemini-4-hydrogen");
 
   const bothKeysFail = requestBody();
   await enqueue(bothKeysFail);
   const start = providerCalls.length;
-  providerResponses = [response({}, 503), timeout, response({ candidates: [] })];
+  providerResponses = [response({}, 429), timeout, response({ candidates: [] })];
   for (const expectedStatus of [503, 503, 200]) {
     assert.equal((await work(bothKeysFail.id)).status, expectedStatus);
   }
@@ -346,6 +346,7 @@ try {
   const direct = (await runtime.load("api/gemini.js")).default.fetch;
   for (const [model, failure, headers] of [
     ["gemini-helium", 503, admin],
+    ["gemini-helium", 429, admin],
     ["gemini-4-hydrogen", 503, admin],
     ["gemini-3.6-flash", timeout, admin],
     ["gemini-3.6-flash", 404, admin],
@@ -356,7 +357,7 @@ try {
     process.env.GEMINI_MODEL = model;
     const task = requestBody();
     task.submission.useNova = true;
-    const failures = model === "gemini-helium" || model === "gemini-4-hydrogen" || [404, 429].includes(failure) ? 2 : 1;
+    const failures = [404, 429].includes(failure) ? 2 : 1;
     for (const queued of [true, false]) {
       const start = providerCalls.length;
       providerResponses = Array.from({ length: failures }, () => failure === timeout ? timeout : response({}, failure));

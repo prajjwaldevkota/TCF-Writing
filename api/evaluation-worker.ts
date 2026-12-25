@@ -1,6 +1,6 @@
 import { recordUsage } from "../server/aiUsage.js";
 import { prepareReview } from "../server/reviewSubmission.js";
-import { usesHighThinking, invalidGeminiKey, prepareGeminiRequest, isSingleTaskReview, gradingAttemptMs, singleTaskGradingMs } from "../server/geminiRequest.js";
+import { invalidGeminiKey, prepareGeminiRequest, isSingleTaskReview, gradingAttemptMs, singleTaskGradingMs } from "../server/geminiRequest.js";
 import { randomUUID } from "node:crypto";
 import {
   UUID, json, database, getJob, terminal, workerAuthorized, attemptPlan,
@@ -122,13 +122,14 @@ export async function handler(request: Request): Promise<Response> {
     // Receiving HTTP headers is not a completed response. A deadline/network
     // failure while reading a 200 response body still needs queue fallback.
     let next = job.next_step + 1;
-    const backupNext = usesHighThinking(attempt.model) && plan[next]?.model === attempt.model;
+    const backupNext = plan[next]?.model === attempt.model;
     const retryable = (invalidKey && backupNext) || code === "timeout" || code === "network_error" ||
       (code === "http_error" && [401, 403, 404, 429, 500, 502, 503, 504].includes(status));
-    if (!usesHighThinking(attempt.model) && (code === "timeout" || [502, 503, 504].includes(status)))
+    // Advance past the backup key when the model endpoint timed out or is overloaded.
+    if (code === "timeout" || [502, 503, 504].includes(status))
       while (plan[next]?.model === attempt.model) next++;
     // A primary key quota delay does not apply to a distinct backup credential.
-    if (status === 429 && backupNext) retryAfter = null;
+    if (status === 429 && plan[next]?.model === attempt.model) retryAfter = null;
     const nextDelivery = Date.now() + (retryAfter ?? 2) * 1000;
     const exhausted = nextDelivery >= deadline || !retryable || next >= plan.length || job.attempts >= 8;
     await update({ status: exhausted ? "failed" : "retrying", next_step: next,
