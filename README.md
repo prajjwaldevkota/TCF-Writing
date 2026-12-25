@@ -58,7 +58,7 @@ Configure `GEMINI_KEY` and optionally `GEMINI_BACKUP_KEY` in Vercel (or
 `.env.local` for local development). The function also accepts the existing
 `GEMINI_API_KEY` and `GEMINI_BACKUP_API_KEY` names for compatibility; their
 values are excluded from browser builds. Existing browser-entered keys are ignored.
-Mock exams start with Gemini Helium. With the optional server-only `CQL_KEY`, a temporary outage, timeout or quota error on the starting Gemini model can route the requested task text and writing to [Canada Quant Labs](https://app.cql.ca/docs) for `DeepSeek-V4.1-Flash-1214`. Gemini credentials are tried first. Remaining Gemini models are available if CQL fails within the deadline. CQL-graded responses also use CQL for verification first. Delete the variable and redeploy to disable this fallback.
+Mock exams start with Gemini Helium and fall back through the remaining Gemini models.
 Practice starts with Gemini Helium by default. Set `GEMINI_MODEL` to override the practice model.
 
 See [LOCAL-SETUP.md](LOCAL-SETUP.md) for optional account storage and Vercel setup.

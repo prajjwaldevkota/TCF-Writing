@@ -1,4 +1,3 @@
-export const CQL_MODEL = "DeepSeek-V4.1-Flash-1214";
 export const GEMINI_MODELS = [
   { id: "gemini-helium", label: "Gemini Helium" },
   { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen" },

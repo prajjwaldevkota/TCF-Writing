@@ -1,4 +1,3 @@
-import { CQL_MODEL, requestCql, unavailable } from "../server/cql.js";
 import { recordUsage } from "../server/aiUsage.js";
 import { prepareReview } from "../server/reviewSubmission.js";
 import { usesHighThinking, invalidGeminiKey, prepareGeminiRequest, isSingleTaskReview, gradingAttemptMs, singleTaskGradingMs } from "../server/geminiRequest.js";
@@ -81,13 +80,8 @@ export async function handler(request: Request): Promise<Response> {
     let invalidKey = false;
     try {
       // Exactly one provider request per invocation; QStash owns retries/backoff.
-      const firstModel = plan[0].model === attempt.model;
-      const cap = single && firstModel && plan.some(a => a.model === CQL_MODEL)
-        ? (plan[1]?.model === attempt.model ? 42_000 : 75_000) : Infinity;
-      const signal = AbortSignal.timeout(Math.min(remaining, cap, gradingAttemptMs(attempt.model, single)));
-      const response = attempt.model === CQL_MODEL
-        ? await requestCql(gradingRequest, attempt.value, signal)
-        : await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`, {
+      const signal = AbortSignal.timeout(Math.min(remaining, gradingAttemptMs(attempt.model, single)));
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`, {
             method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": attempt.value },
             body: JSON.stringify(prepareGeminiRequest(attempt.model, gradingRequest)), signal,
           });
@@ -129,12 +123,10 @@ export async function handler(request: Request): Promise<Response> {
     // failure while reading a 200 response body still needs queue fallback.
     let next = job.next_step + 1;
     const backupNext = usesHighThinking(attempt.model) && plan[next]?.model === attempt.model;
-    const retryable = attempt.model === CQL_MODEL || (invalidKey && backupNext) || code === "timeout" || code === "network_error" ||
+    const retryable = (invalidKey && backupNext) || code === "timeout" || code === "network_error" ||
       (code === "http_error" && [401, 403, 404, 429, 500, 502, 503, 504].includes(status));
     if (!usesHighThinking(attempt.model) && (code === "timeout" || [502, 503, 504].includes(status)))
       while (plan[next]?.model === attempt.model) next++;
-    if (plan[next]?.model === CQL_MODEL && !unavailable(status) && !["timeout","network_error"].includes(code)) next++;
-    if (plan[next]?.model === CQL_MODEL || attempt.model === CQL_MODEL) retryAfter = null;
     // A primary key quota delay does not apply to a distinct backup credential.
     if (status === 429 && backupNext) retryAfter = null;
     const nextDelivery = Date.now() + (retryAfter ?? 2) * 1000;

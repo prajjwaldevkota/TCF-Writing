@@ -63,7 +63,7 @@ The Vercel project uses Vite and serves `dist` plus the functions under `api/`. 
 
 - `server/geminiModels.ts` defines Gemini Helium first. `GEMINI_MODEL` can override individual practice. Full mocks use the first model.
 - `GEMINI_KEY` and `GEMINI_BACKUP_KEY` are server credentials. The existing `GEMINI_API_KEY` and `GEMINI_BACKUP_API_KEY` aliases are accepted.
-- With `CQL_KEY`, eligible outages can send the requested writing and task to Canada Quant Labs. See `server/cql.ts` and `server/providerTransport.ts`. Check both queued and direct paths when changing fallback order.
+- Fallback uses Gemini models only. See `server/geminiModels.ts` and `server/providerTransport.ts`. Check both queued and direct paths when changing fallback order.
 - `api/gemini.ts` handles direct grading and verification. The optional queue uses `api/evaluate.ts`, `api/evaluation-worker.ts`, QStash and Supabase. See [background reviews](LOCAL-SETUP.md#background-reviews).
 - When changing grading behavior, review `src/utils/reviewVersion.ts`, update scoring regression fixtures and check that previous cached results cannot be mistaken for new grades.
 

@@ -1,4 +1,3 @@
-import { CQL_MODEL, cqlKey } from "./cql.js";
 import { fallbackModels } from "./geminiModels.js";
 import { createHash, timingSafeEqual } from "node:crypto";
 
@@ -174,9 +173,5 @@ export function credentials() {
 
 export function attemptPlan(initial: string) {
   const keys = credentials();
-  const plan = fallbackModels(initial).flatMap(model => keys.map(key => ({ model, ...key })));
-  const key = cqlKey();
-  // Keep both Gemini credentials ahead of the optional cross-provider retry.
-  if (key && keys.length) plan.splice(keys.length, 0, { model: CQL_MODEL, value: key, source: "primary" });
-  return plan;
+  return fallbackModels(initial).flatMap(model => keys.map(key => ({ model, ...key })));
 }

@@ -24,7 +24,8 @@ export function prepareGeminiRequest(model: string, request: Record<string, unkn
     ...request,
     generationConfig: {
       ...(config && typeof config === "object" ? config : {}),
-      thinkingConfig: { thinkingLevel: "HIGH" },
+      // HIGH did not finish within 240s in live tests; LOW grades in ~10s.
+      thinkingConfig: { thinkingLevel: "LOW" },
     },
   };
 }

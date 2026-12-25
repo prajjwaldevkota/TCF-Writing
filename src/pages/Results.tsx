@@ -368,8 +368,8 @@ export function Results({
                 : "Repérez les passages qui étayent votre niveau estimé et les points à travailler dans votre prochaine version."}
             </p>
             <small className="muted">{en
-              ? "Google Gemini reviews your writing. If unavailable, Canada Quant Labs may process it using DeepSeek."
-              : "Google Gemini évalue votre texte. En cas d’indisponibilité, Canada Quant Labs peut le traiter avec DeepSeek."}</small>
+              ? "Google Gemini reviews your writing."
+              : "Google Gemini évalue votre texte."}</small>
           </div>
           {user ? (
             <div className="review-provider-actions">

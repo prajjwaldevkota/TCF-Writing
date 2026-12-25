@@ -12,7 +12,7 @@ const focus: Record<TaskKey, string> = {
   task3: 'Task 3 (120–180): Verify each paraphrase and attribution. Distinguish parallel summaries from linking views, even complementary ones. Assess personal stance, supporting reasons and how examples develop them. Sample synthesis 40–60, opinion 80–120. Check section counts only if explicitly assigned and separable. Overlap alone proves nothing.',
 };
 
-/** Build the Gemini and CQL grading request used by the simulator and calibration script. */
+/** Build the Gemini grading request used by the simulator and calibration script. */
 export function buildEvaluationInstructions(result: ExamResult, keys: TaskKey[], language: 'en'|'fr') {
   const { eligible } = mockProjectionEligibility(result, keys);
   const tasks = keys.map(key => {
