@@ -97,6 +97,18 @@ assert.doesNotThrow(() => pedagogical.validatePedagogicalAssessment(diagnosed,['
 assert.throws(() => pedagogical.validatePedagogicalAssessment(payload(),['task1'],full,true), /audit/);
 diagnosed.tasks.task1.syntactic_and_lexical_inventory.recurrent_errors = [null];
 assert.throws(() => pedagogical.validatePedagogicalAssessment(diagnosed,['task1'],full,true), /inventory/);
+const noInventory = payload();
+noInventory.tasks.task1.task_fulfilment_audit = [{requirement:'Invite a friend',met:true,finding:'Addresses the recipient.'}];
+noInventory.tasks.task1.best_estimate = 'C1';
+noInventory.tasks.task1.range = { lower: 'B2', upper: 'C1' };
+noInventory.tasks.task1.domain_levels = { pragmatic: 'B1', sociolinguistic: 'B2', linguistic: 'C1' };
+noInventory.tasks.task1.level_evidence = [
+  { quote: 'voici une réponse', domain: 'pragmatic', explanation: 'Clear purpose.' },
+  { quote: 'pour mes amis', domain: 'linguistic', explanation: 'Correct prepositional phrase.' },
+];
+const feiChecked = pedagogical.validatePedagogicalAssessment(noInventory, ['task1'], full, true, 'gemini-helium');
+assert.deepEqual(feiChecked.tasks.task1.range, { lower: 'B2', upper: 'B2' }, 'FEI guardrail caps overall level to at most 1 band above weakest core pillar');
+assert.equal(feiChecked.tasks.task1.best_estimate, 'B2');
 
 const firstView = 'Le quartier devrait conserver son marché du samedi matin.';
 const secondView = 'Les habitants préfèrent maintenant les petits commerces de proximité.';

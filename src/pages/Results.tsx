@@ -236,6 +236,16 @@ export function Results({
           <div className="estimate-reading">
             <h3>{en ? "Basis for the estimate" : "Justification de l’estimation"}</h3>
             <p>{projection.rationale}</p>
+            <div className="ircc-reference-bar" aria-label={en ? "Official IRCC TCF Canada /20 reference table" : "Table officielle IRCC /20 TCF Canada"}>
+              <span><strong>IRCC /20:</strong></span>
+              <span>4–5 → NCLC 4</span>
+              <span>6 → NCLC 5</span>
+              <span>7–9 → NCLC 6</span>
+              <span className="is-target">10–11 → NCLC 7</span>
+              <span>12–13 → NCLC 8</span>
+              <span>14–15 → NCLC 9</span>
+              <span>16–20 → NCLC 10+</span>
+            </div>
             <small className="estimate-note">{projectionNote}</small>
           </div>
         </section>
@@ -505,6 +515,44 @@ export function Results({
                   );
                 })()}
                 <p className="feedback-summary-text">{feedback.feedback}</p>
+                {feedback.domains && (
+                  <div className="fei-pillars" aria-label={en ? "FEI 3-pillar criteria breakdown" : "Grille FEI en 3 critères"}>
+                    {([
+                      { key: "pragmatic", titleEn: "Task & Coherence", titleFr: "Tâche et cohérence" },
+                      { key: "sociolinguistic", titleEn: "Tone & Format", titleFr: "Ton et registre" },
+                      { key: "linguistic", titleEn: "Vocab & Grammar", titleFr: "Lexique et grammaire" },
+                    ] as const).map(({ key: domainKey, titleEn, titleFr }) => {
+                      const lvl = feedback.domain_levels?.[domainKey];
+                      return (
+                        <div key={domainKey} className="fei-pillar-card">
+                          <div className="row between">
+                            <strong>{en ? titleEn : titleFr}</strong>
+                            {lvl && (
+                              <span className={`badge ${["B2", "C1", "C2"].includes(lvl) ? "sage" : "neutral"}`}>
+                                {lvl}
+                              </span>
+                            )}
+                          </div>
+                          <p>{feedback.domains[domainKey]}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {!!feedback.limiting_evidence?.length && (
+                  <div className="level-blockers">
+                    <strong>
+                      {en
+                        ? "What held back the next level"
+                        : "Ce qui bloque le niveau supérieur"}
+                    </strong>
+                    <ul>
+                      {feedback.limiting_evidence.map((item, i) => (
+                        <li key={i}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {feedback.withholding_reason && (
                   <p className="notice warning">
                     {feedback.withholding_reason}

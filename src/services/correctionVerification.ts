@@ -80,6 +80,7 @@ function checkLevel(assessment: PedagogicalAssessment, task: PedagogicalTask, or
   }
   // A second reading can flag uncertainty, never assign a replacement grade.
   task.range = null;
+  task.domain_levels = null;
   task.withholding_reason = en
     ? 'The two readings disagree beyond the proposed range. A reliable level could not be established.'
     : 'Les deux lectures divergent au-delà de la fourchette proposée. Le niveau reste incertain.';

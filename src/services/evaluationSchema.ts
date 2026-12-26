@@ -8,18 +8,24 @@ const object = (properties: Record<string, object>) => ({
   type: 'OBJECT', properties, required: Object.keys(properties), propertyOrdering: Object.keys(properties),
 });
 const level = { ...string, enum: [...LEVELS] };
+const domainLevels = {
+  ...object({ pragmatic: level, sociolinguistic: level, linguistic: level }),
+  nullable: true,
+};
 const diagnostic = (key: TaskKey) => object({
   task_fulfilment_audit: array(object({ requirement: string, met: { type: 'BOOLEAN' }, finding: string })),
-  syntactic_and_lexical_inventory: object({ structures: strings, recurrent_errors: strings }),
   off_topic: { type: 'BOOLEAN' },
-  domains: object({ linguistic: string, pragmatic: string, sociolinguistic: string }),
-  limiting_evidence: strings,
-  level_evidence: array(object({ quote: string, domain: { ...string, enum: ['linguistic','pragmatic','sociolinguistic'] }, explanation: string })),
   ...(key === 'task3' && { source_checks: { ...object({ document1: string, document2: string, comparison: string, reformulation: string }), nullable: true } }),
-  strengths: strings, priorities: array(object({ quote: string, error_type: string, drill: string })), risks: strings, feedback: string,
+  // Audit every sentence for errors BEFORE assigning FEI pillar and overall CEFR bands.
   mistakes: array(object({ kind: { ...string, enum: ['error','improvement'] }, severity: { ...string, enum: ['minor','major'] }, error_type: string, category: string, original_text: string, corrected_text: string, explanation: string })),
+  domains: object({ linguistic: string, pragmatic: string, sociolinguistic: string }),
+  domain_levels: domainLevels,
+  level_evidence: array(object({ quote: string, domain: { ...string, enum: ['linguistic','pragmatic','sociolinguistic'] }, explanation: string })),
+  limiting_evidence: strings,
+  strengths: strings, priorities: array(object({ quote: string, error_type: string, drill: string })), risks: strings,
   withholding_reason: string,
   best_estimate: { ...level, nullable: true },
+  feedback: string,
   // Written after best_estimate so the example can target the next level up.
   model_answer: string,
   range: { ...object({ lower: level, upper: level }), nullable: true },

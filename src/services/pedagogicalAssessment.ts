@@ -20,6 +20,7 @@ export interface PedagogicalTask {
   communication_pass?: string; // Legacy summaries, now covered by domains.
   language_pass?: string;
   domains: { linguistic: string; pragmatic: string; sociolinguistic: string };
+  domain_levels?: { pragmatic: string; sociolinguistic: string; linguistic: string } | null;
   limiting_evidence: string[];
   priorities: string[];
   risks: string[];
@@ -144,7 +145,9 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
         !audit.every(item => item && hasText(item.requirement) && typeof item.met === 'boolean' && hasText(item.finding))) {
         throw new Error(`Missing task fulfilment audit: ${key}`);
       }
-      if (![inventory?.structures, inventory?.recurrent_errors].every(list => Array.isArray(list) && list.every(hasText))) {
+      if (inventory === undefined) {
+        task.syntactic_and_lexical_inventory = { structures: [], recurrent_errors: [] };
+      } else if (![inventory?.structures, inventory?.recurrent_errors].every(list => Array.isArray(list) && list.every(hasText))) {
         throw new Error(`Missing language inventory: ${key}`);
       }
     }
@@ -153,6 +156,16 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
     }
     if (typeof task.off_topic !== 'boolean') delete task.off_topic;
     for (const name of ['linguistic', 'pragmatic', 'sociolinguistic']) if (typeof task.domains?.[name] !== 'string' || !task.domains[name].trim()) throw new Error(`Missing domain: ${name}`);
+    if (task.domain_levels != null) {
+      const dl = task.domain_levels;
+      if (typeof dl === 'object' && ['pragmatic', 'sociolinguistic', 'linguistic'].every(k => LEVELS.includes(dl[k]))) {
+        task.domain_levels = { pragmatic: dl.pragmatic, sociolinguistic: dl.sociolinguistic, linguistic: dl.linguistic };
+      } else {
+        task.domain_levels = null;
+      }
+    } else {
+      task.domain_levels = null;
+    }
     const proposedPriorities = task.priorities;
     for (const name of ['limiting_evidence', 'priorities', 'risks'] as const) {
       task[name] = normalizeStringList(task[name], name);
@@ -199,6 +212,19 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
         task.withholding_reason = model.includes('flash-lite')
           ? (raw.feedback_language === 'en' ? 'Level withheld because a Flash-Lite model supplied this review.' : 'Niveau suspendu car le bilan provient d’un modèle Flash-Lite.')
           : (raw.feedback_language === 'en' ? 'The review could not narrow the estimate to a supported level within two adjacent levels.' : 'Le bilan ne permet pas de retenir un niveau parmi deux niveaux adjacents.');
+      } else if (task.domain_levels) {
+        const p = LEVELS.indexOf(task.domain_levels.pragmatic);
+        const s = LEVELS.indexOf(task.domain_levels.sociolinguistic);
+        const l = LEVELS.indexOf(task.domain_levels.linguistic);
+        const feiCeiling = Math.min(Math.max(p, s, l), Math.min(p, l) + 1);
+        if (upper > feiCeiling) {
+          const clampedUpper = Math.max(0, feiCeiling);
+          const clampedLower = Math.min(lower, clampedUpper);
+          task.range = { lower: LEVELS[clampedLower], upper: LEVELS[clampedUpper] };
+          if (task.best_estimate) {
+            task.best_estimate = LEVELS[Math.max(clampedLower, Math.min(best, clampedUpper))];
+          }
+        }
       }
     }
     if (task.range === null) task.level_evidence = [];
@@ -258,7 +284,7 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
         task.validation_warnings.push(task.withholding_reason);
       }
     }
-    if (task.range === null) task.best_estimate = null;
+    if (task.range === null) { task.best_estimate = null; task.domain_levels = null; }
     if (blank) { task.strengths=[]; task.level_evidence=[]; task.model_answer=''; }
     if (task.model_answer) {
       const count=countFrenchWords(task.model_answer);
