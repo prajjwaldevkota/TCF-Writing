@@ -137,6 +137,8 @@ export interface PracticeSession extends QuestionEntry {
   answers: ExamAnswers;
   elapsedSeconds: number;
   runningSince: number | null;
+  taskElapsedSeconds?: Partial<Record<TaskKey, number>>;
+  taskRunningSince?: number | null;
   savedAt: string;
   revisionOf?: string;
   previousAnswer?: string;
@@ -202,12 +204,28 @@ export function sessionElapsed(
         : 0),
   );
 }
+export function sessionTaskTimes(
+  session: PracticeSession,
+  now = Date.now(),
+): Record<TaskKey, number> {
+  const base = session.taskElapsedSeconds || {};
+  const extra =
+    session.runningSince != null && session.taskRunningSince != null
+      ? Math.max(0, Math.floor((now - session.taskRunningSince) / 1000))
+      : 0;
+  return {
+    task1: Math.max(0, (base.task1 || 0) + (session.activeTask === "task1" ? extra : 0)),
+    task2: Math.max(0, (base.task2 || 0) + (session.activeTask === "task2" ? extra : 0)),
+    task3: Math.max(0, (base.task3 || 0) + (session.activeTask === "task3" ? extra : 0)),
+  };
+}
 export function makeSession(
   entry: QuestionEntry,
   task: TaskKey | "exam",
   revision?: ExamResult,
 ): PracticeSession {
   const key = task === "exam" ? "task1" : task;
+  const started = task === "exam" ? Date.now() : null;
   return {
     ...entry,
     sessionId: crypto.randomUUID(),
@@ -218,7 +236,8 @@ export function makeSession(
       : task === "exam" ? { ...emptyAnswers(), ...revision.answers }
       : { ...emptyAnswers(), [key]: revision.answers[key] },
     elapsedSeconds: 0,
-    runningSince: task === "exam" ? Date.now() : null,
+    runningSince: started,
+    ...(task === "exam" ? { taskElapsedSeconds: { task1: 0, task2: 0, task3: 0 }, taskRunningSince: started } : {}),
     savedAt: new Date().toISOString(),
     revisionOf: revision?.id,
     previousAnswer: task === "exam" ? undefined : revision?.answers[key],

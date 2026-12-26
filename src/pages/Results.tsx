@@ -11,6 +11,7 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
+  Clock3,
   Copy,
   AlertCircle,
   FilePenLine,
@@ -239,6 +240,51 @@ export function Results({
           </div>
         </section>
       )}
+      {!result.isPracticeMode && result.taskTimeSeconds && TASK_KEYS.some(k => (result.taskTimeSeconds?.[k] || 0) > 0) && (() => {
+        const benchmarks: Record<TaskKey, number> = { task1: 12 * 60, task2: 20 * 60, task3: 28 * 60 };
+        const t1 = result.taskTimeSeconds?.task1 || 0;
+        const t2 = result.taskTimeSeconds?.task2 || 0;
+        const t3 = result.taskTimeSeconds?.task3 || 0;
+        const task3Squeezed = t3 > 0 && t3 < 18 * 60 && (t1 > 15 * 60 || t2 > 23 * 60);
+        return (
+          <section className="panel exam-pacing" aria-label={en ? "Mock exam time pacing" : "Répartition du temps d’examen"}>
+            <div className="section-head">
+              <h3>
+                <Clock3 size={16} aria-hidden="true" />
+                {en ? "Time pacing across tasks" : "Répartition du temps par tâche"}
+              </h3>
+              <small className="muted">
+                {en ? "Recommended 60-min split: ~12m / ~20m / ~28m" : "Repère sur 60 min : ~12 min / ~20 min / ~28 min"}
+              </small>
+            </div>
+            <div className="pacing-grid">
+              {TASK_KEYS.map((k) => {
+                const spent = result.taskTimeSeconds?.[k] || 0;
+                const target = benchmarks[k];
+                const over = spent > target + 180;
+                return (
+                  <div key={k} className={`pacing-cell ${over ? "is-over" : ""}`}>
+                    <div className="row between">
+                      <strong>{en ? "Task" : "Tâche"} {TASK_INFO[k].number}</strong>
+                      <span>{formatTime(spent)} <small>/ ~{Math.round(target / 60)}m</small></span>
+                    </div>
+                    <div className="pacing-bar" aria-hidden="true">
+                      <span style={{ width: `${Math.min(100, Math.round((spent / target) * 100))}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {task3Squeezed && (
+              <p className="pacing-tip">
+                {en
+                  ? "Tasks 1–2 ran past their target, leaving under 18 minutes for Task 3. Aim to wrap Task 1 in ~12 min and Task 2 in ~20 min so Task 3 gets ~28 min."
+                  : "Les tâches 1 et 2 ont dépassé le repère, laissant moins de 18 minutes pour la tâche 3. Visez ~12 min (tâche 1) et ~20 min (tâche 2) pour garder ~28 min sur la tâche 3."}
+              </p>
+            )}
+          </section>
+        );
+      })()}
       {busy && (
         <EvaluationStepper en={en} isBackground={background} retryAttempt={retryAttempt} stage={reviewStage} />
       )}
@@ -419,14 +465,46 @@ export function Results({
           {feedback ? (
             <>
               <div className="feedback-level panel">
-                <div>
-                  <span className="eyebrow">{en ? "Estimated CEFR grade" : "Niveau CECRL estimé"}</span>
-                  <h2>{taskGrade(chosen, active) ?? (en ? "Insufficient evidence" : "Éléments insuffisants")}</h2>
+                <div className="feedback-level-top">
+                  <div>
+                    <span className="eyebrow">{en ? "Estimated CEFR grade" : "Niveau CECRL estimé"}</span>
+                    <h2>{taskGrade(chosen, active) ?? (en ? "Insufficient evidence" : "Éléments insuffisants")}</h2>
+                  </div>
+                  {feedback.best_estimate && feedback.range && feedback.range.lower !== feedback.range.upper && (
+                    <span className="badge neutral">{en ? "Range" : "Fourchette"} · {feedback.range.lower}–{feedback.range.upper}</span>
+                  )}
                 </div>
-                {feedback.best_estimate && feedback.range && feedback.range.lower !== feedback.range.upper && (
-                  <p>{en ? "Estimated range" : "Plage estimée"} · {feedback.range.lower}–{feedback.range.upper}</p>
-                )}
-                <p>{feedback.feedback}</p>
+                {feedback.range && (() => {
+                  const ladder = [
+                    { id: "A1", tag: "A1" },
+                    { id: "A2", tag: "NCLC 4" },
+                    { id: "B1", tag: "NCLC 5–6" },
+                    { id: "B2", tag: "NCLC 7–8", target: true },
+                    { id: "C1", tag: "NCLC 9–10" },
+                    { id: "C2", tag: "NCLC 10+" },
+                  ];
+                  const ids = ladder.map(l => l.id);
+                  const lo = Math.max(0, ids.indexOf(feedback.range.lower === "A1 not achieved" ? "A1" : feedback.range.lower));
+                  const hi = Math.max(lo, ids.indexOf(feedback.range.upper === "A1 not achieved" ? "A1" : feedback.range.upper));
+                  return (
+                    <div className="cefr-ladder" aria-label={en ? "CEFR level scale" : "Échelle des niveaux CECRL"}>
+                      {ladder.map((step, idx) => {
+                        const inBand = idx >= lo && idx <= hi;
+                        const isBest = feedback.best_estimate === step.id;
+                        return (
+                          <div
+                            key={step.id}
+                            className={`cefr-step ${inBand ? "is-active" : ""} ${isBest ? "is-best" : ""} ${step.target ? "is-benchmark" : ""}`}
+                          >
+                            <strong>{step.id}</strong>
+                            <small>{step.tag}</small>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+                <p className="feedback-summary-text">{feedback.feedback}</p>
                 {feedback.withholding_reason && (
                   <p className="notice warning">
                     {feedback.withholding_reason}
@@ -452,40 +530,78 @@ export function Results({
                   </div>
                 )}
               </div>
-              {!!feedback.strengths?.length && (
-                <div className="feedback-box">
-                  <span className="badge sage">
-                    <Check size={13} />
-                    {en ? "Strengths" : "Points forts"}
-                  </span>
-                  {feedback.strengths.map((s, i) => (
-                    <p key={i}>{s}</p>
-                  ))}
-                </div>
-              )}
-              <div className="feedback-box priorities">
-                <span className="badge sand">
-                  {en
-                    ? "Revision priorities"
-                    : "Priorités de réécriture"}
-                </span>
-                {feedback.priorities.length ? (
-                  <ol>
-                    {feedback.priorities.map((p, i) => (
-                      <li key={i}>
-                        <span>{i + 1}</span>
-                        {feedback.priority_evidence?.[i] && <strong>« {feedback.priority_evidence[i].quote} » · {feedback.priority_evidence[i].error_type} — </strong>}{p}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p>
-                    {en
-                      ? "No specific priority was returned. Read the evidence below."
-                      : "Aucune priorité spécifique fournie. Consultez les observations ci-dessous."}
-                  </p>
+              {!!feedback.task_fulfilment_audit?.length && (() => {
+                const metCount = feedback.task_fulfilment_audit.filter(a => a.met).length;
+                const missed = feedback.task_fulfilment_audit.filter(a => !a.met);
+                return (
+                  <div className="panel prompt-checklist-card">
+                    <div className="row between">
+                      <strong>{en ? "Prompt checklist" : "Points demandés dans la consigne"}</strong>
+                      <span className={`badge ${missed.length === 0 ? "sage" : "sand"}`}>
+                        {metCount}/{feedback.task_fulfilment_audit.length} {en ? "covered" : "traités"}
+                      </span>
+                    </div>
+                    <div className="prompt-pills">
+                      {feedback.task_fulfilment_audit.map((item, i) => (
+                        <span key={i} className={`prompt-pill ${item.met ? "is-met" : "is-missed"}`} title={item.finding}>
+                          {item.met ? "✓" : "✗"} {item.requirement}
+                        </span>
+                      ))}
+                    </div>
+                    {missed.length > 0 && (
+                      <ul className="prompt-missed-notes">
+                        {missed.map((item, i) => (
+                          <li key={i}><strong>{item.requirement}:</strong> {item.finding}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })()}
+              <div className="feedback-split-grid">
+                {!!feedback.strengths?.length && (
+                  <div className="feedback-box">
+                    <span className="badge sage">
+                      <Check size={13} />
+                      {en ? "What worked well" : "Points forts"}
+                    </span>
+                    <ul className="clean-bullet-list">
+                      {feedback.strengths.map((s, i) => (
+                        <li key={i}>{s}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
-
+                <div className="feedback-box priorities">
+                  <span className="badge sand">
+                    {en
+                      ? "Top priorities to fix"
+                      : "Priorités pour progresser"}
+                  </span>
+                  {feedback.priorities.length ? (
+                    <ol>
+                      {feedback.priorities.map((p, i) => (
+                        <li key={i}>
+                          <span>{i + 1}</span>
+                          <div>
+                            {feedback.priority_evidence?.[i] && (
+                              <strong className="priority-quote">
+                                « {feedback.priority_evidence[i].quote} » · {feedback.priority_evidence[i].error_type}
+                              </strong>
+                            )}
+                            <p>{p}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p>
+                      {en
+                        ? "No specific priority was returned. Read the evidence below."
+                        : "Aucune priorité spécifique fournie. Consultez les observations ci-dessous."}
+                    </p>
+                  )}
+                </div>
               </div>
               {!!feedback.risks.length && (
                 <div className="notice warning">
@@ -566,6 +682,29 @@ export function Results({
                     </ul>
                   )}
                 </details>
+              </div>
+              <div className="panel review-next-steps">
+                <h3>{en ? "Next steps for this task" : "Prochaines étapes pour cette tâche"}</h3>
+                <div className="next-steps-actions">
+                  {corrections.length > 0 && (
+                    <button type="button" className="button secondary" onClick={() => setSection("corrections")}>
+                      {en ? `Review ${corrections.length} correction${corrections.length === 1 ? "" : "s"}` : `Voir les ${corrections.length} correction${corrections.length === 1 ? "" : "s"}`}
+                      <ArrowRight size={15} />
+                    </button>
+                  )}
+                  {feedback.model_answer && (
+                    <button type="button" className="button secondary" onClick={() => setSection("examples")}>
+                      {feedback.model_answer_level
+                        ? en ? `Read ${feedback.model_answer_level} example` : `Lire l’exemple ${feedback.model_answer_level}`
+                        : en ? "Read study example" : "Lire l’exemple"}
+                      <ArrowRight size={15} />
+                    </button>
+                  )}
+                  <button type="button" className="button primary" disabled={busy} onClick={() => onStartAttempt(result, active, true)}>
+                    <FilePenLine size={15} />
+                    {en ? "Rewrite this task" : "Réécrire cette tâche"}
+                  </button>
+                </div>
               </div>
             </>
           ) : chosen && !chosen.pedagogical ? (

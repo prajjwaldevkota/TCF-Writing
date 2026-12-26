@@ -96,6 +96,13 @@ assert.equal(
 const exam = practice.makeSession(entry, "exam");
 assert.equal(exam.keys.length, 3);
 assert.ok(exam.runningSince);
+assert.deepEqual(
+  practice.sessionTaskTimes(
+    { ...exam, activeTask: "task2", taskElapsedSeconds: { task1: 120, task2: 30, task3: 0 }, runningSince: 1000, taskRunningSince: 1000 },
+    16000,
+  ),
+  { task1: 120, task2: 45, task3: 0 },
+);
 const result = {
   ...entry,
   id: "one",

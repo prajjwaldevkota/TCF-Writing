@@ -49,6 +49,7 @@ export interface ExamResult {
   year: string;
   month: string;
   timeUsedSeconds: number;
+  taskTimeSeconds?: Partial<Record<TaskKey, number>>;
   answers: ExamAnswers;
   wordCounts: {
     task1: number;

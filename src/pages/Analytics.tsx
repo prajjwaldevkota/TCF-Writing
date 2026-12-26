@@ -45,9 +45,17 @@ export function Analytics({ submissions, onOpen, onPractice }: {
   };
   return <div className="page-enter learning-analytics">
     <div className="page-heading"><div>
-      <h1>{en ? "Writing analytics" : "Analyse de mes rédactions"}</h1>
+      <h1>{en ? "Error trends" : "Analyse des erreurs"}</h1>
       <p>{en ? "Find recurring mistakes and compare your latest reviews." : "Repérez les erreurs fréquentes et comparez vos derniers bilans."}</p>
     </div></div>
+    <nav className="progress-subnav" aria-label={en ? "Progress views" : "Vues de progression"}>
+      <a href="#/dashboard">
+        {en ? "Overview & journal" : "Vue d’ensemble et journal"}
+      </a>
+      <a href="#/analytics" aria-current="page" className="active">
+        {en ? "Error trends" : "Analyse des erreurs"}
+      </a>
+    </nav>
     <div className="segmented" role="group" aria-label={en ? "Compare writing tasks" : "Comparer les tâches"}>
       {(["all", ...TASK_KEYS] as const).map(key => <button key={key} aria-pressed={filter === key} onClick={() => { setFilter(key); setHistoryLimit(8); }}>
         {key === "all" ? (en ? "All tasks" : "Toutes les tâches") : (en ? "Task " : "Tâche ") + TASK_INFO[key].number}

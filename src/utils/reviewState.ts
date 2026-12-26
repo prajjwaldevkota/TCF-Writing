@@ -29,6 +29,7 @@ export function feedbackWithContext(result: ExamResult) {
       practiceTasks: result.practiceTasks,
       practiceTask: result.practiceTask,
       allocatedMinutes: result.allocatedMinutes,
+      taskTimeSeconds: result.taskTimeSeconds,
       revisionOf: result.revisionOf,
       createdAt: result.createdAt,
       combination: result.combination,

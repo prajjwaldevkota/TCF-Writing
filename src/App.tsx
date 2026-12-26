@@ -286,6 +286,7 @@ function MainRouter() {
         <Simulator
           key={draft.sessionId}
           initialSession={draft}
+          submissions={submissions}
           onDraftChange={setDraft}
           onFinishExam={finish}
           onCancelExam={() => navigate("home")}

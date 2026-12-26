@@ -169,6 +169,7 @@ export async function fetchSubmissionsFromSupabase(
       practiceTasks: Array.isArray(context?.practiceTasks) ? context.practiceTasks : inferredPractice ? (row as any).ai_feedback.evaluated_tasks : undefined,
       practiceTask: context?.practiceTask,
       allocatedMinutes: context?.allocatedMinutes,
+      taskTimeSeconds: context?.taskTimeSeconds,
       revisionOf: context?.revisionOf,
       id: row.id,
       createdAt: context?.createdAt || row.completed_at || row.created_at,

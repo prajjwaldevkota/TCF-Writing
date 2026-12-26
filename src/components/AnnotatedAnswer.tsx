@@ -8,6 +8,7 @@ export function AnnotatedAnswer({ answer, mistakes = [], en }: {
   en: boolean;
 }) {
   const [selected, setSelected] = useState<MistakeItem | null>(null);
+  const [mode, setMode] = useState<"annotated" | "fixed">("annotated");
   const matches = mistakes.flatMap(mistake => {
     const quote = mistake.original_text;
     if (!quote) return [];
@@ -15,24 +16,125 @@ export function AnnotatedAnswer({ answer, mistakes = [], en }: {
     if (start < 0 || answer.indexOf(quote, start + 1) >= 0) return [];
     return [{ start, end: start + quote.length, mistake }];
   }).sort((a, b) => a.start - b.start || b.end - a.end);
+
+  const nonOverlapping: typeof matches = [];
+  let guard = 0;
+  for (const item of matches) {
+    if (item.start < guard) continue;
+    nonOverlapping.push(item);
+    guard = item.end;
+  }
+
+  const errorCount = nonOverlapping.filter(m => m.mistake.kind !== "improvement").length;
+  const upgradeCount = nonOverlapping.length - errorCount;
+
   let cursor = 0;
-  const passages = matches.flatMap(({ start, end, mistake }) => {
-    if (start < cursor) return [];
+  const annotatedPassages = nonOverlapping.map(({ start, end, mistake }) => {
     const before = answer.slice(cursor, start);
     cursor = end;
-    return [<Fragment key={start}>{before}<button
-      className="annotated-phrase"
-      aria-pressed={selected === mistake}
-      onClick={() => setSelected(selected === mistake ? null : mistake)}
-    >{answer.slice(start, end)}</button></Fragment>];
+    const isUpgrade = mistake.kind === "improvement";
+    return (
+      <Fragment key={start}>
+        {before}
+        <button
+          type="button"
+          className={`annotated-phrase ${isUpgrade ? "is-upgrade" : "is-error"}`}
+          aria-pressed={selected === mistake}
+          onClick={() => setSelected(selected === mistake ? null : mistake)}
+        >
+          {answer.slice(start, end)}
+        </button>
+      </Fragment>
+    );
   });
-  return <>
-    {passages.length > 0 && <p className="annotation-hint">{en ? "Select an underlined phrase to see its correction." : "Sélectionnez un passage souligné pour voir sa correction."}</p>}
-    <div className="original-writing">{passages}{answer.slice(cursor) || (!answer && (en ? "No response was written for this task." : "Aucune réponse rédigée pour cette tâche."))}</div>
-    {selected && mistakes.includes(selected) && <div className="passage-note" role="status">
-      <small>{selected.category}</small>
-      <p><del>{selected.original_text}</del> <ArrowRight size={14} aria-hidden="true" /> <strong>{selected.corrected_text}</strong></p>
-      <p>{selected.explanation}</p>
-    </div>}
-  </>;
+  const trailingAnnotated = answer.slice(cursor);
+
+  let fixCursor = 0;
+  const fixedPassages = nonOverlapping.map(({ start, end, mistake }) => {
+    const before = answer.slice(fixCursor, start);
+    fixCursor = end;
+    const applyChange = errorCount === 0 || mistake.kind !== "improvement";
+    return (
+      <Fragment key={start}>
+        {before}
+        {applyChange ? (
+          <ins className="applied-fix" title={`${mistake.original_text} → ${mistake.corrected_text}`}>
+            {mistake.corrected_text}
+          </ins>
+        ) : (
+          answer.slice(start, end)
+        )}
+      </Fragment>
+    );
+  });
+  const trailingFixed = answer.slice(fixCursor);
+
+  return (
+    <>
+      {nonOverlapping.length > 0 && (
+        <div className="annotation-toolbar">
+          <div className="annotation-mode-toggle" role="group" aria-label={en ? "Draft view" : "Affichage du texte"}>
+            <button
+              type="button"
+              aria-pressed={mode === "annotated"}
+              onClick={() => setMode("annotated")}
+            >
+              {en ? "Highlighted draft" : "Brouillon annoté"}
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === "fixed"}
+              onClick={() => { setMode("fixed"); setSelected(null); }}
+            >
+              {en ? "My text with fixes" : "Mon texte corrigé"}
+            </button>
+          </div>
+          {mode === "annotated" && (
+            <div className="annotation-legend">
+              {errorCount > 0 && (
+                <span className="legend-error">
+                  <i></i>
+                  {errorCount} {en ? (errorCount === 1 ? "error" : "errors") : (errorCount === 1 ? "erreur" : "erreurs")}
+                </span>
+              )}
+              {upgradeCount > 0 && (
+                <span className="legend-upgrade">
+                  <i></i>
+                  {upgradeCount} {en ? (upgradeCount === 1 ? "style tip" : "style tips") : (upgradeCount === 1 ? "conseil de style" : "conseils de style")}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      {mode === "annotated" ? (
+        <div className="original-writing" lang="fr">
+          {annotatedPassages}
+          {trailingAnnotated || (!answer && (en ? "No response was written for this task." : "Aucune réponse rédigée pour cette tâche."))}
+        </div>
+      ) : (
+        <div className="original-writing is-fixed-view" lang="fr">
+          {fixedPassages}
+          {trailingFixed}
+        </div>
+      )}
+      {mode === "annotated" && selected && mistakes.includes(selected) && (
+        <div className="passage-note" role="status">
+          <div className="row between">
+            <small>{selected.category}</small>
+            <span className={`badge ${selected.kind === "improvement" ? "sage" : "rose"}`}>
+              {selected.kind === "improvement"
+                ? en ? "Optional style upgrade" : "Amélioration facultative"
+                : en ? "Grammar / lexical fix" : "Erreur à corriger"}
+            </span>
+          </div>
+          <p>
+            <del>{selected.original_text}</del> <ArrowRight size={14} aria-hidden="true" />{" "}
+            <strong>{selected.corrected_text}</strong>
+          </p>
+          <p>{selected.explanation}</p>
+        </div>
+      )}
+    </>
+  );
 }

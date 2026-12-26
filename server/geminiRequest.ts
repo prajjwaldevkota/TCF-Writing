@@ -24,13 +24,13 @@ export const singleTaskGradingMs = 240_000;
 export const verificationMs = 120_000;
 
 export function prepareGeminiRequest(model: string, request: Record<string, unknown>) {
-  if (!usesHighThinking(model)) return request;
+  if (model.includes("flash-lite")) return request;
   const config = request.generationConfig;
   return {
     ...request,
     generationConfig: {
       ...(config && typeof config === "object" ? config : {}),
-      // HIGH did not finish within 240s in live tests; LOW grades in ~10s.
+      // HIGH did not finish within 240s; LOW also cuts 3.6-flash total tokens by ~56%.
       thinkingConfig: { thinkingLevel: "LOW" },
     },
   };

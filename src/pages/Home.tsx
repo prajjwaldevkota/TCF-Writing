@@ -78,7 +78,6 @@ export const Home: React.FC<{
           <p>{en ? "How much time do you have today?" : "Combien de temps avez-vous aujourd’hui ?"}</p>
         </div>
       </div>
-      <PracticeTracker submissions={submissions} onProgress={onProgress} />
       {draft && (
         <div className="resume-banner">
           <span className="resume-icon">
@@ -121,15 +120,27 @@ export const Home: React.FC<{
           </div>}
           {TASK_KEYS.map(key => {
             const info = TASK_INFO[key];
+            const examPacing = { task1: "~12 min", task2: "~20 min", task3: "~28 min" }[key];
+            const roleHint = en
+              ? {
+                  task1: "Everyday message · cover every requested detail",
+                  task2: "Blog or article · story + personal reaction",
+                  task3: "2 documents · synthesis (40–60w) + argument (80–120w)",
+                }[key]
+              : {
+                  task1: "Message du quotidien · inclure chaque détail demandé",
+                  task2: "Article ou billet · récit + impressions personnelles",
+                  task3: "2 documents · synthèse (40–60 mots) + avis (80–120 mots)",
+                }[key];
             return <div className={`study-task ${info.color}`} key={key}>
               <div className="task-cover">
                 <div><strong>{en ? "Task" : "Tâche"} {info.number}</strong>
-                <span><Clock3 size={15} />{info.minutes} min</span></div>
+                <span><Clock3 size={15} />{examPacing} {en ? "in exam" : "à l’examen"}</span></div>
                 <TaskArt task={key} />
               </div>
               <div>
                 <h3>{en ? info.en : info.fr}</h3>
-                <p>{info.min}–{info.max} {en ? "words" : "mots"}</p>
+                <p><strong>{info.min}–{info.max} {en ? "words" : "mots"}</strong> · {roleHint}</p>
                 {selected && <p lang="fr">{normalizeParagraphText(selected.combination.tasks[key].instruction)}</p>}
               </div>
               <div className="task-actions">
@@ -168,6 +179,7 @@ export const Home: React.FC<{
         }}>{en ? "Remind me in a week" : "Me le rappeler dans une semaine"}</button>
       </div>}
       <CorrectionDrill en={en} onReady={setHasDrill} />
+      <PracticeTracker submissions={submissions} onProgress={onProgress} />
       {!!submissions.length && (
         <section className="panel simple-recent">
           <div className="section-head">

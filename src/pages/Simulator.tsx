@@ -11,15 +11,19 @@ import {
   FileCheck2,
   Pause,
   Play,
+  Plus,
   Save,
   ShieldCheck,
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import type { ExamResult } from "../types/exam";
-import { PracticeSession, sessionElapsed, TASK_INFO, TASK_KEYS } from "../utils/practice";
+import type { ExamResult, TaskKey } from "../types/exam";
+import { PracticeSession, sessionElapsed, sessionTaskTimes, TASK_INFO, TASK_KEYS } from "../utils/practice";
 import { countFrenchWords, formatTime } from "../utils/wordCount";
 import { cleanDocumentText, normalizeParagraphText } from "../utils/cleanText";
+import { sourceOverlap } from "../services/writingMechanics";
+import { studyCoach } from "../utils/studyCoach";
+import { PHRASES, phraseList } from "../utils/workspaceStorage";
 import { useLanguage } from "../context/LanguageContext";
 const WritingTemplatePanel = React.lazy(() => import("../components/WritingTemplatePanel")
   .then(module => ({ default: module.WritingTemplatePanel })));
@@ -199,23 +203,37 @@ const ExamStatusBanner: React.FC<{
 
 export function Simulator({
   initialSession,
+  submissions = [],
   onFinishExam,
   onCancelExam,
   onDraftChange,
 }: {
   initialSession: PracticeSession;
+  submissions?: ExamResult[];
   onFinishExam: (result: ExamResult) => boolean;
   onCancelExam: () => void;
   onDraftChange: (session: PracticeSession) => void;
 }) {
-  const { savePracticeSession } = useWorkspace();
+  const { savePracticeSession, store } = useWorkspace();
   const { language } = useLanguage();
   const en = language === "en";
-  const [session, setSession] = useState(initialSession);
+  const normalizedInitial = useMemo<PracticeSession>(() => (
+    initialSession.mode === "exam" && initialSession.runningSince != null && initialSession.taskRunningSince === undefined
+      ? { ...initialSession, taskRunningSince: initialSession.runningSince }
+      : initialSession
+  ), [initialSession]);
+  const [session, setSession] = useState(normalizedInitial);
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "failed">("saved");
   const [focusWriting, setFocusWriting] = useState(false);
   const [mobilePromptOpen, setMobilePromptOpen] = useState(initialSession.mode !== "exam");
-  const [accentsOpen, setAccentsOpen] = useState(false);
+  const [accentsOpen, setAccentsOpen] = useState(() => {
+    try {
+      const saved = store.getItem("tcf_accents_open");
+      if (saved === "true") return true;
+      if (saved === "false") return false;
+    } catch { /* Ignore blocked storage. */ }
+    return typeof window !== "undefined" && window.innerWidth >= 768;
+  });
   const [uppercaseAccents, setUppercaseAccents] = useState(false);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [templates, setTemplates] = useState(false);
@@ -227,7 +245,7 @@ export function Simulator({
   const [sourcesCollapsed, setSourcesCollapsed] = useState(false);
   const referenceRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
-  const sessionRef = useRef(initialSession);
+  const sessionRef = useRef(normalizedInitial);
   const dirtyRef = useRef(false);
   const debounceTimerRef = useRef<number | null>(null);
   const onDraftChangeRef = useRef(onDraftChange);
@@ -288,6 +306,34 @@ export function Simulator({
     () => (requirement.document2 ? cleanDocumentText(requirement.document2) : ""),
     [requirement.document2],
   );
+  const watchlist = useMemo(
+    () => (isExam ? [] : studyCoach(submissions).recurring),
+    [isExam, submissions],
+  );
+  const savedPhrases = useMemo(() => {
+    if (isExam) return [];
+    try {
+      return phraseList(JSON.parse(store.getItem(PHRASES) || "[]")).slice(0, 12);
+    } catch {
+      return [];
+    }
+  }, [isExam, store]);
+  const liveOverlap = useMemo(() => {
+    if (isExam || task !== "task3" || words < 20 || !cleanedDoc1 || !cleanedDoc2) return null;
+    const overlap = sourceOverlap(session.answers.task3, [cleanedDoc1, cleanedDoc2]);
+    return overlap.covered_tokens >= 8 && overlap.percent >= 22 ? overlap : null;
+  }, [isExam, task, words, session.answers.task3, cleanedDoc1, cleanedDoc2]);
+  const task3Parts = useMemo(() => {
+    if (task !== "task3") return null;
+    const blocks = session.answers.task3
+      .split(/\n\s*\n/)
+      .map(b => b.trim())
+      .filter(Boolean);
+    if (blocks.length < 2) return { separated: false, synthesis: words, opinion: 0 };
+    const synthesis = countFrenchWords(blocks[0]);
+    const opinion = blocks.slice(1).reduce((sum, b) => sum + countFrenchWords(b), 0);
+    return { separated: true, synthesis, opinion };
+  }, [task, session.answers.task3, words]);
 
   const responseHint = en
     ? {
@@ -339,7 +385,9 @@ export function Simulator({
     }
     const current = sessionRef.current;
     const currentIsExam = current.mode === "exam";
-    const totalElapsed = sessionElapsed(current, Date.now());
+    const now = Date.now();
+    const totalElapsed = sessionElapsed(current, now);
+    const taskTimes = currentIsExam ? sessionTaskTimes(current, now) : undefined;
     const counts = Object.fromEntries(
       TASK_KEYS.map((k) => [k, countFrenchWords(current.answers[k])]),
     ) as ExamResult["wordCounts"];
@@ -352,6 +400,7 @@ export function Simulator({
       answers: current.answers,
       wordCounts: counts,
       timeUsedSeconds: currentIsExam ? Math.min(totalElapsed, 3600) : totalElapsed,
+      ...(taskTimes ? { taskTimeSeconds: taskTimes } : {}),
       isPracticeMode: !currentIsExam,
       practiceTask: current.keys.join(","),
       practiceTasks: current.keys,
@@ -431,13 +480,48 @@ export function Simulator({
 
   const toggleTimer = useCallback(() => {
     const current = sessionRef.current;
+    const now = Date.now();
+    const pausing = current.runningSince != null;
     update(
-      current.runningSince != null
-        ? { elapsedSeconds: sessionElapsed(current), runningSince: null }
-        : { runningSince: Date.now() },
+      pausing
+        ? {
+            elapsedSeconds: sessionElapsed(current, now),
+            runningSince: null,
+            ...(current.mode === "exam"
+              ? { taskElapsedSeconds: sessionTaskTimes(current, now), taskRunningSince: null }
+              : {}),
+          }
+        : {
+            runningSince: now,
+            ...(current.mode === "exam" ? { taskRunningSince: now } : {}),
+          },
       true,
     );
   }, [update]);
+  const switchTask = useCallback((nextTask: TaskKey) => {
+    const current = sessionRef.current;
+    if (current.activeTask === nextTask) return;
+    const now = Date.now();
+    update(
+      {
+        activeTask: nextTask,
+        ...(current.mode === "exam"
+          ? {
+              taskElapsedSeconds: sessionTaskTimes(current, now),
+              taskRunningSince: current.runningSince != null ? now : null,
+            }
+          : {}),
+      },
+      true,
+    );
+  }, [update]);
+  const toggleAccents = () => {
+    const next = !accentsOpen;
+    setAccentsOpen(next);
+    try {
+      store.setItem("tcf_accents_open", String(next));
+    } catch { /* Ignore blocked storage. */ }
+  };
 
   const handleCancel = () => {
     if (flushDraft()) onCancelExam();
@@ -556,7 +640,7 @@ export function Simulator({
                 <button
                   key={key}
                   aria-pressed={task === key}
-                  onClick={() => update({ activeTask: key }, true)}
+                  onClick={() => switchTask(key)}
                 >
                   {en ? "Task" : "Tâche"} {TASK_INFO[key].number}
                   <small>
@@ -778,6 +862,59 @@ export function Simulator({
                   </div>
                 </details>
               )}
+              {!isExam && (watchlist.length > 0 || savedPhrases.length > 0) && (
+                <details className="writing-help watchlist-drawer">
+                  <summary>
+                    {en
+                      ? "Errors to watch & saved phrases"
+                      : "Points de vigilance et expressions"}
+                    <ChevronDown size={15} />
+                  </summary>
+                  {watchlist.length > 0 && (
+                    <div className="watchlist-section">
+                      <strong>
+                        {en
+                          ? "Double-check your recurring patterns"
+                          : "Vérifiez vos erreurs récurrentes"}
+                      </strong>
+                      <ul className="watchlist-items">
+                        {watchlist.map((pattern) => (
+                          <li key={pattern.name}>
+                            <span>{pattern.name}</span>
+                            <small lang="fr">
+                              <del>{pattern.original}</del> → <b>{pattern.correction}</b>
+                            </small>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {savedPhrases.length > 0 && (
+                    <div className="watchlist-section">
+                      <strong>
+                        {en
+                          ? "Saved phrases (click to insert)"
+                          : "Expressions enregistrées (cliquer pour insérer)"}
+                      </strong>
+                      <div className="saved-phrase-chips">
+                        {savedPhrases.map((phrase) => (
+                          <button
+                            key={phrase.id}
+                            type="button"
+                            className="phrase-chip"
+                            lang="fr"
+                            onClick={() => insert(phrase.text)}
+                            title={phrase.cue ? `${phrase.cue} — ${en ? "click to insert" : "cliquer pour insérer"}` : en ? "Insert at cursor" : "Insérer au curseur"}
+                          >
+                            <Plus size={13} aria-hidden="true" />
+                            <span>{phrase.text}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </details>
+              )}
               {!isExam && session.revisionOf && (
                 <details className="writing-help revision-reference">
                   <summary>
@@ -814,7 +951,7 @@ export function Simulator({
                 className="writing-tool-button writing-accent-toggle"
                 aria-expanded={accentsOpen}
                 aria-controls="writing-accents"
-                onClick={() => setAccentsOpen(!accentsOpen)}
+                onClick={toggleAccents}
               >
                 <b aria-hidden="true">é</b>
                 <span>Accents</span>
@@ -938,6 +1075,49 @@ export function Simulator({
                   ][info.number - 1]
             }
           />
+          {task3Parts && (task3Parts.separated || (!isExam && words >= 55)) && (
+            <div className="task3-split-meter" role="status">
+              {task3Parts.separated ? (
+                <>
+                  <span className={`split-pill ${task3Parts.synthesis >= 40 && task3Parts.synthesis <= 65 ? "is-good" : ""}`}>
+                    <strong>{en ? "Part 1 · Synthesis" : "Partie 1 · Synthèse"}:</strong> {task3Parts.synthesis} {en ? "w" : "mots"} <small>(~40–60)</small>
+                  </span>
+                  <span className={`split-pill ${task3Parts.opinion >= 75 && task3Parts.opinion <= 125 ? "is-good" : ""}`}>
+                    <strong>{en ? "Part 2 · Opinion" : "Partie 2 · Avis"}:</strong> {task3Parts.opinion} {en ? "w" : "mots"} <small>(~80–120)</small>
+                  </span>
+                </>
+              ) : (
+                <span className="split-hint">
+                  {en
+                    ? "Structure tip: leave a blank line between Part 1 (document synthesis, ~40–60 words) and Part 2 (your opinion, ~80–120 words)."
+                    : "Astuce structure : sautez une ligne entre la 1re partie (synthèse des documents, ~40–60 mots) et la 2e partie (votre avis, ~80–120 mots)."}
+                </span>
+              )}
+            </div>
+          )}
+          {liveOverlap && (
+            <div className="paraphrase-alert" role="status">
+              <AlertTriangle size={15} aria-hidden="true" />
+              <div>
+                <strong>
+                  {en
+                    ? `${liveOverlap.percent}% verbatim overlap with source documents`
+                    : `${liveOverlap.percent} % de reprise mot à mot des documents`}
+                </strong>
+                <p>
+                  {en
+                    ? "Rephrase copied 4+ word chunks in your own words so TCF examiners credit your synthesis"
+                    : "Reformulez les passages repris de 4 mots ou plus avec vos propres mots pour que votre synthèse soit valorisée"}
+                  {liveOverlap.matched_phrases.length > 0 &&
+                    ` (${liveOverlap.matched_phrases
+                      .slice(0, 2)
+                      .map((p) => `« ${p} »`)
+                      .join(", ")})`}
+                  .
+                </p>
+              </div>
+            </div>
+          )}
           <div
             className={`word-target ${words > requirement.maxWords ? "is-over" : ""}`}
             id="word-target-status"

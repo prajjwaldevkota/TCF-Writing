@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   BarChart3,
-  TrendingUp,
   Feather,
   Home,
   Library,
@@ -80,34 +79,39 @@ export const AppLayout: React.FC<{
       label: en ? "Templates" : "Modèles",
     },
     {
+      view: "notebook",
+      icon: NotebookPen,
+      label: en ? "Notebook" : "Carnet",
+    },
+    {
       view: "dashboard",
       icon: BarChart3,
       label: en ? "Progress" : "Progrès",
     },
-    { view: "analytics", icon: TrendingUp, label: en ? "Analysis" : "Analyse" },
-    {
-      view: "notebook",
-      icon: NotebookPen,
-      label: "Corrections",
-    },
   ] as const;
-  const navigationLinks = links.map(({ view: next, icon: Icon, label }) => (
-    <a
-      key={next}
-      className={`nav-item ${view === next || (view === "simulator" && next === "library") ? "active" : ""}`}
-      href={`#/${next}`}
-      onClick={event => {
-        if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) setMobile(false);
-      }}
-      aria-current={view === next ? "page" : undefined}
-    >
-      <Icon size={19} />
-      <span>{label}</span>
-      {next === "library" && hasDraft && (
-        <i aria-label={en ? "Draft saved" : "Brouillon sauvegardé"} />
-      )}
-    </a>
-  ));
+  const navigationLinks = links.map(({ view: next, icon: Icon, label }) => {
+    const isActive =
+      view === next ||
+      (view === "simulator" && next === "library") ||
+      (view === "analytics" && next === "dashboard");
+    return (
+      <a
+        key={next}
+        className={`nav-item ${isActive ? "active" : ""}`}
+        href={`#/${next}`}
+        onClick={event => {
+          if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) setMobile(false);
+        }}
+        aria-current={view === next ? "page" : undefined}
+      >
+        <Icon size={19} />
+        <span>{label}</span>
+        {next === "library" && hasDraft && (
+          <i aria-label={en ? "Draft saved" : "Brouillon sauvegardé"} />
+        )}
+      </a>
+    );
+  });
   return (
     <div className={`lab-shell ${view === "simulator" ? "is-writing" : ""}`}>
       <a
