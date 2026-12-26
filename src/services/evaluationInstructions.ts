@@ -13,7 +13,7 @@ const focus: Record<TaskKey, string> = {
 };
 
 /** Build the Gemini grading request used by the simulator and calibration script. */
-export function buildEvaluationInstructions(result: ExamResult, keys: TaskKey[], language: 'en'|'fr') {
+export function buildEvaluationInstructions(result: ExamResult, keys: TaskKey[], language: 'en' | 'fr') {
   const { eligible } = mockProjectionEligibility(result, keys);
   const tasks = keys.map(key => {
     const req = result.combination.tasks[key];
