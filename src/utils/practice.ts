@@ -271,7 +271,10 @@ export function practicedKeys(result: ExamResult): TaskKey[] {
 export interface CombinationProgress {
   tasks: Set<TaskKey>;
   mockCompleted: boolean;
+  bestLevels?: Partial<Record<TaskKey, string>>;
 }
+
+const CEFR_RANK = ["A1 not achieved", "A1", "A2", "B1", "B2", "C1", "C2"];
 
 export function combinationProgress(submissions: ExamResult[]) {
   const progress = new Map<string, CombinationProgress>();
@@ -279,8 +282,18 @@ export function combinationProgress(submissions: ExamResult[]) {
     const answered = practicedKeys(result).filter(key => result.answers[key]?.trim());
     if (!answered.length) continue;
     const id = `${result.year}-${result.month}-${result.combination.combinationNumber}`;
-    const record = progress.get(id) ?? { tasks: new Set<TaskKey>(), mockCompleted: false };
-    for (const key of answered) record.tasks.add(key);
+    const record = progress.get(id) ?? { tasks: new Set<TaskKey>(), mockCompleted: false, bestLevels: {} };
+    for (const key of answered) {
+      record.tasks.add(key);
+      const taskFeedback = result.aiEvaluation?.pedagogical?.tasks?.[key];
+      const level = taskFeedback?.best_estimate || taskFeedback?.range?.lower;
+      if (level && CEFR_RANK.includes(level)) {
+        const prev = record.bestLevels?.[key];
+        if (!prev || CEFR_RANK.indexOf(level) > CEFR_RANK.indexOf(prev)) {
+          (record.bestLevels ??= {})[key] = level;
+        }
+      }
+    }
     if (!result.isPracticeMode && TASK_KEYS.every(key => answered.includes(key))) {
       record.mockCompleted = true;
     }

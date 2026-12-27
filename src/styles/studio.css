@@ -30,111 +30,11 @@
 .section-head h2 {
   font-size: 23px;
 }
-.lab-sidebar {
-  background: var(--brand-background);
-  border-right: 0;
-  color: #edece4;
-}
-.lab-brand {
-  color: #fff;
-  font-family: var(--heading-font);
-  font-weight: 700;
-}
-.lab-brand-icon {
-  background: #52554c;
-  color: #fff;
-  border-radius: 10px;
-}
-.lab-brand > span > span,
-.lab-sidebar .nav-caption,
-.lab-sidebar .lab-person small {
-  color: #cfcec2;
-}
-.lab-sidebar .nav-caption {
-  font-size: 12px;
-}
-.lab-sidebar .lab-nav {
-  color: #edece4;
-  font-size: 14px;
-  border: 1px solid transparent;
-}
-.lab-sidebar .lab-nav:hover {
-  background: #42443d;
-}
-.lab-sidebar .lab-nav.active {
-  background: #52554c;
-  border-color: #65675c;
-  color: #fff;
-}
-.lab-sidebar .lab-nav i {
-  background: #efb39c;
-}
-.lab-sidebar .lab-person {
-  border-color: #65675c;
-}
-.lab-sidebar .lab-person strong {
-  color: #fff;
-}
-.lab-sidebar .lab-avatar {
-  background: #42443d;
-  color: #fff;
-}
-.lab-sidebar .lab-close-menu {
-  color: #fff;
-}
-.lab-sidebar :focus-visible {
-  outline-color: #efb39c;
-}
-.lab-nav {
-  min-height: 46px;
-}
 .lab-main {
   max-width: 1440px;
 }
 .lab-topbar {
   background: var(--surface);
-}
-.simple-task-grid {
-  gap: 16px;
-}
-.simple-task-card {
-  padding: 23px 23px 0;
-  border-radius: 12px;
-  box-shadow: none;
-}
-.simple-task-card:hover {
-  border-color: var(--teal);
-  box-shadow: 0 3px 12px var(--shadow-color);
-}
-.simple-task-card h3 {
-  font-size: 25px;
-  line-height: 1.3;
-  min-height: 65px;
-}
-.simple-task-card > .eyebrow {
-  margin: 18px 0 8px;
-}
-.simple-task-card > p {
-  margin-top: 12px;
-  line-height: 1.7;
-}
-.simple-mock-card {
-  background: var(--surface);
-  border-left: 4px solid var(--teal);
-}
-.simple-mock-card strong {
-  font-size: 23px;
-}
-.simple-mock-icon {
-  background: var(--sage-surface);
-  color: var(--sage-text);
-}
-.random-combination-bar {
-  background: var(--surface-raised);
-  border-style: dashed;
-}
-.random-selection-status p {
-  margin: 0;
 }
 .practice-tracker {
   display: flex;

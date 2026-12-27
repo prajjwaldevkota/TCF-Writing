@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { ExamResult, TaskKey } from "../types/exam";
+import type { MistakeItem } from "../types/aiEvaluation";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
 
@@ -77,6 +78,7 @@ export function Results({
   const [retryAttempt, setRetryAttempt] = useState(0);
   const [reviewStage, setReviewStage] = useState<"queued" | "grading" | "verifying" | undefined>(undefined);
   const [copiedExample, setCopiedExample] = useState(false);
+  const [selectedMistake, setSelectedMistake] = useState<MistakeItem | null>(null);
   const [background, setBackground] = useState(() => hasPendingEvaluationJob(result.id, user?.id));
   const [error, setError] = useState("");
   const locked = useRef(false);
@@ -358,7 +360,14 @@ export function Results({
             />
           )}
           {suggestions.length > 0 && <p className="notice">{suggestionNote}</p>}
-          <AnnotatedAnswer key={active} answer={result.answers[active]} mistakes={feedback ? corrections : chosen?.tasks?.[active]?.mistakes} en={en} />
+          <AnnotatedAnswer
+            key={active}
+            answer={result.answers[active]}
+            mistakes={feedback ? corrections : chosen?.tasks?.[active]?.mistakes}
+            en={en}
+            selectedMistake={selectedMistake}
+            onSelectMistake={setSelectedMistake}
+          />
           <details className="review-prompt">
             <summary>
               {en ? "See the prompt" : "Revoir la consigne"}
@@ -625,18 +634,45 @@ export function Results({
           {suggestions.length > 0 && <p className="notice">{suggestionNote}</p>}
           {corrections.length ? (
             <div className="correction-grid">
-              {corrections.map((m, i) => (
-                <article className="correction-card" key={i}>
-                  <span className="badge neutral">{m.kind === 'improvement' ? (en ? "Optional improvement" : "Amélioration facultative") : m.category}</span>
-                  <CorrectionPassage card={m} answer={result.answers[active]} />
-                  <p className="after-text">
-                    <ArrowRight size={14} />
-                    {m.corrected_text}
-                  </p>
-                  <p>{m.explanation}</p>
-                  <SavePhrase key={m.corrected_text} text={m.corrected_text} en={en} />
-                </article>
-              ))}
+              {corrections.map((m, i) => {
+                const isSelected = selectedMistake === m;
+                return (
+                  <article
+                    className={`correction-card ${isSelected ? "is-selected" : ""}`}
+                    key={i}
+                    onClick={() => setSelectedMistake(isSelected ? null : m)}
+                  >
+                    <div className="row between">
+                      <span className={`badge ${m.kind === "improvement" ? "sage" : "neutral"}`}>
+                        {m.kind === "improvement"
+                          ? en ? "Optional style tip" : "Conseil de style"
+                          : m.category}
+                      </span>
+                      {wide && (
+                        <button
+                          type="button"
+                          className="text-button locate-button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedMistake(isSelected ? null : m);
+                          }}
+                        >
+                          {isSelected
+                            ? en ? "Highlighted" : "Surligné"
+                            : en ? "Locate in draft" : "Voir dans le texte"}
+                        </button>
+                      )}
+                    </div>
+                    <CorrectionPassage card={m} answer={result.answers[active]} />
+                    <p className="after-text">
+                      <ArrowRight size={14} />
+                      {m.corrected_text}
+                    </p>
+                    <p>{m.explanation}</p>
+                    <SavePhrase key={m.corrected_text} text={m.corrected_text} en={en} />
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <p className="muted text-small">

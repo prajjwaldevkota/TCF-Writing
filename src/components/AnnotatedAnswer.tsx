@@ -1,14 +1,38 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import type { MistakeItem } from "../types/aiEvaluation";
 
-export function AnnotatedAnswer({ answer, mistakes = [], en }: {
+export function AnnotatedAnswer({
+  answer,
+  mistakes = [],
+  en,
+  selectedMistake,
+  onSelectMistake,
+}: {
   answer: string;
   mistakes?: MistakeItem[];
   en: boolean;
+  selectedMistake?: MistakeItem | null;
+  onSelectMistake?: (mistake: MistakeItem | null) => void;
 }) {
-  const [selected, setSelected] = useState<MistakeItem | null>(null);
+  const [internalSelected, setInternalSelected] = useState<MistakeItem | null>(null);
+  const selected = selectedMistake !== undefined ? selectedMistake : internalSelected;
+  const setSelected = (next: MistakeItem | null) => {
+    setInternalSelected(next);
+    onSelectMistake?.(next);
+  };
   const [mode, setMode] = useState<"annotated" | "fixed">("annotated");
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!selectedMistake) return;
+    setMode("annotated");
+    requestAnimationFrame(() => {
+      containerRef.current
+        ?.querySelector<HTMLElement>('.annotated-phrase[aria-pressed="true"]')
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [selectedMistake]);
   const matches = mistakes.flatMap(mistake => {
     const quote = mistake.original_text;
     if (!quote) return [];
@@ -108,7 +132,7 @@ export function AnnotatedAnswer({ answer, mistakes = [], en }: {
         </div>
       )}
       {mode === "annotated" ? (
-        <div className="original-writing" lang="fr">
+        <div ref={containerRef} className="original-writing" lang="fr">
           {annotatedPassages}
           {trailingAnnotated || (!answer && (en ? "No response was written for this task." : "Aucune réponse rédigée pour cette tâche."))}
         </div>

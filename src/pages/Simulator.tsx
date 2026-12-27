@@ -1140,16 +1140,39 @@ export function Simulator({
             </div>
           )}
           <div
-            className={`word-target ${words > requirement.maxWords ? "is-over" : ""}`}
+            className={`word-target ${words > requirement.maxWords ? "is-over" : inRange ? "is-valid" : ""}`}
             id="word-target-status"
           >
-            <progress
-              max={requirement.maxWords}
-              value={Math.min(words, requirement.maxWords)}
-              aria-label={
-                en ? "Response word count" : "Nombre de mots de la réponse"
-              }
-            />
+            {(() => {
+              const scaleMax = Math.max(requirement.maxWords + 20, Math.round(requirement.maxWords * 1.15));
+              const minPct = (requirement.minWords / scaleMax) * 100;
+              const maxPct = (requirement.maxWords / scaleMax) * 100;
+              const fillPct = Math.min(100, (words / scaleMax) * 100);
+              return (
+                <div
+                  className="word-range-meter"
+                  role="progressbar"
+                  aria-label={en ? "Response word count" : "Nombre de mots de la réponse"}
+                  aria-valuenow={words}
+                  aria-valuemin={0}
+                  aria-valuemax={requirement.maxWords}
+                >
+                  <div className="word-range-track">
+                    <span
+                      className="word-range-sweet"
+                      style={{ left: `${minPct}%`, width: `${maxPct - minPct}%` }}
+                      title={`${requirement.minWords}–${requirement.maxWords}`}
+                    />
+                    <span className="word-range-fill" style={{ width: `${fillPct}%` }} />
+                    <span className="word-range-marker" style={{ left: `${fillPct}%` }} />
+                  </div>
+                  <div className="word-range-ticks" aria-hidden="true">
+                    <span style={{ left: `${minPct}%` }}>{requirement.minWords}</span>
+                    <span style={{ left: `${maxPct}%` }}>{requirement.maxWords}</span>
+                  </div>
+                </div>
+              );
+            })()}
             <span>
               {words > requirement.maxWords
                 ? en

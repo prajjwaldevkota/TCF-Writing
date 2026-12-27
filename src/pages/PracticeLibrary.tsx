@@ -324,7 +324,7 @@ function TopicList({ task, onStart, progressBySet }: LibraryProps) {
                         ? (en ? "3 tasks" : "3 tâches")
                         : `${requirement.minWords}–${requirement.maxWords} ${en ? "words" : "mots"}`}
                     </span>
-                    <CombinationStatus progress={progress} en={en} />
+                    <CombinationStatus progress={progress} en={en} task={task} />
                   </div>
                   <button
                     className="topic-start"

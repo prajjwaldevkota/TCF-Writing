@@ -17,6 +17,8 @@
   --accent:#acc8ae; --teal:var(--accent); --primary-hover:#c3d7bc; --primary-contrast:#1e3125;
   --sage-surface:#354639; --sage-text:#c3d7bd; --sage-border:#556d58;
   --lavender-surface:#44383e; --lavender-text:#dec7ce; --lavender-border:#69555d;
+  --warning-surface:#3b3123; --warning-text:#f0cfa0; --warning-border:#6b5536;
+  --danger-text:#f08a7e;
   --mint:#473e30; --mint-text:#e3cda7;
   --brand-background:#303e34;
 }
@@ -32,10 +34,14 @@ body { font-family:var(--reading-font); }
 .lab-shell :focus-visible { outline:3px solid var(--teal); outline-offset:3px; }
 .lab-main .page-enter { animation:none; }
 .lab-footer { background:transparent; font-size:.8rem; padding:1rem var(--workspace-gutter); }
-/* One top navigation bar, with a drop-down on smaller screens. */
+/* One top navigation bar, sticky outside the writing editor. */
 .lab-body .lab-topbar {
   position:relative; padding-inline:var(--workspace-gutter); gap:1rem; z-index:30;
   justify-content:space-between; border-bottom:1px solid var(--line);
+}
+.lab-shell:not(.is-writing) .lab-topbar {
+  position:sticky; top:0; background:color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter:blur(10px);
 }
 .lab-topbar .masthead-brand { display:inline-flex; flex:none; }
 .top-links, .nav-item, .nav-actions { display:flex; align-items:center; }
