@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { User, Session } from '@supabase/supabase-js';
-import { recordUserEmail } from '../services/adminService';
 
 
 interface SignUpResult {
@@ -48,15 +47,11 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function getUserDisplayName(u: User | null): string {
   if (!u) return 'Utilisateur';
-  const email = u.email?.trim().toLowerCase();
-  if (email) {
-    const local = localStorage.getItem(`tcf_user_name_${email}`);
-    if (local && local.trim().length > 0) return local.trim();
-  }
   const metaName = (u.user_metadata as any)?.name || (u.user_metadata as any)?.full_name;
   if (metaName && typeof metaName === 'string' && metaName.trim().length > 0) {
     return metaName.trim();
   }
+  const email = u.email?.trim().toLowerCase();
   return email ? email.split('@')[0] : 'Utilisateur';
 }
 
@@ -79,9 +74,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { error: new Error('Le nom ne peut pas être vide.') };
     }
 
-    if (user?.email) {
-      localStorage.setItem(`tcf_user_name_${user.email.trim().toLowerCase()}`, trimmed);
-    }
     setUserName(trimmed);
 
     setUser((prev) => {
@@ -186,15 +178,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signUp = async (email: string, pass: string, name?: string): Promise<SignUpResult> => {
     const normalized = email.trim().toLowerCase();
-    recordUserEmail(normalized);
-
     const trimmedName = name?.trim();
-    if (trimmedName) {
-      try {
-        localStorage.setItem(`tcf_user_name_${normalized}`, trimmedName);
-      } catch {}
-      setUserName(trimmedName);
-    }
+    if (trimmedName) setUserName(trimmedName);
 
     if (!supabase || !isSupabaseConfigured) {
       return { error: new Error("Service d'inscription indisponible.") };
@@ -241,8 +226,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, pass: string) => {
     const normalized = email.trim().toLowerCase();
 
-    recordUserEmail(normalized);
-
     if (!supabase || !isSupabaseConfigured) {
       return {
         error: new Error("Service d'authentification indisponible. Veuillez vérifier votre connexion.")
@@ -275,7 +258,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     }
     const cleanEmail = email.trim().toLowerCase();
-    recordUserEmail(cleanEmail);
     const { error } = await supabase.auth.signInWithOtp({
       email: cleanEmail,
       options: {

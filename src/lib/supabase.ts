@@ -6,21 +6,7 @@ import { ExamResult, ExamCombination, QuestionsDB } from '../types/exam';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 
 export function getSupabaseAnonKey(): string {
-  if (typeof window !== 'undefined') {
-    const local = localStorage.getItem('tcf_supabase_anon_key');
-    if (local && local.trim().length > 0) return local.trim();
-  }
   return (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
-}
-
-export function setSupabaseAnonKey(key: string): void {
-  if (typeof window !== 'undefined') {
-    if (key && key.trim().length > 0) {
-      localStorage.setItem('tcf_supabase_anon_key', key.trim());
-    } else {
-      localStorage.removeItem('tcf_supabase_anon_key');
-    }
-  }
 }
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && getSupabaseAnonKey());

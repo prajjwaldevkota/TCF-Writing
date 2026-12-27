@@ -19,6 +19,8 @@ function parseCandidate(payload: any) {
 
 export async function handler(request: Request): Promise<Response> {
   if (request.method !== "POST") return json({error:"method_not_allowed"},405);
+  const origin = request.headers.get("Origin");
+  if (origin && origin !== new URL(request.url).origin) return json({error:"forbidden"},403);
   const user = await reviewAccount(request);
   if (user instanceof Response) return user;
   const text = await limitedBody(request,200_000).catch(() => null);

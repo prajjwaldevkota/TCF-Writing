@@ -43,7 +43,7 @@ const failureCallback = id => runtime.worker(new Request(`https://app.example/ap
 try {
   for (const name of envNames) delete process.env[name];
   Object.assign(process.env, {
-    EVALUATION_QUEUE_ENABLED: "true", EVALUATION_PUBLIC_URL: "https://app.example",
+    EVALUATION_QUEUE_ENABLED: "true", EVALUATION_PUBLIC_URL: "https://app.example", EVALUATION_HOURLY_LIMIT: "100",
     EVALUATION_WORKER_SECRET: "a-test-worker-secret-with-at-least-32-characters",
     QSTASH_TOKEN: "qstash-sentinel", SUPABASE_URL: "https://database.example",
     SUPABASE_SERVICE_ROLE_KEY: "service-sentinel", GEMINI_KEY: "primary-sentinel", GEMINI_BACKUP_KEY: "backup-sentinel",
@@ -100,6 +100,13 @@ try {
         item.cache_scope === url.searchParams.get("cache_scope").slice(3) && item.status === "completed" &&
         Date.parse(item.cache_expires_at) > Date.parse(url.searchParams.get("cache_expires_at").slice(3))).reverse();
       return response(matches.slice(0, 1).map(item => Object.fromEntries(selection.split(",").map(field => [field, item[field]]))));
+    }
+    if (url.searchParams.has("user_id") && url.searchParams.has("created_at")) {
+      const owner = url.searchParams.get("user_id").slice(3);
+      const since = Date.parse(url.searchParams.get("created_at").slice(4));
+      const limit = Number(url.searchParams.get("limit") || 100);
+      const matches = [...jobs.values()].filter(item => item.user_id === owner && Date.parse(item.created_at) >= since);
+      return response(matches.slice(0, limit).map(item => ({ id: item.id })));
     }
     if (selection) {
       statusSelections.push(selection.split(","));

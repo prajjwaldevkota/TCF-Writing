@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
-  ArrowRight,
   Check,
   Eye,
   EyeOff,
@@ -19,14 +18,12 @@ import { useTheme } from "../context/ThemeContext";
 
 interface SplashScreenProps {
   onSuccess: () => void;
-  onContinueGuest: () => void;
 }
 
 type AuthTab = "login" | "magic" | "register" | "forgot" | "recovery";
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({
   onSuccess,
-  onContinueGuest,
 }) => {
   const { language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
@@ -52,7 +49,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const [otpSent, setOtpSent] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -61,8 +57,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("tcf_remembered_email");
-      if (saved) setEmail(saved);
+      localStorage.removeItem("tcf_remembered_email");
+      localStorage.removeItem("tcf_known_users_list");
     } catch {}
   }, []);
 
@@ -218,10 +214,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           setErrorMsg(res.error.message);
         }
       } else {
-        try {
-          if (rememberMe) localStorage.setItem("tcf_remembered_email", cleanEmail);
-          else localStorage.removeItem("tcf_remembered_email");
-        } catch {}
         onSuccess();
       }
     } catch (err: any) {
@@ -605,17 +597,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                   </div>
                 </div>
 
-                <label className="checkbox-inline">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                  />
-                  <span>
-                    {en ? "Remember my email on this device" : "Mémoriser mon adresse sur cet appareil"}
-                  </span>
-                </label>
-
                 <button
                   type="submit"
                   disabled={loading}
@@ -909,26 +890,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                   <span>{en ? "Save new password" : "Enregistrer le mot de passe"}</span>
                 </button>
               </form>
-            )}
-
-            {tab !== "recovery" && (
-              <div className="splash-guest-block">
-                <div className="splash-divider">
-                  <span>{en ? "or practise without signing in" : "ou pratiquer sans compte"}</span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={onContinueGuest}
-                  className="button secondary full-width"
-                >
-                  <span>
-                    {en ? "Continue in guest mode" : "Continuer en mode invité"}
-                  </span>
-                  <ArrowRight size={16} />
-                </button>
-
-              </div>
             )}
           </div>
         </div>

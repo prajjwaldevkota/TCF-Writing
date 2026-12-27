@@ -21,15 +21,18 @@ export function ErrorLogPanel({ autoLoad = false }: { autoLoad?: boolean }) {
   const [copiedId, setCopiedId] = useState("");
   const sequence = useRef(0);
 
-  const load = async (nextPage = 0) => {
+  const load = async (nextPage = 0, sourceOverride?: string) => {
     const current = ++sequence.current;
+    const activeSource = sourceOverride !== undefined ? sourceOverride : source;
     setBusy(true);
     setError("");
     setStorageWarning("");
     try {
       try {
+        const token = (await supabase?.auth.getSession())?.data.session?.access_token;
         const response = await fetch("/api/error-logs", {
           cache: "no-store",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
           signal: AbortSignal.timeout(8000),
         });
         const status = await response.json();
@@ -77,7 +80,7 @@ export function ErrorLogPanel({ autoLoad = false }: { autoLoad?: boolean }) {
         .select("*")
         .order("created_at", { ascending: false })
         .order("id", { ascending: false });
-      if (source) query = query.eq("source", source);
+      if (activeSource) query = query.eq("source", activeSource);
       if (id) query = query.eq("request_id", id);
       const result = await query.range(nextPage * pageSize, (nextPage + 1) * pageSize);
       if (result.error) throw result.error;
@@ -133,7 +136,15 @@ export function ErrorLogPanel({ autoLoad = false }: { autoLoad?: boolean }) {
       >
         <label className="field-label">
           {en ? "Source" : "Origine"}
-          <select value={source} disabled={busy} onChange={(e) => setSource(e.target.value)}>
+          <select
+            value={source}
+            disabled={busy}
+            onChange={(e) => {
+              const nextSource = e.target.value;
+              setSource(nextSource);
+              void load(0, nextSource);
+            }}
+          >
             <option value="">{en ? "All" : "Toutes"}</option>
             <option value="server">{en ? "Server" : "Serveur"}</option>
             <option value="client">{en ? "Browser" : "Navigateur"}</option>

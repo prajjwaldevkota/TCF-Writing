@@ -75,8 +75,13 @@ export function Settings({
     try {
       const res = await registerPasskey();
       if (res.error) {
+        const msg = res.error.message.toLowerCase();
         setError(true);
-        setNotice(res.error.message);
+        setNotice(
+          msg.includes("abort") || msg.includes("cancel") || msg.includes("notallowed")
+            ? en ? "Passkey setup was cancelled." : "Enregistrement de la clé d’accès annulé."
+            : res.error.message,
+        );
       } else {
         setError(false);
         setNotice(

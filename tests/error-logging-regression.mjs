@@ -107,8 +107,7 @@ try {
   assert.equal(warnings.length, 1);
   assert.equal(warnings[0].row.storage_status, "missing_database_url");
   let health = await handler(new Request("https://app.fixture/api/error-logs"));
-  assert.equal(health.status, 503);
-  assert.equal((await health.json()).storage, "missing_database_url");
+  assert.equal(health.status, 401);
   process.env.SUPABASE_URL = "https://fixture.supabase.co";
   assert.equal(await logger.errorLogStorageStatus(), "missing_server_key");
   process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-sentinel";
@@ -117,6 +116,10 @@ try {
     calls.push({ url, options });
     return new Response(null, { status: 201 });
   };
+  health = await handler(new Request("https://app.fixture/api/error-logs", {
+    headers: { Authorization: "Bearer non-admin" },
+  }));
+  assert.equal(health.status, 403);
   assert.equal(await logger.persistErrorLog(hostile), true);
   assert.equal(calls[0].url, "https://fixture.supabase.co/rest/v1/error_logs");
   assert.equal(calls[0].options.headers.apikey, "service-role-sentinel");
@@ -129,8 +132,13 @@ try {
     [404, "missing_table"],
     [500, "database_rejected"],
   ]) {
-    globalThis.fetch = async () => new Response("secret-sentinel", { status });
-    health = await handler(new Request("https://app.fixture/api/error-logs"));
+    globalThis.fetch = async (url) => {
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: "admin", app_metadata: { role: "admin" } });
+      return new Response("secret-sentinel", { status });
+    };
+    health = await handler(new Request("https://app.fixture/api/error-logs", {
+      headers: { Authorization: "Bearer admin" },
+    }));
     assert.equal(health.status, 503);
     assert.equal((await health.json()).storage, expected);
   }

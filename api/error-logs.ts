@@ -4,6 +4,13 @@ import type { ErrorLogEntry } from "../src/types/errorLog.js";
 export async function handler(request: Request): Promise<Response> {
   const headers = { "Cache-Control": "no-store" };
   if (request.method === "GET") {
+    const account = await reviewAccount(request);
+    if (account instanceof Response) return account;
+    if (!account.isAdmin)
+      return new Response(JSON.stringify({ error: "forbidden" }), {
+        status: 403,
+        headers: { ...headers, "Content-Type": "application/json" },
+      });
     const storage = await errorLogStorageStatus();
     return new Response(JSON.stringify({ storage }), {
       status: storage === "ready" ? 200 : 503,

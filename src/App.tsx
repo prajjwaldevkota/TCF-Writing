@@ -94,8 +94,7 @@ function MainRouter() {
   const [active, setActive] = useState<ExamResult | null>(
     () => getStoredSubmissions().find((s) => s.id === route().id) || null,
   );
-  const [guestAllowed, setGuestAllowed] = useState(false);
-  const showSplash = isPasswordRecovery || view === "login" || (!user && isConfigured && !guestAllowed);
+  const showSplash = isPasswordRecovery || view === "login" || (!user && isConfigured);
   const [notice, setNotice] = useState("");
   const [syncStatus, setSyncStatus] = useState("");
   const [progressVersion, setProgressVersion] = useState(0);
@@ -357,22 +356,17 @@ function MainRouter() {
   };
 
   if (showSplash) {
-    return (
-      <SplashScreen
-        onSuccess={() => { setGuestAllowed(false); navigate("home"); }}
-        onContinueGuest={() => { setGuestAllowed(true); navigate("home"); }}
-      />
-    );
+    return <SplashScreen onSuccess={() => navigate("home")} />;
   }
 
   return (
     <AppLayout view={view} onNavigate={navigate} name={name} hasDraft={!!draft}>
       {!online && <p className="notice" role="status">{en
-        ? "Offline. You can write and practise here. Reconnect for AI feedback and account sync."
-        : "Hors ligne. Vous pouvez écrire et réviser ici. Reconnectez-vous pour le bilan IA et la synchronisation."}</p>}
+        ? "Offline. Reconnect to sync your work and generate AI feedback."
+        : "Hors ligne. Reconnectez-vous pour synchroniser votre travail et obtenir le bilan IA."}</p>}
       {online && progressError && <p className="notice warning" role="status">{en
-        ? "Learning progress sync is unavailable. Changes are saved on this device. Retry in Settings."
-        : "La synchronisation de votre progression est indisponible. Les changements sont enregistrés sur cet appareil. Réessayez dans les réglages."}</p>}
+        ? "Cloud sync is temporarily unavailable. Retry sync in Settings before closing this tab."
+        : "La synchronisation est temporairement indisponible. Réessayez dans les réglages avant de fermer cet onglet."}</p>}
       {notice && (
         <div className="notice warning" role="alert">
           {notice}

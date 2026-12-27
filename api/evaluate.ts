@@ -66,6 +66,16 @@ export async function handler(request: Request): Promise<Response> {
       if (!cached) {
         queueConfig();
         if (!attemptPlan(review.model).length) return json({ error: "missing_credentials" }, 503);
+        if (!account.isAdmin) {
+          const hourlyLimit = Math.max(1, Number(process.env.EVALUATION_HOURLY_LIMIT) || 30);
+          const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+          const recent = await database<{ id: string }[]>(
+            `evaluation_jobs?user_id=eq.${encodeURIComponent(userId)}&created_at=gte.${encodeURIComponent(hourAgo)}&select=id&limit=${hourlyLimit + 1}`,
+          ).catch(() => []);
+          if (Array.isArray(recent) && recent.length >= hourlyLimit) {
+            return json({ error: "rate_limited" }, 429, { "Retry-After": "300" });
+          }
+        }
       }
       // Ignore a concurrent insert of the same id, then verify its capability
       // and input below. Never overwrite another job or reset running work.

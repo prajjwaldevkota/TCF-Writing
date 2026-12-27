@@ -57,20 +57,24 @@ create policy "Users can delete own submissions" on public.submissions
 
 -- 6. Trigger to automatically create a profile entry when a new user registers
 create or replace function public.handle_new_user()
-returns trigger as $$
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
 begin
   insert into public.profiles (id, email)
   values (new.id, new.email);
   return new;
 end;
-$$ language plpgsql security definer;
+$$;
 
 create or replace trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
 -- 7. Explicit Table Grants (Required by Supabase for all new tables / migrations from Oct 30)
-grant select on public.profiles to anon;
+revoke all on public.profiles from anon;
 grant select, insert, update, delete on public.profiles to authenticated;
 grant all on public.profiles to service_role;
 
