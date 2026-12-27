@@ -33,6 +33,7 @@ import { mockProjectionEligibility } from "../services/pedagogicalAssessment";
 import { LEVEL_UP_DATA } from "../data/levelUpPhrases";
 import { ExamPacingCard } from "../components/ExamPacingCard";
 import { FeiGradeCard } from "../components/FeiGradeCard";
+import { RewriteDeltaCard } from "../components/RewriteDeltaCard";
 import { RevisionComparison } from "../components/RevisionComparison";
 import { AnnotatedAnswer } from "../components/AnnotatedAnswer";
 import { SubmissionExport } from "../components/SubmissionExport";
@@ -438,6 +439,13 @@ export function Results({
         {visibleSection === "feedback" && <section className="feedback-column">
           {feedback ? (
             <>
+              {original?.aiEvaluation?.pedagogical?.tasks[active] && (
+                <RewriteDeltaCard
+                  before={original.aiEvaluation.pedagogical.tasks[active]!}
+                  after={feedback}
+                  en={en}
+                />
+              )}
               <FeiGradeCard
                 feedback={feedback}
                 gradeLabel={taskGrade(chosen, active)}

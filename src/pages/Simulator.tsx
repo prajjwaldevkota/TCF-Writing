@@ -22,6 +22,7 @@ import { PracticeSession, sessionElapsed, sessionTaskTimes, TASK_INFO, TASK_KEYS
 import { countFrenchWords, formatTime } from "../utils/wordCount";
 import { cleanDocumentText, normalizeParagraphText } from "../utils/cleanText";
 import { sourceOverlap } from "../services/writingMechanics";
+import { proofreadDraft } from "../utils/proofreadCheck";
 import { studyCoach } from "../utils/studyCoach";
 import { PHRASES, phraseList } from "../utils/workspaceStorage";
 import { AccentBar } from "../components/AccentBar";
@@ -334,6 +335,16 @@ export function Simulator({
     const opinion = blocks.slice(1).reduce((sum, b) => sum + countFrenchWords(b), 0);
     return { separated: true, synthesis, opinion };
   }, [task, session.answers.task3, words]);
+  const proofreadIssues = useMemo(() => {
+    if (!finish) return [];
+    return session.keys.flatMap((k) =>
+      proofreadDraft(k, session.answers[k], en).map((msg) => ({ key: k, msg })),
+    );
+  }, [finish, session.keys, session.answers, en]);
+  const updateOutline = (field: "doc1" | "doc2" | "contrast" | "stance", value: string) => {
+    const prev = sessionRef.current.task3Outline ?? { doc1: "", doc2: "", contrast: "", stance: "" };
+    update({ task3Outline: { ...prev, [field]: value } }, false);
+  };
 
   const responseHint = en
     ? {
@@ -995,6 +1006,58 @@ export function Simulator({
           <p className="response-instructions" id="response-instructions">
             {requirement.minWords}–{requirement.maxWords} {en ? "words in French" : "mots en français"}
           </p>
+          {!isExam && task === "task3" && (
+            <details className="writing-help scratchpad-drawer">
+              <summary>
+                {en
+                  ? "3-minute plan (scratchpad — not graded)"
+                  : "Plan en 3 minutes (brouillon — non évalué)"}
+                <ChevronDown size={15} />
+              </summary>
+              <div className="scratchpad-grid">
+                <label>
+                  <span>{en ? "Doc 1 claim (your words)" : "Idée du doc 1 (vos mots)"}</span>
+                  <input
+                    type="text"
+                    lang="fr"
+                    value={session.task3Outline?.doc1 || ""}
+                    onChange={(e) => updateOutline("doc1", e.target.value)}
+                    placeholder={en ? "Main point of document 1…" : "Idée principale du document 1…"}
+                  />
+                </label>
+                <label>
+                  <span>{en ? "Doc 2 claim (your words)" : "Idée du doc 2 (vos mots)"}</span>
+                  <input
+                    type="text"
+                    lang="fr"
+                    value={session.task3Outline?.doc2 || ""}
+                    onChange={(e) => updateOutline("doc2", e.target.value)}
+                    placeholder={en ? "Main point of document 2…" : "Idée principale du document 2…"}
+                  />
+                </label>
+                <label>
+                  <span>{en ? "Shared tension / contrast" : "Lien ou opposition entre les deux"}</span>
+                  <input
+                    type="text"
+                    lang="fr"
+                    value={session.task3Outline?.contrast || ""}
+                    onChange={(e) => updateOutline("contrast", e.target.value)}
+                    placeholder={en ? "How they agree or conflict…" : "En quoi ils convergent ou s’opposent…"}
+                  />
+                </label>
+                <label>
+                  <span>{en ? "Your stance + 2 reasons" : "Votre position + 2 arguments"}</span>
+                  <input
+                    type="text"
+                    lang="fr"
+                    value={session.task3Outline?.stance || ""}
+                    onChange={(e) => updateOutline("stance", e.target.value)}
+                    placeholder={en ? "Position + concrete example…" : "Position + exemple concret…"}
+                  />
+                </label>
+              </div>
+            </details>
+          )}
           {accentsOpen && (
             <AccentBar id="writing-accents" en={en} onInsert={insert} />
           )}
@@ -1196,6 +1259,25 @@ export function Simulator({
                   </div>
                 );
               })}
+            </div>
+            <div className={`proofread-check ${proofreadIssues.length ? "has-notes" : "is-clean"}`}>
+              <strong>
+                {proofreadIssues.length
+                  ? en ? "Quick 30-second self-check" : "Relecture rapide (30 secondes)"
+                  : en ? "Quick self-check: no obvious formatting or register slips" : "Relecture rapide : aucun oubli évident repéré"}
+              </strong>
+              {proofreadIssues.length > 0 && (
+                <ul>
+                  {proofreadIssues.map((item, idx) => (
+                    <li key={idx}>
+                      {session.keys.length > 1 && (
+                        <b>{en ? `Task ${TASK_INFO[item.key].number}` : `Tâche ${TASK_INFO[item.key].number}`} · </b>
+                      )}
+                      {item.msg}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             <div className="modal-actions">
               <button

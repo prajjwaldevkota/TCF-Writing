@@ -139,6 +139,7 @@ export interface PracticeSession extends QuestionEntry {
   runningSince: number | null;
   taskElapsedSeconds?: Partial<Record<TaskKey, number>>;
   taskRunningSince?: number | null;
+  task3Outline?: { doc1: string; doc2: string; contrast: string; stance: string };
   savedAt: string;
   revisionOf?: string;
   previousAnswer?: string;

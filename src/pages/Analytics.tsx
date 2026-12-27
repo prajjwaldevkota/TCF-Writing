@@ -7,6 +7,13 @@ import { CATEGORY_INFO } from "../utils/mistakesStorage";
 import { TASK_INFO, TASK_KEYS, formatSessionDate } from "../utils/practice";
 import { CorrectionDrill } from "../components/CorrectionDrill";
 import { writingAnalytics } from "../utils/writingAnalytics";
+import { LEVELS } from "../services/pedagogicalAssessment";
+
+const FEI_PILLAR_META = [
+  { key: "pragmatic", en: "Task & Coherence", fr: "Tâche et cohérence" },
+  { key: "sociolinguistic", en: "Tone & Format", fr: "Ton et registre" },
+  { key: "linguistic", en: "Vocab & Grammar", fr: "Lexique et grammaire" },
+] as const;
 
 function levelRange(range: { lower: string; upper: string }) {
   return range.lower === range.upper ? range.lower : range.lower + "–" + range.upper;
@@ -23,6 +30,19 @@ export function Analytics({ submissions, onOpen, onPractice }: {
   const [historyLimit, setHistoryLimit] = useBrowseState("analytics-limit", 8);
   useBrowseScroll("analytics");
   const { recent, previous, domains, tasks, latestRewrite, original, recommendation, practiceSessions } = useMemo(() => writingAnalytics(submissions, filter), [submissions, filter]);
+  const pillarTrends = useMemo(() => {
+    const scored = tasks.filter(t => t.feedback.domain_levels).slice(0, 10);
+    if (!scored.length) return null;
+    const b2Index = LEVELS.indexOf("B2");
+    const rows = FEI_PILLAR_META.map(meta => {
+      const levels = scored.map(t => t.feedback.domain_levels![meta.key]);
+      const atB2Plus = levels.filter(lvl => LEVELS.indexOf(lvl as typeof LEVELS[number]) >= b2Index).length;
+      const avg = levels.reduce((sum, lvl) => sum + Math.max(0, LEVELS.indexOf(lvl as typeof LEVELS[number])), 0) / levels.length;
+      return { ...meta, latest: levels[0], atB2Plus, total: levels.length, avg };
+    });
+    const weakest = [...rows].sort((a, b) => a.avg - b.avg)[0];
+    return { rows, weakestKey: weakest.avg < b2Index ? weakest.key : null, count: scored.length };
+  }, [tasks]);
   const originalRange = latestRewrite && original?.aiEvaluation?.pedagogical?.tasks[latestRewrite.key]?.range;
   const peak = domains[0].examples.length;
   const leaders = domains.filter(d => d.examples.length === peak && peak > 0);
@@ -74,6 +94,39 @@ export function Analytics({ submissions, onOpen, onPractice }: {
       }} /> : <p className="analytics-practice-note">{practiceSessions < 2
         ? (en ? "A practice suggestion needs at least two sessions with complete, dated reviews." : "Une suggestion de révision nécessite au moins deux séances avec un bilan complet et daté.")
         : (en ? "No recurring correction area in your latest reviewed sessions." : "Aucun domaine de correction récurrent dans vos dernières séances évaluées.")}</p>}
+      {pillarTrends && (
+        <section className="panel pillar-trends" aria-label={en ? "FEI 3-pillar CLB 7 readiness" : "Progression par critère FEI (NCLC 7)"}>
+          <div className="section-head">
+            <h2>{en ? "FEI 3-pillar breakdown (CLB 7 target)" : "Vos 3 critères FEI (objectif NCLC 7)"}</h2>
+            <small className="muted">
+              {en ? `Last ${pillarTrends.count} graded task${pillarTrends.count === 1 ? "" : "s"}` : `${pillarTrends.count} dernière${pillarTrends.count === 1 ? "" : "s"} tâche${pillarTrends.count === 1 ? "" : "s"} évaluée${pillarTrends.count === 1 ? "" : "s"}`}
+            </small>
+          </div>
+          <div className="fei-pillars">
+            {pillarTrends.rows.map(row => {
+              const focusHere = pillarTrends.weakestKey === row.key;
+              return (
+                <div key={row.key} className={`fei-pillar-card ${focusHere ? "is-focus" : ""}`}>
+                  <div className="row between">
+                    <strong>{en ? row.en : row.fr}</strong>
+                    <span className={`badge ${["B2", "C1", "C2"].includes(row.latest) ? "sage" : "neutral"}`}>
+                      {en ? "Latest" : "Dernier"}: {row.latest}
+                    </span>
+                  </div>
+                  <p>
+                    <strong>{row.atB2Plus}/{row.total}</strong> {en ? "at B2+ (CLB 7+)" : "au niveau B2+ (NCLC 7+)"}
+                  </p>
+                  {focusHere && (
+                    <small className="pillar-focus-tag">
+                      {en ? "Main bottleneck for CLB 7" : "Priorité pour atteindre NCLC 7"}
+                    </small>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
       <div className="analytics-grid">
         <section className="panel analytics-domains">
           <h2>{en ? "Where to focus" : "Points à travailler"}</h2>
