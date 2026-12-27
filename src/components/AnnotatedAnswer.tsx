@@ -33,13 +33,25 @@ export function AnnotatedAnswer({
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
   }, [selectedMistake]);
-  const matches = mistakes.flatMap(mistake => {
+  const occupied: { start: number; end: number }[] = [];
+  const matches: { start: number; end: number; mistake: MistakeItem }[] = [];
+  for (const mistake of mistakes) {
     const quote = mistake.original_text;
-    if (!quote) return [];
-    const start = answer.indexOf(quote);
-    if (start < 0 || answer.indexOf(quote, start + 1) >= 0) return [];
-    return [{ start, end: start + quote.length, mistake }];
-  }).sort((a, b) => a.start - b.start || b.end - a.end);
+    if (!quote) continue;
+    let pos = 0;
+    while (pos <= answer.length - quote.length) {
+      const start = answer.indexOf(quote, pos);
+      if (start < 0) break;
+      const end = start + quote.length;
+      if (!occupied.some(s => start < s.end && s.start < end)) {
+        occupied.push({ start, end });
+        matches.push({ start, end, mistake });
+        break;
+      }
+      pos = start + 1;
+    }
+  }
+  matches.sort((a, b) => a.start - b.start || b.end - a.end);
 
   const nonOverlapping: typeof matches = [];
   let guard = 0;

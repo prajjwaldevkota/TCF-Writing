@@ -1,0 +1,143 @@
+[
+  {
+    "id": "t1-a2-birthday-invite",
+    "task": "task1",
+    "split": "development",
+    "gold": "A2",
+    "source": "FEI TCF Canada A2 anchor (calibrated against CEFR A2 / Task 1 criteria)",
+    "examiner_rationale": "Fulfills the invitation with simple isolated sentences in the present and near future. Basic agreement/conjugation errors (je veut, tu peut, on va manger des gâteau) and limited connector range keep the script at A2.",
+    "requirement": {
+      "title": "Invitation d'anniversaire",
+      "instruction": "Vous organisez une petite fête pour votre anniversaire samedi prochain. Écrivez un message à votre ami(e) pour l'inviter, lui indiquer le lieu et l'heure, et lui dire quoi apporter.",
+      "minWords": 60,
+      "maxWords": 120
+    },
+    "answer": "Salut Paul,\n\nJe veut t'inviter à mon anniversaire samedi prochain. La fête est chez moi à 19 heures. Il y a aussi Marie et Lucas. On va manger des gâteau et écouter de la musique dans le salon. Est-ce que tu peut venir ? Si tu viens, tu peux apporter une boisson ou du jus d'orange. Dis-moi vite si tu es libre samedi soir.\n\nÀ bientôt,\nAlex"
+  },
+  {
+    "id": "t1-b1-borrowed-book",
+    "task": "task1",
+    "split": "development",
+    "gold": "B1",
+    "source": "FEI-aligned TCF Canada B1 Task 1 exemplar (colleague book apology)",
+    "examiner_rationale": "Addresses all three requested points clearly (apology, reason, new time) with appropriate informal register for a colleague. Linear cohesion (car, pour, si) and accurate everyday vocabulary without sustained B2 nuance.",
+    "requirement": {
+      "title": "Livre oublié",
+      "instruction": "Vous avez emprunté un livre à votre collègue de travail, Thomas. Vous deviez le lui rendre aujourd'hui, mais vous l'avez oublié chez vous. Écrivez-lui un message pour vous excuser, expliquer la situation et proposer un autre moment pour le lui restituer.",
+      "minWords": 60,
+      "maxWords": 120
+    },
+    "answer": "Objet : Ton livre\n\nSalut Thomas,\n\nJ'espère que tu vas bien. Je t'écris pour m'excuser car je n'ai pas pu t'apporter ton livre de marketing aujourd'hui comme prévu.\n\nMalheureusement, je l'ai oublié sur mon bureau à la maison ce matin en partant vite. Je suis vraiment désolé pour ce contretemps.\n\nEst-ce que cela te convient si je te le rapporte demain matin dès notre arrivée au bureau ? Je l'ai déjà mis dans mon sac pour ne pas l'oublier cette fois-ci.\n\nÀ demain,\nMarc"
+  },
+  {
+    "id": "t1-b2-borrowed-bike",
+    "task": "task1",
+    "split": "held-out",
+    "gold": "B2",
+    "source": "FEI-aligned TCF Canada B2 Task 1 exemplar (neighbor bike return)",
+    "examiner_rationale": "Fully meets every task element with natural semi-formal/neighborly register, polite conditional (Serait-il possible de), precise phrasing (imprévu de dernière minute, dépanné), and smooth transitions.",
+    "requirement": {
+      "title": "Vélo emprunté",
+      "instruction": "Vous avez emprunté un vélo à votre voisine, Farida. Vous deviez le lui rapporter ce soir, mais un imprévu vous en empêche. Écrivez-lui un message pour la prévenir, lui expliquer la raison et lui proposer un autre moment pour le lui rendre.",
+      "minWords": 60,
+      "maxWords": 120
+    },
+    "answer": "Bonjour Farida,\n\nJe t'écris ce petit mot car je ne pourrai malheureusement pas te rapporter ton vélo ce soir comme convenu. Un dossier urgent vient de tomber au bureau et je dois rester plus tard que prévu, si bien que je ne rentrerai pas avant 21 heures.\n\nJe suis vraiment désolé pour cet imprévu de dernière minute. Serait-il possible de passer te le rendre demain en fin d'après-midi, vers 18 heures ? Dis-moi si ce créneau te convient ou si tu préfères un autre moment.\n\nEncore merci de m'avoir dépanné.\n\nÀ très vite,\nMarc"
+  },
+  {
+    "id": "t2-b1-park-cleanup-narrative",
+    "task": "task2",
+    "split": "development",
+    "gold": "B1",
+    "source": "FEI-aligned TCF Canada B1 Task 2 anchor (linear narrative with basic opinion)",
+    "examiner_rationale": "Clear chronological narrative with accurate past tenses and basic opinion, but remains linear (D'abord, Ensuite, Finalement) with general vocabulary and minimal developed commentary.",
+    "requirement": {
+      "title": "Journée de nettoyage du parc",
+      "instruction": "Pour le blog de votre association, vous écrivez un article sur votre participation à une journée de nettoyage d'un parc de votre ville. Vous racontez comment s'est déroulée la journée, vous partagez vos impressions et vous encouragez les lecteurs à s'engager.",
+      "minWords": 120,
+      "maxWords": 150
+    },
+    "answer": "Une belle journée pour notre parc\n\nSamedi dernier, je suis allé au parc central pour participer à une journée de nettoyage avec des habitants du quartier. Nous sommes arrivés à neuf heures et les organisateurs nous ont donné des gants et des grands sacs.\n\nD'abord, nous avons ramassé les papiers et les bouteilles près des bancs. Ensuite, mon groupe a nettoyé les chemins autour du lac. Il y avait beaucoup plus de déchets que je ne pensais, surtout du plastique. À midi, tout le monde a mangé ensemble dans une bonne ambiance.\n\nFinalement, j'ai beaucoup aimé cette expérience parce que le parc est devenu très propre et j'ai rencontré des gens sympathiques. Je pense que c'est important de protéger la nature. Si vous avez du temps le mois prochain, venez nous aider !"
+  },
+  {
+    "id": "t2-b2-bike-lanes-forum",
+    "task": "task2",
+    "split": "development",
+    "gold": "B2",
+    "source": "FEI-aligned TCF Canada B2 Task 2 exemplar (urban bike lanes forum article)",
+    "examiner_rationale": "Well-structured opinion article with catchy title, developed arguments, concrete personal example, precise vocabulary (aménagement, mobilité douce), and complex syntax (pour que + subjunctive, conditional suggestion).",
+    "requirement": {
+      "title": "Pistes cyclables en ville",
+      "instruction": "Vous participez à un forum de discussion en ligne sur l'environnement dans votre ville. Rédigez un article (120 à 150 mots) pour donner votre avis sur l'augmentation du nombre de pistes cyclables. Exprimez les avantages de cette initiative et formulez une suggestion.",
+      "minWords": 120,
+      "maxWords": 150
+    },
+    "answer": "Plus de pistes cyclables, un choix indispensable pour notre ville !\n\nDe nos jours, l'aménagement de nouvelles pistes cyclables au cœur de notre ville fait l'objet de nombreux débats. Personnellement, je pense que cette initiative est une excellente chose pour notre quotidien.\n\nTout d'abord, elle permet de réduire significativement la pollution de l'air et les embouteillages aux heures de pointe. De plus, faire du vélo régulièrement est un moyen formidable de rester en bonne santé tout en se déplaçant à moindre coût. Par exemple, depuis l'ouverture de la voie sécurisée près du parc, j'utilise mon vélo tous les jours pour aller travailler.\n\nNéanmoins, pour que ce projet soit une totale réussite, il faudrait multiplier les espaces de stationnement sécurisés pour vélos.\n\nEn conclusion, encourager la mobilité douce est indispensable pour construire la ville de demain."
+  },
+  {
+    "id": "t2-b2-remote-work-blog",
+    "task": "task2",
+    "split": "held-out",
+    "gold": "B2",
+    "source": "FEI-aligned TCF Canada B2 Task 2 exemplar (remote work blog article)",
+    "examiner_rationale": "Balanced, cohesive blog article within 120-150 words. Demonstrates B2 lexical precision (avancée majeure, cohésion d'équipe, souplesse appréciable) and controlled subordination (bien que + subjonctif).",
+    "requirement": {
+      "title": "Le télétravail au quotidien",
+      "instruction": "Vous rédigez un article pour le blog d'un site d'information sur le développement du télétravail. Donnez votre avis en présentant les avantages et les limites de cette pratique, puis proposez une solution équilibrée.",
+      "minWords": 120,
+      "maxWords": 150
+    },
+    "answer": "Télétravail : une vraie liberté ou un piège ?\n\nDe nos jours, le télétravail s'impose massivement dans notre quotidien professionnel. S'il est souvent perçu comme une avancée majeure, il soulève aussi de vraies questions.\n\nD'une part, travailler depuis chez soi permet d'optimiser son temps en évitant les longs trajets fatigants dans les transports. Cela offre incontestablement un meilleur équilibre entre vie privée et vie professionnelle, tout en réduisant le stress matinal.\n\nD'autre part, cette pratique présente des limites non négligeables. À mon sens, l'isolement guette les salariés et le manque d'échanges informels nuit progressivement à la cohésion d'équipe.\n\nEn conclusion, bien que le télétravail procure une souplesse appréciable, il est primordial de trouver un juste milieu, par exemple en alternant jours au bureau et travail à domicile."
+  },
+  {
+    "id": "t3-b1-sunday-library",
+    "task": "task3",
+    "split": "development",
+    "gold": "B1",
+    "source": "docs/tcf-task3-anchors.md (High B1 synthetic Task 3 anchor)",
+    "examiner_rationale": "Clear, accurate, connected writing and concrete reasons, but summaries run in parallel without contrasting the trade-off and the proposal does not examine how staffing affects access.",
+    "requirement": {
+      "title": "Ouverture de la bibliothèque le dimanche",
+      "instruction": "Rédigez un article pour le journal local comparant ces deux points de vue sur l'ouverture de la bibliothèque le dimanche, puis donnez votre avis argumenté.",
+      "document1": "Un habitant explique que la bibliothèque devrait ouvrir le dimanche afin que les personnes qui travaillent toute la semaine puissent y accéder avec leur famille.",
+      "document2": "Une bibliothécaire s'inquiète du manque de personnel et craint que le travail dominical ne prive les employés d'un jour de repos commun avec leurs proches.",
+      "minWords": 120,
+      "maxWords": 180
+    },
+    "answer": "Le premier document parle des personnes qui travaillent toute la semaine. Elles veulent aller à la bibliothèque le dimanche parce que les autres jours elles finissent tard. Dans le deuxième document, une employée explique que le dimanche est important pour elle. Elle veut passer cette journée avec sa famille.\n\nJe pense que la bibliothèque doit ouvrir le dimanche matin. Dans ma famille, mon père travaille le samedi et il ne peut jamais venir avec nous. Le dimanche, nous pourrions choisir des livres ensemble. Les enfants pourraient aussi faire leurs devoirs parce que la salle est calme. Mais je comprends les employés. Ils ont aussi une famille et ils ont besoin de repos. On peut demander qui veut travailler le dimanche et donner un autre jour de repos à ces personnes. Je pense que la ville peut essayer cette idée pendant un mois. Après, elle peut demander aux lecteurs et aux employés si cela marche bien."
+  },
+  {
+    "id": "t3-b2-sunday-library",
+    "task": "task3",
+    "split": "development",
+    "gold": "B2",
+    "source": "docs/tcf-task3-anchors.md (Solid B2 synthetic Task 3 anchor)",
+    "examiner_rationale": "Identifies a shared trade-off, tests the staffing assumption with a concrete consequence, and distinguishes attendance from improved access. Two local agreement slips (expérimentation limité, ces condition) keep linguistic control at B2 rather than C1.",
+    "requirement": {
+      "title": "Ouverture de la bibliothèque le dimanche",
+      "instruction": "Rédigez un article pour le journal local comparant ces deux points de vue sur l'ouverture de la bibliothèque le dimanche, puis donnez votre avis argumenté.",
+      "document1": "Un habitant explique que la bibliothèque devrait ouvrir le dimanche afin que les personnes qui travaillent toute la semaine puissent y accéder avec leur famille.",
+      "document2": "Une bibliothécaire s'inquiète du manque de personnel et craint que le travail dominical ne prive les employés d'un jour de repos commun avec leurs proches.",
+      "minWords": 120,
+      "maxWords": 180
+    },
+    "answer": "Pour les lecteurs dont les horaires coïncident avec ceux de la bibliothèque, ouvrir le dimanche rétablirait un accès jusque-là théorique. Pour le personnel, en revanche, cette même ouverture risque de déplacer le problème : le temps libre gagné par les uns serait pris sur celui des autres.\n\nBien que la demande soit légitime, élargir les horaires à effectif constant me paraît difficilement défendable. Si les agents récupèrent le mardi, par exemple, les classes qui visitent la bibliothèque ce jour-là trouveront porte close. Il faudrait donc que la mairie finance un poste supplémentaire avant de promettre une ouverture durable. Une expérimentation limité à deux dimanches par mois permettrait ensuite de vérifier qui profite réellement du service. Compter les entrées serait utile ; interroger les nouveaux inscrits le serait davantage, car une salle pleine peut simplement signifier que les habitués ont changé de jour. Le bilan devrait enfin inclure les heures réellement travaillées. À ces condition, la décision reposerait sur les effets observés pour les deux groupes."
+  },
+  {
+    "id": "t3-c1-remote-work-hybrid",
+    "task": "task3",
+    "split": "held-out",
+    "gold": "C1",
+    "source": "FEI-aligned TCF Canada C1 Task 3 exemplar (remote vs in-person synthesis)",
+    "examiner_rationale": "Integrated comparative synthesis without copying, nuanced concession and qualification, flexible syntax (si... encore faut-il, loin d'opposer), sustained precision and grammatical control throughout.",
+    "requirement": {
+      "title": "Le télétravail intégral en débat",
+      "instruction": "Rédigez un texte comparant ces deux points de vue sur le télétravail intégral, puis exprimez votre position de manière argumentée.",
+      "document1": "Le télétravail à 100 % représente l'avenir : il améliore la qualité de vie, supprime la fatigue des trajets et accroît la productivité individuelle.",
+      "document2": "La généralisation du travail à distance isole les salariés, affaiblit la culture d'entreprise et freine la créativité collective qui naît des échanges spontanés.",
+      "minWords": 120,
+      "maxWords": 180
+    },
+    "answer": "Les deux textes s'opposent sur les effets du télétravail intégral : tandis que le premier y voit un levier d'autonomie et d'efficacité individuelle, le second alerte sur l'érosion du lien social et de l'intelligence collective.\n\nÀ mon sens, cette polarisation masque une réalité plus nuancée. Loin de constituer une panacée ou une menace absolue, le travail à distance produit des effets qui dépendent étroitement de son encadrement. S'il allège indéniablement la charge mentale liée aux déplacements, encore faut-il éviter qu'il ne dissolve la frontière entre sphère professionnelle et vie privée. Par ailleurs, la créativité d'une équipe ne disparaît pas devant un écran, mais elle s'essouffle lorsque les échanges informels cessent totalement.\n\nC'est pourquoi un modèle hybride clairement régulé me paraît préférable : réserver les temps de présence aux projets collaboratifs et le travail à domicile aux tâches de fond permettrait de concilier bien-être individuel et dynamique collective."
+  }
+]

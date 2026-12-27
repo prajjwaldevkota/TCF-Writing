@@ -135,7 +135,7 @@ assert.equal(reviewSourceUse(firstView+' '+secondView, ['quartier','habitants'])
 
 globalThis.__pedagogical = pedagogical;
 const {verifyCorrections} = await import(url(compile('src/services/correctionVerification.ts')
-  .replace(/import .* from '.\/pedagogicalAssessment.js';/, 'const { LEVELS, findOriginalExcerpt } = globalThis.__pedagogical;')));
+  .replace(/import .* from '.\/pedagogicalAssessment.js';/, 'const { LEVELS, findFreeSpan, findOriginalExcerpt, normalizeErrorType } = globalThis.__pedagogical;')));
 delete globalThis.__pedagogical;
 const diagnostic = () => {
   const raw = payload();
@@ -270,3 +270,37 @@ const compactReview = diagnostic();
 delete compactReview.tasks.task1.communication_pass;
 delete compactReview.tasks.task1.language_pass;
 assert.ok(pedagogical.validatePedagogicalAssessment(compactReview,['task1'],full,true).tasks.task1.range);
+
+// Repeated-phrase mistakes are retained (not silently dropped) and normalized error_type matches priorities.
+const repeatedExam = {...full, answers:{...full.answers, task1:'Je suis aller au parc et je suis aller chez mon ami hier soir.'}};
+const repeatedReview = diagnostic();
+repeatedReview.tasks.task1.level_evidence = [
+  {quote:'Je suis aller au parc', domain:'linguistic', explanation:'Evidence.'},
+  {quote:'chez mon ami hier soir', domain:'pragmatic', explanation:'Evidence.'},
+];
+repeatedReview.tasks.task1.mistakes = [{
+  kind:'error', severity:'major', category:'Grammaire', error_type:'Accord du participe passé',
+  original_text:'suis aller', corrected_text:'suis allé', explanation:'Participe passé après être.',
+}];
+repeatedReview.tasks.task1.priorities = [{
+  quote:'suis aller', error_type:'accord du participe passe', drill:'Revoir être + participe passé.',
+}];
+const repeatedValidated = pedagogical.validatePedagogicalAssessment(repeatedReview, ['task1'], repeatedExam, true, 'gemini-helium');
+assert.equal(repeatedValidated.tasks.task1.mistakes.length, 1, 'Repeated phrase mistake must be retained');
+assert.equal(repeatedValidated.tasks.task1.priority_evidence.length, 1, 'Normalized error_type must preserve priority');
+assert.equal(repeatedValidated.tasks.task1.priority_evidence[0].error_type, 'Accord du participe passé');
+
+// Deterministic Task 3 source-copying risk when >=30% copied.
+const copiedResult = reviewSourceUse(firstView + ' ' + original, ['Je comprends cette préférence.', 'le marché réunit davantage de voisins.']);
+assert.ok(copiedResult.tasks.task3.risks.some(r => r.includes('source overlap')), 'High Task 3 source overlap must add deterministic risk');
+
+// Structured Pass 2 remaining_errors merge directly into task.mistakes.
+const structuredResidual = checked();
+await verifyCorrections(structuredResidual, full, ['task1'], async () => ({
+  task1: {
+    accepted: [0],
+    remaining_errors: [{ original_text: 'pour mes amis', corrected_text: 'à mes amis', explanation: 'Préposition attendue.' }],
+    model_answer_ok: true,
+  },
+}));
+assert.ok(structuredResidual.tasks.task1.mistakes.some(m => m.original_text === 'pour mes amis' && m.corrected_text === 'à mes amis'));

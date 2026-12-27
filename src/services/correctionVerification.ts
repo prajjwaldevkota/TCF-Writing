@@ -1,17 +1,33 @@
-import { LEVELS, findOriginalExcerpt } from './pedagogicalAssessment.js';
+import { LEVELS, findFreeSpan, findOriginalExcerpt, normalizeErrorType } from './pedagogicalAssessment.js';
 import type { ExamResult, TaskKey } from '../types/exam.js';
 import type { PedagogicalAssessment, PedagogicalTask } from './pedagogicalAssessment.js';
 
 type Dispatch = (request: Record<string, unknown>) => Promise<unknown>;
 
 function applyEdits(answer: string, corrections: PedagogicalTask['mistakes']) {
-  // The validator has already resolved unique, non-overlapping spans in the original.
-  const edits = corrections.map(edit => ({ ...edit, start: answer.indexOf(edit.original_text) }));
+  const occupied: { start: number; end: number }[] = [];
+  const edits: { start: number; end: number; corrected_text: string }[] = [];
+  for (const edit of corrections) {
+    const span = findFreeSpan(answer, edit.original_text, occupied);
+    if (!span) continue;
+    occupied.push(span);
+    edits.push({ ...span, corrected_text: edit.corrected_text });
+  }
   for (const edit of edits.sort((a, b) => b.start - a.start)) {
-    answer = answer.slice(0, edit.start) + edit.corrected_text + answer.slice(edit.start + edit.original_text.length);
+    answer = answer.slice(0, edit.start) + edit.corrected_text + answer.slice(edit.end);
   }
   return answer;
 }
+
+const residualErrorSchema = {
+  type: 'OBJECT',
+  required: ['original_text', 'corrected_text', 'explanation'],
+  properties: {
+    original_text: { type: 'STRING' },
+    corrected_text: { type: 'STRING' },
+    explanation: { type: 'STRING' },
+  },
+};
 
 const verdictSchema = {
   type: 'OBJECT', required: ['original_level', 'supporting_quote', 'accepted', 'remaining_errors', 'model_answer_ok'],
@@ -19,7 +35,7 @@ const verdictSchema = {
     original_level: { type: 'STRING', enum: [...LEVELS, 'uncertain'] },
     supporting_quote: { type: 'STRING' },
     accepted: { type: 'ARRAY', items: { type: 'INTEGER' } },
-    remaining_errors: { type: 'ARRAY', items: { type: 'STRING' } },
+    remaining_errors: { type: 'ARRAY', items: residualErrorSchema },
     model_answer_ok: { type: 'BOOLEAN' },
   },
 };
@@ -42,7 +58,7 @@ function verificationRequest(data: Record<string, unknown>, checkSources: boolea
     data.task1 && 'Task 1: clarity, recipient, all requested details.',
     data.task2 && 'Task 2: progression and purposeful commentary.',
     data.task3 && 'Task 3: fidelity to both views, comparison and justified stance.',
-    'Accept edits preserving meaning with accurate classification. Reject kind="error" if original French is already grammatical; keep valid optional upgrades only as kind="improvement". Quote remaining errors verbatim after accepted edits. Approve model_answer only if faithful, correct, task-compliant and at model_answer_level.',
+    'Accept edits preserving meaning with accurate classification. Reject kind="error" if original French is already grammatical; keep valid optional upgrades only as kind="improvement". List up to 3 remaining indisputable French errors after accepted edits as {original_text, corrected_text, explanation} using exact quotes from original. Approve model_answer only if faithful, correct, task-compliant and at model_answer_level.',
     checkSources && sourceInstruction,
   ].filter(Boolean).join(' ');
   return {
@@ -54,14 +70,24 @@ function verificationRequest(data: Record<string, unknown>, checkSources: boolea
 }
 
 type SourceVerdict = { source: string; answer: string; supported: boolean };
-type Verdict = { document1?: SourceVerdict; document2?: SourceVerdict; comparison_ok?: boolean; original_level?: string; supporting_quote?: string; accepted: number[]; remaining_errors: string[]; model_answer_ok: boolean };
+type ResidualError = string | { original_text: string; corrected_text: string; explanation: string };
+type Verdict = { document1?: SourceVerdict; document2?: SourceVerdict; comparison_ok?: boolean; original_level?: string; supporting_quote?: string; accepted: number[]; remaining_errors: ResidualError[]; model_answer_ok: boolean };
+
+function isValidResidual(item: unknown): item is ResidualError {
+  if (typeof item === 'string') return !!item.trim();
+  const obj = item as Record<string, unknown> | null;
+  return !!obj && typeof obj === 'object' &&
+    typeof obj.original_text === 'string' && !!obj.original_text.trim() &&
+    typeof obj.corrected_text === 'string' && !!obj.corrected_text.trim() &&
+    typeof obj.explanation === 'string' && !!obj.explanation.trim();
+}
 
 function validVerdict(value: unknown, size: number): value is Verdict {
   const v = value as Verdict | undefined;
   return !!v && Array.isArray(v.accepted) && new Set(v.accepted).size === v.accepted.length &&
     v.accepted.every(i => Number.isInteger(i) && i >= 0 && i < size) &&
     typeof v.model_answer_ok === 'boolean' && Array.isArray(v.remaining_errors) &&
-    v.remaining_errors.every(quote => typeof quote === 'string' && !!quote.trim());
+    v.remaining_errors.every(isValidResidual);
 }
 
 function checkLevel(assessment: PedagogicalAssessment, task: PedagogicalTask, original: string, verdict: Verdict) {
@@ -73,9 +99,14 @@ function checkLevel(assessment: PedagogicalAssessment, task: PedagogicalTask, or
   const en = assessment.feedback_language === 'en';
   task.best_estimate = null;
   if (level === task.range.lower || level === task.range.upper) {
-    (task.validation_warnings ??= []).push(en
+    const lowerIdx = LEVELS.indexOf(task.range.lower as typeof LEVELS[number]);
+    const modelIdx = task.model_answer_level ? LEVELS.indexOf(task.model_answer_level as typeof LEVELS[number]) : -1;
+    const stretchNote = task.model_answer && modelIdx >= 0 && lowerIdx >= 0 && modelIdx - lowerIdx > 1
+      ? (en ? ` The example below targets ${task.model_answer_level}.` : ` L’exemple ci-dessous vise le niveau ${task.model_answer_level}.`)
+      : '';
+    (task.validation_warnings ??= []).push((en
       ? 'The two readings favored different levels within this range. Use the full range.'
-      : 'Les deux lectures privilégient des niveaux différents dans cette fourchette. Retenez la fourchette entière.');
+      : 'Les deux lectures privilégient des niveaux différents dans cette fourchette. Retenez la fourchette entière.') + stretchNote);
     return;
   }
   // A second reading can flag uncertainty, never assign a replacement grade.
@@ -164,7 +195,9 @@ export async function verifyCorrections(assessment: PedagogicalAssessment, resul
         : (en ? 'The second review was unavailable. Any first-pass suggestions are marked in the report.' : 'La seconde lecture est indisponible. Les suggestions de la première lecture sont signalées dans le bilan.'));
     }
     task.mistakes = retained;
-    task.priority_evidence = task.priority_evidence?.filter(p => retained.some(m => m.original_text === p.quote && m.error_type === p.error_type));
+    task.priority_evidence = task.priority_evidence?.filter(p =>
+      retained.some(m => m.original_text === p.quote && (!p.error_type || !m.error_type || normalizeErrorType(m.error_type) === normalizeErrorType(p.error_type)))
+    );
     task.priorities = (task.priority_evidence ?? []).map(p => p.drill);
     if (task.model_answer && (!ok || !v.model_answer_ok)) {
       task.model_answer = '';
@@ -173,17 +206,49 @@ export async function verifyCorrections(assessment: PedagogicalAssessment, resul
     }
     if (ok) {
       checkLevel(assessment, task, data.original, v);
-      recordResiduals(task, v.remaining_errors, applyEdits(data.original, retained), en);
+      recordResiduals(task, v.remaining_errors, data.original, applyEdits(data.original, retained), en);
     }
   }
 }
 
-function recordResiduals(task: PedagogicalTask, excerpts: string[], revised: string, en: boolean) {
-  if (!excerpts.length) return;
-  excerpts = excerpts.filter(quote => revised.includes(quote));
-  if (!excerpts.length) return;
+function recordResiduals(task: PedagogicalTask, items: ResidualError[], original: string, revised: string, en: boolean) {
+  if (!items.length) return;
+  const occupied: { start: number; end: number }[] = [];
+  for (const m of task.mistakes) {
+    const span = findFreeSpan(original, m.original_text, occupied);
+    if (span) occupied.push(span);
+  }
+  const unresolvedQuotes: string[] = [];
+  let added = 0;
+  for (const item of items) {
+    if (typeof item === 'string') {
+      if (revised.includes(item)) unresolvedQuotes.push(item);
+      continue;
+    }
+    const excerpt = findOriginalExcerpt(original, item.original_text);
+    const corrected = item.corrected_text.trim();
+    const explanation = item.explanation.trim();
+    const span = excerpt && added < 3 ? findFreeSpan(original, excerpt, occupied) : null;
+    if (excerpt && span && excerpt.trim().normalize('NFC') !== corrected.normalize('NFC') &&
+        !task.mistakes.some(m => m.original_text === excerpt && m.corrected_text === corrected)) {
+      occupied.push(span);
+      task.mistakes.push({
+        kind: 'error',
+        severity: 'minor',
+        category: en ? 'Language' : 'Langue',
+        error_type: en ? 'Second-pass catch' : 'Seconde lecture',
+        original_text: excerpt,
+        corrected_text: corrected,
+        explanation,
+      });
+      added++;
+    } else if (revised.includes(item.original_text)) {
+      unresolvedQuotes.push(item.original_text);
+    }
+  }
+  if (!unresolvedQuotes.length) return;
   task.corrections_incomplete = true;
   task.validation_warnings ??= [];
   task.validation_warnings.push((en ? 'Possible errors remaining after the edits: ' : 'Erreurs possibles après correction : ') +
-    [...new Set(excerpts)].map(quote => '« ' + quote + ' »').join(', '));
+    [...new Set(unresolvedQuotes)].map(quote => '« ' + quote + ' »').join(', '));
 }

@@ -9,6 +9,44 @@ export function modelAnswerTarget(best?: string | null): string {
   return index < 0 ? 'B2' : LEVELS[Math.min(index + 1, LEVELS.length - 1)];
 }
 
+/** Normalize an error_type label so minor casing/diacritic/punctuation differences still match. */
+export function normalizeErrorType(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** Find the first occurrence of excerpt in text that does not overlap occupied spans. */
+export function findFreeSpan(text: string, excerpt: string, occupied: { start: number; end: number }[]): { start: number; end: number } | null {
+  if (!excerpt) return null;
+  let pos = 0;
+  while (pos <= text.length - excerpt.length) {
+    const start = text.indexOf(excerpt, pos);
+    if (start < 0) return null;
+    const end = start + excerpt.length;
+    if (!occupied.some(span => start < span.end && span.start < end)) return { start, end };
+    pos = start + 1;
+  }
+  return null;
+}
+
+function sourceOverlapPercent(answer: string, documents: string[]): number {
+  const tokenize = (text: string) =>
+    Array.from(text.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*/gu), m =>
+      m[0].normalize('NFC').toLowerCase().replace(/’/g, "'"));
+  const words = tokenize(answer);
+  if (words.length < 4) return 0;
+  const windows = new Set<string>();
+  for (const doc of documents) {
+    const src = tokenize(doc);
+    for (let i = 0; i + 4 <= src.length; i++) windows.add(src.slice(i, i + 4).join(' '));
+  }
+  const covered = new Uint8Array(words.length);
+  for (let i = 0; i + 4 <= words.length; i++) {
+    if (windows.has(words.slice(i, i + 4).join(' '))) covered.fill(1, i, i + 4);
+  }
+  const matched = covered.reduce((total, n) => total + n, 0);
+  return Math.round((100 * matched) / words.length);
+}
+
 export interface PedagogicalTask {
   task_fulfilment_audit?: { requirement: string; met: boolean; finding: string }[];
   syntactic_and_lexical_inventory?: { structures: string[]; recurrent_errors: string[] };
@@ -311,17 +349,15 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
       if (excerpt===null) {task.omitted_corrections++;continue;}
       const identity=JSON.stringify([excerpt,m.corrected_text]);
       if(seenCorrections.has(identity))continue;
-      const start = answer.indexOf(excerpt);
-      const end = start + excerpt.length;
+      const span = findFreeSpan(answer, excerpt, spans);
       if (excerpt.trim().normalize('NFC') === m.corrected_text.trim().normalize('NFC') ||
-          answer.indexOf(excerpt, start + 1) >= 0 ||
-          spans.some(span => start < span.end && span.start < end) ||
+          !span ||
           (requireDiagnostic && (!['error','improvement'].includes(m.kind) || !['minor','major'].includes(m.severity) ||
             typeof m.error_type !== 'string' || !m.error_type.trim()))) {
         task.omitted_corrections++;
         continue;
       }
-      spans.push({ start, end });
+      spans.push(span);
       seenCorrections.add(identity);
       verifiedCorrections.push({...m,original_text:excerpt});
     }
@@ -331,8 +367,12 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
         if (typeof item?.quote !== 'string' || typeof item?.error_type !== 'string' || !item.error_type.trim() ||
             typeof item?.drill !== 'string' || !item.drill.trim()) return [];
         const quote = lookup(item.quote);
-        if (!verifiedCorrections.some(m => m.original_text === quote && m.error_type === item.error_type)) return [];
-        return [{ quote, error_type: item.error_type, drill: item.drill }];
+        if (!quote) return [];
+        const normType = normalizeErrorType(item.error_type);
+        const match = verifiedCorrections.find(m => m.original_text === quote && normalizeErrorType(m.error_type ?? '') === normType)
+          ?? verifiedCorrections.find(m => m.original_text === quote);
+        if (!match) return [];
+        return [{ quote, error_type: match.error_type || item.error_type, drill: item.drill }];
       });
       task.priorities = task.priority_evidence.map((item: { drill: string }) => item.drill);
     }
@@ -342,9 +382,22 @@ export function validatePedagogicalAssessment(raw: any, keys: TaskKey[], result:
         ? `${task.omitted_corrections} unverified or incomplete correction(s) omitted. Only verified corrections were retained; this is not a complete error count.`
         : `${task.omitted_corrections} correction(s) non vérifiée(s) ou incomplète(s) omise(s). Seules les corrections vérifiées sont conservées ; ce total ne représente pas toutes vos erreurs.`);
     }
-    // Deterministic word-limit risk, never an invented official penalty.
+    // Deterministic word-limit & source-copying risks, never an invented official penalty.
     const words = countFrenchWords(result.answers[key] || '');
-    if (words < req.minWords || words > req.maxWords) task.risks.push(raw.feedback_language === 'en' ? `Word count ${words}; requested range ${req.minWords}–${req.maxWords}. In the exam this puts the script at risk of A1 non atteint.` : `${words} mots ; plage demandée ${req.minWords}–${req.maxWords}. À l’examen, la copie risque la mention « A1 non atteint ».`);
+    if (words < req.minWords || words > req.maxWords) {
+      const severe = words > 0 && words < Math.ceil(req.minWords * 0.5);
+      task.risks.push(raw.feedback_language === 'en'
+        ? `Word count ${words}; requested range ${req.minWords}–${req.maxWords}.${severe ? ' Severely under minimum length.' : ''} In the exam this puts the script at risk of A1 non atteint.`
+        : `${words} mots ; plage demandée ${req.minWords}–${req.maxWords}.${severe ? ' Longueur très inférieure au minimum.' : ''} À l’examen, la copie risque la mention « A1 non atteint ».`);
+    }
+    if (key === 'task3' && !missingSource && !blank) {
+      const overlap = sourceOverlapPercent(answer, [req.document1!, req.document2!]);
+      if (overlap >= 30) {
+        task.risks.push(raw.feedback_language === 'en'
+          ? `High source overlap (${overlap}% copied from the documents). In TCF Canada, excessive copying risks « A1 non atteint »; paraphrase both views in your own words.`
+          : `Forte reprise des documents (${overlap} % recopié). Au TCF Canada, un recopiage excessif expose à la mention « A1 non atteint » ; reformulez les deux points de vue.`);
+      }
+    }
   }
 
   raw.overall_indicative_score = null;
