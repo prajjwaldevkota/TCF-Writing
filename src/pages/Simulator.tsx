@@ -24,6 +24,7 @@ import { cleanDocumentText, normalizeParagraphText } from "../utils/cleanText";
 import { sourceOverlap } from "../services/writingMechanics";
 import { studyCoach } from "../utils/studyCoach";
 import { PHRASES, phraseList } from "../utils/workspaceStorage";
+import { AccentBar } from "../components/AccentBar";
 import { useLanguage } from "../context/LanguageContext";
 const WritingTemplatePanel = React.lazy(() => import("../components/WritingTemplatePanel")
   .then(module => ({ default: module.WritingTemplatePanel })));
@@ -234,7 +235,6 @@ export function Simulator({
     } catch { /* Ignore blocked storage. */ }
     return typeof window !== "undefined" && window.innerWidth >= 768;
   });
-  const [uppercaseAccents, setUppercaseAccents] = useState(false);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [templates, setTemplates] = useState(false);
   const [finish, setFinish] = useState(false);
@@ -996,49 +996,7 @@ export function Simulator({
             {requirement.minWords}–{requirement.maxWords} {en ? "words in French" : "mots en français"}
           </p>
           {accentsOpen && (
-            <div
-              className="writing-accents"
-              id="writing-accents"
-              aria-label={en ? "French accents" : "Accents français"}
-            >
-              <button
-                className="writing-accent-case"
-                aria-label={en ? "Uppercase accents" : "Accents majuscules"}
-                title={en ? "Uppercase accents" : "Accents majuscules"}
-                aria-pressed={uppercaseAccents}
-                onClick={() => setUppercaseAccents(!uppercaseAccents)}
-              >
-                ABC
-              </button>
-              {[
-                "é",
-                "è",
-                "ê",
-                "ë",
-                "à",
-                "â",
-                "ç",
-                "î",
-                "ï",
-                "ô",
-                "ù",
-                "û",
-                "œ",
-                "«",
-                "»",
-              ].map((c) => {
-                const character = uppercaseAccents ? c.toUpperCase() : c;
-                return (
-                  <button
-                    key={c}
-                    onClick={() => insert(character)}
-                    aria-label={`${en ? "Insert" : "Insérer"} ${character}`}
-                  >
-                    {character}
-                  </button>
-                );
-              })}
-            </div>
+            <AccentBar id="writing-accents" en={en} onInsert={insert} />
           )}
           <textarea
             id="task-response"

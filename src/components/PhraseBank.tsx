@@ -1,8 +1,10 @@
-import { useState } from "react";
-import { BookmarkPlus, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { BookmarkPlus, Sparkles, Trash2 } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { PHRASES, phraseList, type Phrase, type WorkspaceStorage } from "../utils/workspaceStorage";
 import { matchesCorrection } from "../utils/correctionDrill";
+import { TCF_STARTER_PHRASES } from "../data/levelUpPhrases";
+import { AccentBar } from "./AccentBar";
 
 function read(store: WorkspaceStorage) {
   return phraseList(JSON.parse(store.getItem(PHRASES) || "[]"));
@@ -60,10 +62,28 @@ export function PhraseBank({ en }: { en: boolean }) {
   const [attempt, setAttempt] = useState("");
   const [revealed, setRevealed] = useState(false);
   const [error, setError] = useState(false);
+  const [starterNotice, setStarterNotice] = useState("");
+  const recallInputRef = useRef<HTMLInputElement>(null);
   if (!items) return <p role="alert">{en ? "Could not load phrases." : "Impossible de lire les expressions."}</p>;
   const card = index === null ? null : items[index];
   function move(next: number | null) {
     setIndex(next); setAttempt(""); setRevealed(false);
+  }
+  function loadStarters() {
+    try {
+      const previous = read(store);
+      const next = phraseList(previous, TCF_STARTER_PHRASES);
+      const added = next.length - previous.length;
+      store.setItem(PHRASES, JSON.stringify(next));
+      setItems(next);
+      setStarterNotice(
+        added > 0
+          ? en ? `Added ${added} TCF B2/C1 starter phrases.` : `${added} expressions clés B2/C1 ajoutées.`
+          : en ? "All starter phrases are already in your bank." : "Toutes les expressions clés sont déjà enregistrées.",
+      );
+    } catch {
+      setError(true);
+    }
   }
   return <details className="panel phrase-bank" id="phrases" open={location.hash === "#/notebook/phrases"}>
     <summary>{en ? "My phrase bank" : "Mes expressions"} · {items.length}</summary>
@@ -73,7 +93,24 @@ export function PhraseBank({ en }: { en: boolean }) {
       else move(index + 1 < items.length ? index + 1 : null);
     }}>
       <small>{index + 1} / {items.length}</small>
-      <label>{card.cue}<input key={card.id} lang="fr" spellCheck={false} autoComplete="off" value={attempt} readOnly={revealed}
+      {!revealed && (
+        <AccentBar
+          compact
+          en={en}
+          onInsert={(char) => {
+            const el = recallInputRef.current;
+            if (!el) { setAttempt((prev) => prev + char); return; }
+            const start = el.selectionStart ?? attempt.length;
+            const end = el.selectionEnd ?? attempt.length;
+            setAttempt(attempt.slice(0, start) + char + attempt.slice(end));
+            requestAnimationFrame(() => {
+              el.focus();
+              el.setSelectionRange(start + char.length, start + char.length);
+            });
+          }}
+        />
+      )}
+      <label>{card.cue}<input ref={recallInputRef} key={card.id} lang="fr" spellCheck={false} autoComplete="off" value={attempt} readOnly={revealed}
         placeholder={en ? "Write the phrase from memory" : "Écrivez l’expression de mémoire"} onChange={e => setAttempt(e.target.value)} /></label>
       {revealed && <p role="status">{matchesCorrection(attempt, card.text) ? (en ? "Exact match" : "Réponse exacte") : (en ? "Saved phrase" : "Expression enregistrée")} · <strong lang="fr">{card.text}</strong></p>}
       <div className="row wrap">
@@ -82,7 +119,14 @@ export function PhraseBank({ en }: { en: boolean }) {
       </div>
     </form> : <>
       <PhraseForm en={en} onSave={setItems}/>
-      {items.length > 0 && <button className="button primary" onClick={() => move(0)}>{en ? "Practise phrases" : "Réviser mes expressions"}</button>}
+      <div className="row wrap">
+        {items.length > 0 && <button className="button primary" onClick={() => move(0)}>{en ? "Practise phrases" : "Réviser mes expressions"}</button>}
+        <button type="button" className="button secondary" onClick={loadStarters}>
+          <Sparkles size={15} aria-hidden="true" />
+          {en ? "Load B2/C1 starter phrases" : "Charger des expressions B2/C1"}
+        </button>
+      </div>
+      {starterNotice && <small role="status">{starterNotice}</small>}
       {error && <p role="alert">{en ? "Could not remove phrase." : "Suppression impossible."}</p>}
       {items.map(item => <div className="phrase-line" key={item.id}>
         <div><strong lang="fr">{item.text}</strong><p className="muted">{item.cue}</p></div>

@@ -296,6 +296,8 @@ button, input, textarea, select { accent-color: var(--teal); }
 .split-pill small { color: var(--muted); }
 .split-pill.is-good { background: var(--sage-surface); border-color: var(--sage-border); color: var(--sage-text); }
 .split-hint { color: var(--muted); font-size: .83rem; }
+.writing-accents.is-compact { margin: .35rem 0 .5rem; gap: .25rem; }
+.writing-accents.is-compact button { min-width: 28px; height: 28px; font-size: .82rem; padding: 0 .35rem; }
 .task-audit > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .35rem; margin-block: .7rem; }
 .task-audit small { color: var(--muted); }
 .task-audit p { grid-column: 1/-1; }

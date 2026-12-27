@@ -3,7 +3,7 @@ import { SavePhrase } from "../components/PhraseBank";
 import { taskGrade } from "../utils/taskGrade";
 import { CorrectionPassage } from "../components/CorrectionPassage";
 import { useWorkspace } from "../context/WorkspaceContext";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -11,7 +11,6 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
-  Clock3,
   Copy,
   AlertCircle,
   FilePenLine,
@@ -31,12 +30,19 @@ import { withGeminiReview } from "../utils/reviewState";
 import { reviewSubmission, resumeSubmissionReview } from "../services/reviewWorkflow";
 import { hasPendingEvaluationJob } from "../services/evaluationJobs";
 import { mockProjectionEligibility } from "../services/pedagogicalAssessment";
-import { AIEvaluationView } from "../components/AIEvaluationView";
-import { LEVEL_UP_DATA } from "../components/PedagogicalEvaluationView";
+import { LEVEL_UP_DATA } from "../data/levelUpPhrases";
+import { ExamPacingCard } from "../components/ExamPacingCard";
+import { FeiGradeCard } from "../components/FeiGradeCard";
 import { RevisionComparison } from "../components/RevisionComparison";
 import { AnnotatedAnswer } from "../components/AnnotatedAnswer";
 import { SubmissionExport } from "../components/SubmissionExport";
 import { EvaluationStepper } from "../components/EvaluationStepper";
+
+const AIEvaluationView = lazy(() =>
+  import("../components/AIEvaluationView").then((m) => ({
+    default: m.AIEvaluationView,
+  })),
+);
 export function Results({
   result,
   initialTask,
@@ -250,51 +256,9 @@ export function Results({
           </div>
         </section>
       )}
-      {!result.isPracticeMode && result.taskTimeSeconds && TASK_KEYS.some(k => (result.taskTimeSeconds?.[k] || 0) > 0) && (() => {
-        const benchmarks: Record<TaskKey, number> = { task1: 12 * 60, task2: 20 * 60, task3: 28 * 60 };
-        const t1 = result.taskTimeSeconds?.task1 || 0;
-        const t2 = result.taskTimeSeconds?.task2 || 0;
-        const t3 = result.taskTimeSeconds?.task3 || 0;
-        const task3Squeezed = t3 > 0 && t3 < 18 * 60 && (t1 > 15 * 60 || t2 > 23 * 60);
-        return (
-          <section className="panel exam-pacing" aria-label={en ? "Mock exam time pacing" : "Répartition du temps d’examen"}>
-            <div className="section-head">
-              <h3>
-                <Clock3 size={16} aria-hidden="true" />
-                {en ? "Time pacing across tasks" : "Répartition du temps par tâche"}
-              </h3>
-              <small className="muted">
-                {en ? "Recommended 60-min split: ~12m / ~20m / ~28m" : "Repère sur 60 min : ~12 min / ~20 min / ~28 min"}
-              </small>
-            </div>
-            <div className="pacing-grid">
-              {TASK_KEYS.map((k) => {
-                const spent = result.taskTimeSeconds?.[k] || 0;
-                const target = benchmarks[k];
-                const over = spent > target + 180;
-                return (
-                  <div key={k} className={`pacing-cell ${over ? "is-over" : ""}`}>
-                    <div className="row between">
-                      <strong>{en ? "Task" : "Tâche"} {TASK_INFO[k].number}</strong>
-                      <span>{formatTime(spent)} <small>/ ~{Math.round(target / 60)}m</small></span>
-                    </div>
-                    <div className="pacing-bar" aria-hidden="true">
-                      <span style={{ width: `${Math.min(100, Math.round((spent / target) * 100))}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            {task3Squeezed && (
-              <p className="pacing-tip">
-                {en
-                  ? "Tasks 1–2 ran past their target, leaving under 18 minutes for Task 3. Aim to wrap Task 1 in ~12 min and Task 2 in ~20 min so Task 3 gets ~28 min."
-                  : "Les tâches 1 et 2 ont dépassé le repère, laissant moins de 18 minutes pour la tâche 3. Visez ~12 min (tâche 1) et ~20 min (tâche 2) pour garder ~28 min sur la tâche 3."}
-              </p>
-            )}
-          </section>
-        );
-      })()}
+      {!result.isPracticeMode && result.taskTimeSeconds && (
+        <ExamPacingCard taskTimeSeconds={result.taskTimeSeconds} en={en} />
+      )}
       {busy && (
         <EvaluationStepper en={en} isBackground={background} retryAttempt={retryAttempt} stage={reviewStage} />
       )}
@@ -474,138 +438,14 @@ export function Results({
         {visibleSection === "feedback" && <section className="feedback-column">
           {feedback ? (
             <>
-              <div className="feedback-level panel">
-                <div className="feedback-level-top">
-                  <div>
-                    <span className="eyebrow">{en ? "Estimated CEFR grade" : "Niveau CECRL estimé"}</span>
-                    <h2>{taskGrade(chosen, active) ?? (en ? "Insufficient evidence" : "Éléments insuffisants")}</h2>
-                  </div>
-                  {feedback.best_estimate && feedback.range && feedback.range.lower !== feedback.range.upper && (
-                    <span className="badge neutral">{en ? "Range" : "Fourchette"} · {feedback.range.lower}–{feedback.range.upper}</span>
-                  )}
-                </div>
-                {feedback.range && (() => {
-                  const ladder = [
-                    { id: "A1", tag: "A1" },
-                    { id: "A2", tag: "NCLC 4" },
-                    { id: "B1", tag: "NCLC 5–6" },
-                    { id: "B2", tag: "NCLC 7–8", target: true },
-                    { id: "C1", tag: "NCLC 9–10" },
-                    { id: "C2", tag: "NCLC 10+" },
-                  ];
-                  const ids = ladder.map(l => l.id);
-                  const lo = Math.max(0, ids.indexOf(feedback.range.lower === "A1 not achieved" ? "A1" : feedback.range.lower));
-                  const hi = Math.max(lo, ids.indexOf(feedback.range.upper === "A1 not achieved" ? "A1" : feedback.range.upper));
-                  return (
-                    <div className="cefr-ladder" aria-label={en ? "CEFR level scale" : "Échelle des niveaux CECRL"}>
-                      {ladder.map((step, idx) => {
-                        const inBand = idx >= lo && idx <= hi;
-                        const isBest = feedback.best_estimate === step.id;
-                        return (
-                          <div
-                            key={step.id}
-                            className={`cefr-step ${inBand ? "is-active" : ""} ${isBest ? "is-best" : ""} ${step.target ? "is-benchmark" : ""}`}
-                          >
-                            <strong>{step.id}</strong>
-                            <small>{step.tag}</small>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
-                <p className="feedback-summary-text">{feedback.feedback}</p>
-                {feedback.domains && (
-                  <div className="fei-pillars" aria-label={en ? "FEI 3-pillar criteria breakdown" : "Grille FEI en 3 critères"}>
-                    {([
-                      { key: "pragmatic", titleEn: "Task & Coherence", titleFr: "Tâche et cohérence" },
-                      { key: "sociolinguistic", titleEn: "Tone & Format", titleFr: "Ton et registre" },
-                      { key: "linguistic", titleEn: "Vocab & Grammar", titleFr: "Lexique et grammaire" },
-                    ] as const).map(({ key: domainKey, titleEn, titleFr }) => {
-                      const lvl = feedback.domain_levels?.[domainKey];
-                      return (
-                        <div key={domainKey} className="fei-pillar-card">
-                          <div className="row between">
-                            <strong>{en ? titleEn : titleFr}</strong>
-                            {lvl && (
-                              <span className={`badge ${["B2", "C1", "C2"].includes(lvl) ? "sage" : "neutral"}`}>
-                                {lvl}
-                              </span>
-                            )}
-                          </div>
-                          <p>{feedback.domains[domainKey]}</p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                {!!feedback.limiting_evidence?.length && (
-                  <div className="level-blockers">
-                    <strong>
-                      {en
-                        ? "What held back the next level"
-                        : "Ce qui bloque le niveau supérieur"}
-                    </strong>
-                    <ul>
-                      {feedback.limiting_evidence.map((item, i) => (
-                        <li key={i}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {feedback.withholding_reason && (
-                  <p className="notice warning">
-                    {feedback.withholding_reason}
-                  </p>
-                )}
-                {!feedback.range && !!chosen && (
-                  <div className="feedback-retry">
-                    <p>
-                      {en
-                        ? "A withheld level is not a low grade. You can request a fresh review or copy your work for a tutor. A new review uses API quota."
-                        : "Un niveau suspendu n’est pas une mauvaise note. Demandez un nouveau bilan ou copiez votre travail pour un tuteur. Un nouveau bilan consomme du quota API."}
-                    </p>
-                    <button
-                      className="button secondary"
-                      disabled={busy}
-                      onClick={() => void review(true)}
-                    >
-                      <RotateCcw size={15} />
-                      {en
-                        ? "Request a new review"
-                        : "Demander un nouveau bilan"}
-                    </button>
-                  </div>
-                )}
-              </div>
-              {!!feedback.task_fulfilment_audit?.length && (() => {
-                const metCount = feedback.task_fulfilment_audit.filter(a => a.met).length;
-                const missed = feedback.task_fulfilment_audit.filter(a => !a.met);
-                return (
-                  <div className="panel prompt-checklist-card">
-                    <div className="row between">
-                      <strong>{en ? "Prompt checklist" : "Points demandés dans la consigne"}</strong>
-                      <span className={`badge ${missed.length === 0 ? "sage" : "sand"}`}>
-                        {metCount}/{feedback.task_fulfilment_audit.length} {en ? "covered" : "traités"}
-                      </span>
-                    </div>
-                    <div className="prompt-pills">
-                      {feedback.task_fulfilment_audit.map((item, i) => (
-                        <span key={i} className={`prompt-pill ${item.met ? "is-met" : "is-missed"}`} title={item.finding}>
-                          {item.met ? "✓" : "✗"} {item.requirement}
-                        </span>
-                      ))}
-                    </div>
-                    {missed.length > 0 && (
-                      <ul className="prompt-missed-notes">
-                        {missed.map((item, i) => (
-                          <li key={i}><strong>{item.requirement}:</strong> {item.finding}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                );
-              })()}
+              <FeiGradeCard
+                feedback={feedback}
+                gradeLabel={taskGrade(chosen, active)}
+                hasChosen={Boolean(chosen)}
+                busy={busy}
+                en={en}
+                onRetry={() => void review(true)}
+              />
               <div className="feedback-split-grid">
                 {!!feedback.strengths?.length && (
                   <div className="feedback-box">
@@ -756,7 +596,9 @@ export function Results({
               </div>
             </>
           ) : chosen && !chosen.pedagogical ? (
-            <AIEvaluationView evaluation={chosen} />
+            <Suspense fallback={<p className="muted text-small" role="status">{en ? "Loading legacy review…" : "Chargement de l’ancien bilan…"}</p>}>
+              <AIEvaluationView evaluation={chosen} />
+            </Suspense>
           ) : null}
         </section>}
       {visibleSection === "corrections" && feedback && (

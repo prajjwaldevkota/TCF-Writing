@@ -1,4 +1,5 @@
 import { CorrectionPassage } from "./CorrectionPassage";
+import { AccentBar } from "./AccentBar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { useWorkspace } from "../context/WorkspaceContext";
@@ -96,6 +97,23 @@ export function CorrectionDrill({ en, focus, onReady }: { en: boolean; onReady?:
       <CorrectionPassage card={current} answer={focus?.cards[index]?.answer} />
       <form onSubmit={event => { event.preventDefault(); if (attempt.trim()) check(false); }}>
         <label htmlFor="drill-answer">{en ? "Rewrite the highlighted text" : "Réécrivez le passage surligné"}</label>
+        {matched === null && (
+          <AccentBar
+            compact
+            en={en}
+            onInsert={(char) => {
+              const el = field.current;
+              if (!el) { setAttempt((prev) => prev + char); return; }
+              const start = el.selectionStart ?? attempt.length;
+              const end = el.selectionEnd ?? attempt.length;
+              setAttempt(attempt.slice(0, start) + char + attempt.slice(end));
+              requestAnimationFrame(() => {
+                el.focus();
+                el.setSelectionRange(start + char.length, start + char.length);
+              });
+            }}
+          />
+        )}
         <textarea id="drill-answer" ref={field} lang="fr" spellCheck={false} value={attempt}
           readOnly={matched !== null} onChange={event => setAttempt(event.target.value)} />
         {matched === null && <div className="row wrap">
