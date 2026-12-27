@@ -114,20 +114,12 @@ function MainRouter() {
       clearTimeout(timer);
       timer = setTimeout(() => void syncProgress(), 250);
     };
-    const storageChanged = (event: StorageEvent) => {
-      if (event.key === store.progressKey) {
-        setProgressVersion(v => v + 1);
-        schedule();
-      }
-    };
-    const unsubscribe = store.subscribe(schedule);
-    window.addEventListener("storage", storageChanged);
+    const unsubscribe = store.subscribeWrites(schedule);
     return () => {
       clearTimeout(timer);
       unsubscribe();
-      window.removeEventListener("storage", storageChanged);
     };
-  }, [store, isConfigured]);
+  }, [store, isConfigured, user]);
   const syncedUser = useRef("");
   const refresh = () => {
     setSubmissions(

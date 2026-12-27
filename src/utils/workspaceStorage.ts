@@ -23,7 +23,28 @@ const progressKeys = new Set([
   PHRASES,
   "tcf_favorite_topics", "tcf_user_target_goal_v1", "ecriture_personal_notes",
   "tcf_saved_mistakes_v1", "tcf_reviewed_corrections", "tcf_mistake_lifecycle_v1",
+  "coach_date", "coach_minutes",
 ]);
+// Only active unsubmitted drafts are temporary browser-tab state; everything else lives in DB + memory.
+const temporaryKeys = new Set(["tcf_practice_session_v2"]);
+const memoryBuckets = new Map<string, Map<string, string>>();
+
+function getBucket(prefix: string): Map<string, string> {
+  let bucket = memoryBuckets.get(prefix);
+  if (!bucket) {
+    bucket = new Map();
+    memoryBuckets.set(prefix, bucket);
+  }
+  return bucket;
+}
+
+function purgeLegacyLocalStorage(prefix: string) {
+  try {
+    if (typeof localStorage === "undefined") return;
+    localStorage.removeItem(prefix + "progress");
+    localStorage.removeItem(prefix + "tcf_exam_submissions_v1");
+  } catch { /* Storage unavailable */ }
+}
 export interface DrillRecord {
   answeredAt: number;
   due: number;
@@ -56,9 +77,12 @@ interface ProgressCache {
 export function workspaceStorage(owner: string | null) {
   const prefix = "ecriture:v1:" + (owner ? "user:" + encodeURIComponent(owner) : "guest") + ":";
   const progressKey = prefix + "progress";
-  // Store the last cloud snapshot once, plus only the fields edited offline.
+  const bucket = getBucket(prefix);
+  purgeLegacyLocalStorage(prefix);
+
+  // Store the last cloud snapshot in memory, plus only the fields edited since sync.
   function read(): ProgressCache {
-    const raw = localStorage.getItem(progressKey);
+    const raw = bucket.get(progressKey);
     const { base, edits } = raw ? JSON.parse(raw) : { base: {}, edits: {} };
     const data: ProgressData = { ...base };
     for (const [key, value] of Object.entries(edits)) {
@@ -67,26 +91,53 @@ export function workspaceStorage(owner: string | null) {
     }
     return { base, data };
   }
-  function save({ base, data }: ProgressCache) {
+  const listeners = new Set<() => void>();
+  const writeListeners = new Set<() => void>();
+  function save({ base, data }: ProgressCache, notify = true) {
+    const prev = read().data;
     const edits: Record<string, string | null> = {};
     for (const key of progressKeys) {
       if (base[key] !== data[key]) edits[key] = data[key] ?? null;
     }
-    localStorage.setItem(progressKey, JSON.stringify({ base, edits }));
+    bucket.set(progressKey, JSON.stringify({ base, edits }));
+    if (notify && JSON.stringify(prev) !== JSON.stringify(data)) {
+      for (const listener of listeners) listener();
+    }
   }
-  const listeners = new Set<() => void>();
+  function readTemp(key: string): string | null {
+    try {
+      if (typeof sessionStorage !== "undefined") return sessionStorage.getItem(prefix + key);
+    } catch { /* Private mode */ }
+    return bucket.get(key) ?? null;
+  }
+  function writeTemp(key: string, value: string | null) {
+    try {
+      if (typeof sessionStorage !== "undefined") {
+        if (value === null) sessionStorage.removeItem(prefix + key);
+        else sessionStorage.setItem(prefix + key, value);
+        return;
+      }
+    } catch { /* Private mode */ }
+    if (value === null) bucket.delete(key);
+    else bucket.set(key, value);
+  }
   function write(key: string, value: string | null) {
+    if (temporaryKeys.has(key)) {
+      writeTemp(key, value);
+      return;
+    }
     if (!progressKeys.has(key)) {
-      if (value === null) localStorage.removeItem(prefix + key);
-      else localStorage.setItem(prefix + key, value);
+      if (value === null) bucket.delete(key);
+      else bucket.set(key, value);
       return;
     }
     const cache = read();
     if ((cache.data[key] ?? null) === value) return;
     if (value === null) delete cache.data[key];
     else cache.data[key] = value;
-    save(cache);
+    save(cache, false);
     for (const listener of listeners) listener();
+    for (const listener of writeListeners) listener();
   }
   return {
     owner, progressKey, read, save,
@@ -94,8 +145,13 @@ export function workspaceStorage(owner: string | null) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
+    subscribeWrites(listener: () => void) {
+      writeListeners.add(listener);
+      return () => { writeListeners.delete(listener); };
+    },
     getItem(key: string) {
-      return progressKeys.has(key) ? read().data[key] ?? null : localStorage.getItem(prefix + key);
+      if (temporaryKeys.has(key)) return readTemp(key);
+      return progressKeys.has(key) ? read().data[key] ?? null : bucket.get(key) ?? null;
     },
     setItem: (key: string, value: string) => write(key, value),
     removeItem: (key: string) => write(key, null),
@@ -132,7 +188,7 @@ export function mergeProgress(base: ProgressData, local: ProgressData, remote: P
       delete merged[key];
       continue;
     }
-    if (remote[key] === base[key] || key === "ecriture_personal_notes" || key === "tcf_user_target_goal_v1") {
+    if (remote[key] === base[key] || key === "ecriture_personal_notes" || key === "tcf_user_target_goal_v1" || key === "coach_date" || key === "coach_minutes") {
       merged[key] = local[key];
       continue;
     }

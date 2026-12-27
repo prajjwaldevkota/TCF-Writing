@@ -16,7 +16,7 @@ export function CorrectionPassage({ card, answer }: { card: PassageCard; answer?
   let after = "";
   if (source && quote) {
     const start = source.indexOf(quote);
-    if (start >= 0 && source.indexOf(quote, start + 1) === -1) {
+    if (start >= 0) {
       // Keep the paragraph around the quote, including agreement and antecedent clues.
       before = source.slice(source.lastIndexOf("\n", start - 1) + 1, start);
       const end = start + quote.length;

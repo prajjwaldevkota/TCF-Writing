@@ -81,6 +81,10 @@ failKey = "";
 assert.equal(queue(start).total, 2);
 assert.equal(drill.matchesCorrection("j’ai  mangé", "j'ai mange\u0301"), true);
 assert.equal(drill.matchesCorrection("j’ai mange", "j’ai mangé"), false);
+assert.equal(drill.evaluateAttempt("Je suis allé.", "je suis allé").status, "correct");
+assert.equal(drill.evaluateAttempt("Hier, je suis allé au parc.", "je suis allé", "je suis aller").status, "correct");
+assert.equal(drill.evaluateAttempt("je suis alle", "je suis allé").status, "almost");
+assert.equal(drill.evaluateAttempt("j'ai mangé", "je suis allé").status, "different");
 const submission = {
   id: "essay-one", year: "2026", month: "Novembre", timeUsedSeconds: 60,
   combination: { combination: 1, combinationNumber: 1, tasks: Object.fromEntries(["task1", "task2", "task3"].map(key => [key, { instruction: "Test", minWords: 60, maxWords: 120 }])) },
