@@ -28,7 +28,12 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && getSupabaseAnonKey())
 export function getSupabase() {
   const key = getSupabaseAnonKey();
   if (!supabaseUrl || !key) return null;
-  return createClient(supabaseUrl, key);
+  return createClient(supabaseUrl, key, {
+    auth: {
+      flowType: 'pkce',
+      detectSessionInUrl: true,
+    },
+  });
 }
 
 export const supabase = getSupabase();

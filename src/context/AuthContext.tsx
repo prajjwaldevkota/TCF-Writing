@@ -10,6 +10,13 @@ interface SignUpResult {
   alreadyExists?: boolean;
 }
 
+export interface PasskeySummary {
+  id: string;
+  friendly_name?: string;
+  created_at: string;
+  last_used_at?: string;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
@@ -18,8 +25,15 @@ interface AuthContextType {
   isEmailVerified: boolean;
   isPasswordRecovery: boolean;
   isAdmin: boolean;
+  passkeySupported: boolean;
   signUp: (email: string, pass: string, name?: string) => Promise<SignUpResult>;
   signIn: (email: string, pass: string) => Promise<{ error: Error | null }>;
+  signInWithOtp: (email: string) => Promise<{ error: Error | null }>;
+  verifyEmailOtp: (email: string, token: string) => Promise<{ error: Error | null }>;
+  signInWithPasskey: () => Promise<{ error: Error | null }>;
+  registerPasskey: () => Promise<{ error: Error | null }>;
+  listPasskeys: () => Promise<PasskeySummary[]>;
+  deletePasskey: (passkeyId: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: Error | null }>;
@@ -149,6 +163,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (event === 'PASSWORD_RECOVERY') {
         setIsPasswordRecovery(true);
       }
+      if (event === 'SIGNED_IN' && typeof window !== 'undefined' && window.location.search.includes('code=')) {
+        const cleanUrl = window.location.pathname + (window.location.hash || '#/home');
+        window.history.replaceState(null, '', cleanUrl);
+      }
       setLoading(false);
     });
 
@@ -246,6 +264,89 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     return { error: null };
+  };
+
+  const signInWithOtp = async (email: string) => {
+    if (!supabase || !isSupabaseConfigured) {
+      return {
+        error: new Error(
+          "Supabase n'est pas encore configuré sur cet environnement (clé API manquante dans .env)."
+        )
+      };
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    recordUserEmail(cleanEmail);
+    const { error } = await supabase.auth.signInWithOtp({
+      email: cleanEmail,
+      options: {
+        emailRedirectTo: getAuthRedirectUrl(),
+        shouldCreateUser: true,
+      },
+    });
+    return { error: error ? new Error(error.message) : null };
+  };
+
+  const verifyEmailOtp = async (email: string, token: string) => {
+    if (!supabase || !isSupabaseConfigured) {
+      return {
+        error: new Error(
+          "Supabase n'est pas encore configuré sur cet environnement (clé API manquante dans .env)."
+        )
+      };
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    const { error } = await supabase.auth.verifyOtp({
+      email: cleanEmail,
+      token: token.trim(),
+      type: 'email',
+    });
+    return { error: error ? new Error(error.message) : null };
+  };
+
+  const passkeySupported =
+    typeof window !== 'undefined' && typeof window.PublicKeyCredential !== 'undefined';
+
+  const signInWithPasskey = async () => {
+    if (!supabase || !isSupabaseConfigured) {
+      return {
+        error: new Error(
+          "Supabase n'est pas encore configuré sur cet environnement (clé API manquante dans .env)."
+        )
+      };
+    }
+    const { data, error } = await supabase.auth.signInWithPasskey();
+    if (!error && data?.session) {
+      setSession(data.session);
+      setUser(data.user ?? data.session.user);
+    }
+    return { error: error ? new Error(error.message) : null };
+  };
+
+  const registerPasskey = async () => {
+    if (!supabase || !isSupabaseConfigured) {
+      return {
+        error: new Error(
+          "Supabase n'est pas encore configuré sur cet environnement (clé API manquante dans .env)."
+        )
+      };
+    }
+    const { error } = await supabase.auth.registerPasskey();
+    return { error: error ? new Error(error.message) : null };
+  };
+
+  const listPasskeys = async (): Promise<PasskeySummary[]> => {
+    if (!supabase || !isSupabaseConfigured) return [];
+    const { data, error } = await supabase.auth.passkey.list();
+    if (error || !Array.isArray(data)) return [];
+    return data;
+  };
+
+  const deletePasskey = async (passkeyId: string) => {
+    if (!supabase || !isSupabaseConfigured) {
+      return { error: new Error("Supabase n'est pas configuré.") };
+    }
+    const { error } = await supabase.auth.passkey.delete({ passkeyId });
+    return { error: error ? new Error(error.message) : null };
   };
 
   const signOut = async () => {
@@ -346,8 +447,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isEmailVerified,
         isPasswordRecovery,
         isAdmin,
+        passkeySupported,
         signUp,
         signIn,
+        signInWithOtp,
+        verifyEmailOtp,
+        signInWithPasskey,
+        registerPasskey,
+        listPasskeys,
+        deletePasskey,
         signOut,
         resetPassword,
         updatePassword,

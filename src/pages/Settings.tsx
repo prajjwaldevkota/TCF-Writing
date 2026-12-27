@@ -1,16 +1,18 @@
 import { useOfflineStatus } from "../utils/offline";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { ErrorLogPanel } from "../components/ErrorLogPanel";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
   Download,
+  KeyRound,
   ShieldCheck,
+  Trash2,
   Upload,
 } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
-import { useAuth } from "../context/AuthContext";
+import { useAuth, type PasskeySummary } from "../context/AuthContext";
 import { getGeminiModel } from "../utils/geminiSettings";
 
 const AdminUsage = React.lazy(() => import("../components/AdminUsage"));
@@ -29,12 +31,64 @@ export function Settings({
   const offline = useOfflineStatus();
   const { store, createBackup, importBackup } = useWorkspace();
   const { language, setLanguage } = useLanguage();
-  const { user, isConfigured, signOut, isAdmin } = useAuth();
+  const { user, isConfigured, signOut, isAdmin, passkeySupported, registerPasskey, listPasskeys, deletePasskey } = useAuth();
   const en = language === "en";
   const [notice, setNotice] = useState("");
   const [error, setError] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const [syncing, setSyncing] = useState(false);
+  const [passkeys, setPasskeys] = useState<PasskeySummary[]>([]);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+
+  useEffect(() => {
+    if (!user || !isConfigured || !passkeySupported) {
+      setPasskeys([]);
+      return;
+    }
+    let active = true;
+    void listPasskeys().then((items) => {
+      if (active) setPasskeys(items);
+    });
+    return () => { active = false; };
+  }, [user?.id, isConfigured, passkeySupported]);
+
+  const handleAddPasskey = async () => {
+    setPasskeyBusy(true);
+    try {
+      const res = await registerPasskey();
+      if (res.error) {
+        setError(true);
+        setNotice(res.error.message);
+      } else {
+        setError(false);
+        setNotice(
+          en
+            ? "Passkey registered. You can now sign in with Touch ID, Face ID, or your device passkey."
+            : "Clé d’accès enregistrée. Vous pouvez désormais vous connecter sans mot de passe.",
+        );
+        setPasskeys(await listPasskeys());
+      }
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  const handleDeletePasskey = async (id: string) => {
+    setPasskeyBusy(true);
+    try {
+      const res = await deletePasskey(id);
+      if (res.error) {
+        setError(true);
+        setNotice(res.error.message);
+      } else {
+        setError(false);
+        setPasskeys((prev) => prev.filter((item) => item.id !== id));
+        setNotice(en ? "Passkey removed." : "Clé d’accès supprimée.");
+      }
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
   const exportData = () => {
     try {
       downloadBackup();
@@ -167,6 +221,59 @@ export function Settings({
             <p className="footnote" role="status">
               {syncStatus}
             </p>
+          )}
+          {user && isConfigured && passkeySupported && (
+            <div className="passkey-settings" style={{ marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid var(--line)", display: "grid", gap: ".65rem" }}>
+              <div className="row between wrap">
+                <strong>
+                  <KeyRound size={15} style={{ verticalAlign: "-2px", marginRight: 6 }} aria-hidden="true" />
+                  {en ? "Passkeys (Touch ID / Face ID)" : "Clés d’accès (Touch ID / Face ID)"}
+                </strong>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={passkeyBusy}
+                  onClick={() => void handleAddPasskey()}
+                >
+                  <KeyRound size={15} aria-hidden="true" />
+                  {passkeyBusy
+                    ? en ? "Working…" : "En cours…"
+                    : en ? "Add passkey" : "Ajouter une clé d’accès"}
+                </button>
+              </div>
+              {passkeys.length > 0 ? (
+                <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: ".4rem" }}>
+                  {passkeys.map((pk) => (
+                    <li key={pk.id} className="row between wrap" style={{ padding: ".45rem .65rem", borderRadius: 8, background: "var(--surface-muted)" }}>
+                      <span>
+                        <strong>{pk.friendly_name || (en ? "Device passkey" : "Clé d’accès")}</strong>
+                        {pk.created_at && (
+                          <small className="muted" style={{ marginLeft: 8 }}>
+                            {new Date(pk.created_at).toLocaleDateString(en ? "en-CA" : "fr-CA")}
+                          </small>
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        className="text-button"
+                        disabled={passkeyBusy}
+                        onClick={() => void handleDeletePasskey(pk.id)}
+                        aria-label={en ? "Remove passkey" : "Supprimer la clé d’accès"}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                        {en ? "Remove" : "Supprimer"}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted" style={{ margin: 0, fontSize: ".9rem" }}>
+                  {en
+                    ? "Register a passkey on this device to sign in with one tap — no password or email code needed."
+                    : "Enregistrez une clé d’accès sur cet appareil pour vous connecter en un geste — sans mot de passe ni code."}
+                </p>
+              )}
+            </div>
           )}
         </div>
       </section>

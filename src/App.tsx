@@ -94,7 +94,8 @@ function MainRouter() {
   const [active, setActive] = useState<ExamResult | null>(
     () => getStoredSubmissions().find((s) => s.id === route().id) || null,
   );
-  const showSplash = isPasswordRecovery || view === "login";
+  const [guestAllowed, setGuestAllowed] = useState(false);
+  const showSplash = isPasswordRecovery || view === "login" || (!user && isConfigured && !guestAllowed);
   const [notice, setNotice] = useState("");
   const [syncStatus, setSyncStatus] = useState("");
   const [progressVersion, setProgressVersion] = useState(0);
@@ -358,8 +359,8 @@ function MainRouter() {
   if (showSplash) {
     return (
       <SplashScreen
-        onSuccess={() => navigate("home")}
-        onContinueGuest={() => navigate("home")}
+        onSuccess={() => { setGuestAllowed(false); navigate("home"); }}
+        onContinueGuest={() => { setGuestAllowed(true); navigate("home"); }}
       />
     );
   }

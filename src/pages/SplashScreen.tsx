@@ -5,6 +5,7 @@ import {
   Eye,
   EyeOff,
   Feather,
+  KeyRound,
   Loader2,
   Lock,
   Mail,
@@ -21,7 +22,7 @@ interface SplashScreenProps {
   onContinueGuest: () => void;
 }
 
-type AuthTab = "login" | "register" | "forgot" | "recovery";
+type AuthTab = "login" | "magic" | "register" | "forgot" | "recovery";
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({
   onSuccess,
@@ -32,6 +33,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const en = language === "en";
   const {
     signIn,
+    signInWithOtp,
+    verifyEmailOtp,
+    signInWithPasskey,
+    passkeySupported,
     signUp,
     resetPassword,
     updatePassword,
@@ -43,6 +48,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const [tab, setTab] = useState<AuthTab>("login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
@@ -76,6 +83,98 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     setErrorMsg(null);
     setInfoMsg(null);
     setShowResend(false);
+    setOtpCode("");
+    setOtpSent(false);
+  };
+
+  const handlePasskeyLogin = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setLoading(true);
+    try {
+      const res = await signInWithPasskey();
+      if (res.error) {
+        const msg = res.error.message.toLowerCase();
+        if (msg.includes("abort") || msg.includes("cancel") || msg.includes("notallowed")) {
+          setErrorMsg(
+            en
+              ? "Passkey prompt was cancelled."
+              : "La demande de clé d’accès a été annulée.",
+          );
+        } else {
+          setErrorMsg(res.error.message);
+        }
+      } else {
+        onSuccess();
+      }
+    } catch (err: any) {
+      setErrorMsg(
+        err.message || (en ? "Passkey sign-in failed." : "Connexion par clé d’accès impossible."),
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendMagicLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    setInfoMsg(null);
+    if (!email.trim()) {
+      setErrorMsg(
+        en ? "Enter your email address first." : "Saisissez d’abord votre adresse e-mail.",
+      );
+      return;
+    }
+    setLoading(true);
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const res = await signInWithOtp(cleanEmail);
+      if (res.error) {
+        setErrorMsg(res.error.message);
+      } else {
+        setOtpSent(true);
+        setInfoMsg(
+          en
+            ? `Sign-in link sent to ${cleanEmail}. Click the link in your email, or enter the 6-digit code below.`
+            : `Lien de connexion envoyé à ${cleanEmail}. Cliquez sur le lien reçu ou saisissez le code à 6 chiffres ci-dessous.`,
+        );
+      }
+    } catch (err: any) {
+      setErrorMsg(
+        err.message || (en ? "Unable to send sign-in link." : "Impossible d’envoyer le lien."),
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+    if (!email.trim() || otpCode.trim().length < 6) {
+      setErrorMsg(
+        en ? "Enter the 6-digit code from your email." : "Saisissez le code à 6 chiffres reçu par e-mail.",
+      );
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await verifyEmailOtp(email.trim().toLowerCase(), otpCode.trim());
+      if (res.error) {
+        setErrorMsg(
+          en ? "Invalid or expired code. Request a new link." : "Code invalide ou expiré. Demandez un nouveau lien.",
+        );
+      } else {
+        onSuccess();
+      }
+    } catch (err: any) {
+      setErrorMsg(
+        err.message || (en ? "Verification failed." : "La vérification a échoué."),
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -371,17 +470,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                   ? en
                     ? "Get AI feedback and keep your completed writing in one place."
                     : "Obtenez des corrections IA et retrouvez toutes vos rédactions."
-                  : tab === "forgot"
+                  : tab === "magic"
                     ? en
-                      ? "Enter your email address to receive a password reset link."
-                      : "Saisissez votre adresse e-mail pour recevoir un lien de réinitialisation."
-                    : tab === "recovery"
+                      ? "Enter your email to get a one-click sign-in link or 6-digit code — no password needed."
+                      : "Saisissez votre e-mail pour recevoir un lien de connexion ou un code à 6 chiffres — sans mot de passe."
+                    : tab === "forgot"
                       ? en
-                        ? "Enter a new password of at least 6 characters."
-                        : "Saisissez un nouveau mot de passe d’au moins 6 caractères."
-                      : en
-                        ? "Sign in to generate AI reviews and sync your saved writing."
-                        : "Connectez-vous pour obtenir vos bilans IA et synchroniser vos rédactions."}
+                        ? "Enter your email address to receive a password reset link."
+                        : "Saisissez votre adresse e-mail pour recevoir un lien de réinitialisation."
+                      : tab === "recovery"
+                        ? en
+                          ? "Enter a new password of at least 6 characters."
+                          : "Saisissez un nouveau mot de passe d’au moins 6 caractères."
+                        : en
+                          ? "Sign in to generate AI reviews and sync your saved writing."
+                          : "Connectez-vous pour obtenir vos bilans IA et synchroniser vos rédactions."}
               </p>
             </div>
 
@@ -390,8 +493,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={tab === "login"}
-                  aria-pressed={tab === "login"}
+                  aria-selected={tab === "login" || tab === "magic"}
+                  aria-pressed={tab === "login" || tab === "magic"}
                   onClick={() => switchTab("login")}
                 >
                   {en ? "Sign in" : "Connexion"}
@@ -453,7 +556,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="nom@exemple.com"
-                      autoComplete="email"
+                      autoComplete="username webauthn"
                       required
                     />
                   </div>
@@ -521,7 +624,103 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                   {loading && <Loader2 size={16} className="spin" />}
                   <span>{en ? "Sign in" : "Se connecter"}</span>
                 </button>
+
+                {passkeySupported && (
+                  <button
+                    type="button"
+                    disabled={loading}
+                    className="button secondary full-width"
+                    onClick={() => void handlePasskeyLogin()}
+                  >
+                    <KeyRound size={15} aria-hidden="true" />
+                    <span>
+                      {en ? "Sign in with passkey" : "Se connecter avec une clé d’accès"}
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  disabled={loading}
+                  className="button secondary full-width"
+                  onClick={() => switchTab("magic")}
+                >
+                  <Mail size={15} aria-hidden="true" />
+                  <span>
+                    {en ? "Sign in with email link (no password)" : "Connexion par lien e-mail (sans mot de passe)"}
+                  </span>
+                </button>
               </form>
+            )}
+
+            {tab === "magic" && (
+              <div className="splash-form">
+                <form onSubmit={handleSendMagicLink} className="splash-form">
+                  <label className="splash-field">
+                    <span>{en ? "Email address" : "Adresse e-mail"}</span>
+                    <div className="splash-input-wrap">
+                      <Mail size={16} aria-hidden="true" />
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="nom@exemple.com"
+                        autoComplete="email"
+                        required
+                      />
+                    </div>
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="button primary full-width"
+                  >
+                    {loading && <Loader2 size={16} className="spin" />}
+                    <span>
+                      {otpSent
+                        ? en ? "Resend sign-in link" : "Renvoyer le lien"
+                        : en ? "Send one-click sign-in link" : "Envoyer un lien de connexion"}
+                    </span>
+                  </button>
+                </form>
+
+                {otpSent && (
+                  <form onSubmit={handleVerifyOtp} className="splash-form">
+                    <label className="splash-field">
+                      <span>{en ? "Or enter the 6-digit code" : "Ou saisissez le code à 6 chiffres"}</span>
+                      <div className="splash-input-wrap">
+                        <Lock size={16} aria-hidden="true" />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={8}
+                          value={otpCode}
+                          onChange={(e) => setOtpCode(e.target.value.replace(/\s+/g, ""))}
+                          placeholder="123456"
+                          autoComplete="one-time-code"
+                        />
+                      </div>
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={loading || otpCode.trim().length < 6}
+                      className="button secondary full-width"
+                    >
+                      {loading && <Loader2 size={16} className="spin" />}
+                      <span>{en ? "Verify code" : "Valider le code"}</span>
+                    </button>
+                  </form>
+                )}
+
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => switchTab("login")}
+                >
+                  {en ? "Back to password sign-in" : "Retour à la connexion par mot de passe"}
+                </button>
+              </div>
             )}
 
             {tab === "register" && (
@@ -550,7 +749,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="nom@exemple.com"
-                      autoComplete="email"
+                      autoComplete="username webauthn"
                       required
                     />
                   </div>
@@ -628,7 +827,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="nom@exemple.com"
-                      autoComplete="email"
+                      autoComplete="username webauthn"
                       required
                     />
                   </div>
