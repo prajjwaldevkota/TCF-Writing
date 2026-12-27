@@ -1,11 +1,12 @@
-import { useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, RefreshCw } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { useLanguage } from "../context/LanguageContext";
 import type { StoredErrorLog } from "../types/errorLog";
 
 const pageSize = 50;
-export function ErrorLogPanel() {
+
+export function ErrorLogPanel({ autoLoad = false }: { autoLoad?: boolean }) {
   const { language } = useLanguage();
   const en = language === "en";
   const [rows, setRows] = useState<StoredErrorLog[]>([]);
@@ -17,7 +18,9 @@ export function ErrorLogPanel() {
   const [hasNext, setHasNext] = useState(false);
   const [error, setError] = useState("");
   const [storageWarning, setStorageWarning] = useState("");
+  const [copiedId, setCopiedId] = useState("");
   const sequence = useRef(0);
+
   const load = async (nextPage = 0) => {
     const current = ++sequence.current;
     setBusy(true);
@@ -36,34 +39,39 @@ export function ErrorLogPanel() {
             ? "Error logging is disabled: set SUPABASE_URL or VITE_SUPABASE_URL in Vercel, then redeploy."
             : "Journal désactivé : configurez SUPABASE_URL ou VITE_SUPABASE_URL dans Vercel, puis redéployez.",
           missing_server_key: en
-            ? "Errors cannot be saved: SUPABASE_SERVICE_ROLE_KEY is missing on the Vercel server. Add it to the deployment environment and redeploy."
-            : "Les erreurs ne peuvent pas être enregistrées : SUPABASE_SERVICE_ROLE_KEY manque sur le serveur Vercel. Ajoutez-la à l’environnement du déploiement, puis redéployez.",
+            ? "Errors cannot be saved: SUPABASE_SERVICE_ROLE_KEY is missing on the Vercel server."
+            : "Les erreurs ne peuvent pas être enregistrées : SUPABASE_SERVICE_ROLE_KEY manque sur le serveur Vercel.",
           database_access_denied: en
-            ? "The server cannot access the error table. Check that its Supabase service-role key belongs to the configured project."
-            : "Le serveur ne peut pas accéder au journal. Vérifiez que sa clé Supabase service-role appartient au projet configuré.",
+            ? "The server cannot access the error table. Check its Supabase service-role key."
+            : "Le serveur ne peut pas accéder au journal. Vérifiez sa clé Supabase service-role.",
           missing_table: en
-            ? "The server cannot find the error table. Apply supabase/error-logs.sql to the server’s Supabase project."
-            : "Le serveur ne trouve pas le journal. Appliquez supabase/error-logs.sql au projet Supabase du serveur.",
+            ? "The server cannot find the error table. Apply supabase/error-logs.sql."
+            : "Le serveur ne trouve pas le journal. Appliquez supabase/error-logs.sql.",
         };
         if (!response.ok || status.storage !== "ready")
-          setStorageWarning(warnings[status.storage] || (en
-            ? "The server’s error storage is unavailable. Check Supabase connectivity and Vercel logs."
-            : "Le stockage des erreurs est indisponible. Vérifiez la connexion Supabase et les journaux Vercel."));
+          setStorageWarning(
+            warnings[status.storage] ||
+              (en
+                ? "The server’s error storage is unavailable."
+                : "Le stockage des erreurs est indisponible."),
+          );
       } catch {
         if (sequence.current === current)
-          setStorageWarning(en
-            ? "The server’s error storage could not be checked."
-            : "Impossible de vérifier le stockage des erreurs du serveur.");
+          setStorageWarning(
+            en
+              ? "The server’s error storage could not be checked."
+              : "Impossible de vérifier le stockage des erreurs du serveur.",
+          );
       }
+
       if (!supabase) throw new Error("not_configured");
       const id = requestId.trim();
       if (
         id &&
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          id,
-        )
-      )
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+      ) {
         throw new Error("invalid_reference");
+      }
       let query = supabase
         .from("error_logs")
         .select("*")
@@ -71,10 +79,7 @@ export function ErrorLogPanel() {
         .order("id", { ascending: false });
       if (source) query = query.eq("source", source);
       if (id) query = query.eq("request_id", id);
-      const result = await query.range(
-        nextPage * pageSize,
-        (nextPage + 1) * pageSize,
-      );
+      const result = await query.range(nextPage * pageSize, (nextPage + 1) * pageSize);
       if (result.error) throw result.error;
       if (sequence.current !== current) return;
       setHasNext((result.data || []).length > pageSize);
@@ -86,16 +91,10 @@ export function ErrorLogPanel() {
       const code = (e as { code?: string })?.code;
       setError(
         e instanceof Error && e.message === "invalid_reference"
-          ? en
-            ? "Enter a full request reference (UUID)."
-            : "Saisissez une référence complète (UUID)."
+          ? en ? "Enter a full request reference (UUID)." : "Saisissez une référence complète (UUID)."
           : code === "42P01" || code === "PGRST205"
-            ? en
-              ? "The error log table is not installed yet. Apply supabase/error-logs.sql to your project."
-              : "La table des erreurs n’est pas encore installée. Appliquez supabase/error-logs.sql à votre projet."
-            : en
-              ? "Logs could not be loaded. Check the Supabase connection and your admin role, then try again."
-              : "Impossible de charger les erreurs. Vérifiez la connexion Supabase et votre rôle administrateur, puis réessayez.",
+            ? en ? "The error log table is not installed yet. Apply supabase/error-logs.sql." : "La table des erreurs n’est pas installée. Appliquez supabase/error-logs.sql."
+            : en ? "Logs could not be loaded. Check your connection and admin role." : "Impossible de charger les erreurs. Vérifiez la connexion et votre rôle admin.",
       );
       setRows([]);
       setHasNext(false);
@@ -103,81 +102,72 @@ export function ErrorLogPanel() {
       if (sequence.current === current) setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (autoLoad) void load(0);
+  }, [autoLoad]);
+
+  const copyRequestId = (id: string) => {
+    navigator.clipboard?.writeText(id).then(() => {
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((prev) => (prev === id ? "" : prev)), 1500);
+    }).catch(() => {});
+  };
+
   return (
     <section
       className="panel settings-section error-log-panel"
       aria-labelledby="error-log-title"
     >
       <div className="section-head">
-        <h2 id="error-log-title">
-          {en ? "Error logs" : "Journal des erreurs"}
-        </h2>
-        <span className="badge neutral">
-          {en ? "Admin only" : "Administrateurs"}
-        </span>
+        <h2 id="error-log-title">{en ? "Error logs" : "Journal des erreurs"}</h2>
+        <span className="badge neutral">{en ? "Admin only" : "Admin"}</span>
       </div>
-      <p>
-        {en
-          ? "Review connection failures and model fallback attempts. Search the reference shown with an error to follow the same request. Times use your local timezone."
-          : "Consultez les échecs de connexion et les tentatives de secours. Recherchez la référence affichée avec une erreur pour suivre la même demande. Les heures sont locales."}
-      </p>
+
       <form
         className="error-log-filters"
         onSubmit={(e) => {
           e.preventDefault();
-          void load();
+          void load(0);
         }}
       >
         <label className="field-label">
           {en ? "Source" : "Origine"}
-          <select
-            value={source}
-            disabled={busy}
-            onChange={(e) => setSource(e.target.value)}
-          >
+          <select value={source} disabled={busy} onChange={(e) => setSource(e.target.value)}>
             <option value="">{en ? "All" : "Toutes"}</option>
             <option value="server">{en ? "Server" : "Serveur"}</option>
             <option value="client">{en ? "Browser" : "Navigateur"}</option>
           </select>
         </label>
         <label className="field-label">
-          {en ? "Request reference" : "Référence de la demande"}
+          {en ? "Request reference (UUID)" : "Référence (UUID)"}
           <input
             value={requestId}
             disabled={busy}
             onChange={(e) => setRequestId(e.target.value)}
-            placeholder={en ? "All requests" : "Toutes les demandes"}
+            placeholder={en ? "Filter by request ID…" : "Filtrer par référence…"}
           />
         </label>
         <button className="button secondary" disabled={busy} type="submit">
-          <RefreshCw size={16} />
-          {busy
-            ? en
-              ? "Loading…"
-              : "Chargement…"
-            : en
-              ? "Load logs"
-              : "Charger le journal"}
+          <RefreshCw size={15} className={busy ? "spin" : ""} />
+          {busy ? (en ? "Loading…" : "Chargement…") : en ? "Refresh logs" : "Actualiser"}
         </button>
       </form>
+
       {error && (
         <p className="notice warning" role="alert">
           {error}
         </p>
       )}
       {storageWarning && (
-        <p className="notice warning" role="alert">{storageWarning}</p>
-      )}
-      {!loaded && !error && (
-        <p className="muted text-small">
-          {en
-            ? "Load logs to see the latest 50 entries."
-            : "Chargez le journal pour voir les 50 dernières entrées."}
+        <p className="notice warning" role="alert">
+          {storageWarning}
         </p>
       )}
+
       {loaded && !error && (
         <>
-          <p role="status" className="muted text-small">
+          <p role="status" className="muted text-small" style={{ margin: 0 }}>
             {rows.length
               ? en
                 ? `Page ${page + 1} · ${rows.length} entries`
@@ -186,109 +176,91 @@ export function ErrorLogPanel() {
                 ? "No errors match these filters."
                 : "Aucune erreur ne correspond à ces filtres."}
           </p>
+
           {!!rows.length && (
-            <div
-              className="error-log-scroll"
-              tabIndex={0}
-              role="region"
-              aria-label={en ? "Error log entries" : "Entrées du journal"}
-            >
-              <table className="error-log-table">
-                <thead>
-                  <tr>
-                    {(en
-                      ? [
-                          "Time",
-                          "Failure",
-                          "Model / key",
-                          "HTTP",
-                          "Duration",
-                          "Details",
-                        ]
-                      : [
-                          "Heure",
-                          "Échec",
-                          "Modèle / clé",
-                          "HTTP",
-                          "Durée",
-                          "Détails",
-                        ]
-                    ).map((title) => (
-                      <th scope="col" key={title}>
-                        {title}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.id}>
-                      <td>
+            <div className="log-entry-list">
+              {rows.map((row) => {
+                const isWarn = row.http_status === 429 || row.code === "timeout";
+                return (
+                  <article className="log-entry" key={row.id}>
+                    <div className="log-entry-top">
+                      <span className={`log-status-pill ${isWarn ? "is-warn" : ""}`}>
+                        {row.http_status ? `HTTP ${row.http_status}` : row.code}
+                      </span>
+                      <strong>{row.code}</strong>
+                      {row.model && <code>{row.model}</code>}
+                      <span className="muted" style={{ marginLeft: "auto", fontSize: ".82rem" }}>
                         <time dateTime={row.created_at}>
-                          {new Date(row.created_at).toLocaleString(
-                            en ? "en-CA" : "fr-CA",
-                          )}
+                          {new Date(row.created_at).toLocaleString(en ? "en-CA" : "fr-CA")}
                         </time>
-                        <small>{row.source}</small>
-                      </td>
-                      <td>
-                        <strong>{row.code}</strong>
-                        <small>{row.stage}</small>
-                      </td>
-                      <td>
-                        {row.model || "—"}
-                        <small>
-                          {row.key_source || "—"}
-                          {row.attempt ? ` · #${row.attempt}` : ""}
-                        </small>
-                      </td>
-                      <td>{row.http_status || "—"}</td>
-                      <td>{(row.duration_ms / 1000).toFixed(1)} s</td>
-                      <td>
-                        <details>
-                          <summary>{en ? "Inspect" : "Consulter"}</summary>
-                          <dl>
-                            <dt>{en ? "Reference" : "Référence"}</dt>
+                      </span>
+                    </div>
+
+                    <div className="log-entry-meta">
+                      <span>{row.source}</span>
+                      {row.stage && <span>{row.stage}</span>}
+                      {row.key_source && (
+                        <span>
+                          {row.key_source}
+                          {row.attempt ? ` #${row.attempt}` : ""}
+                        </span>
+                      )}
+                      <span>{(row.duration_ms / 1000).toFixed(1)}s</span>
+                      {row.request_id && (
+                        <button
+                          type="button"
+                          className="text-button"
+                          style={{ padding: 0, fontSize: ".8rem" }}
+                          onClick={() => copyRequestId(row.request_id)}
+                        >
+                          {copiedId === row.request_id ? <Check size={13} /> : <Copy size={13} />}
+                          {copiedId === row.request_id
+                            ? en ? "Copied" : "Copié"
+                            : row.request_id.slice(0, 8)}
+                        </button>
+                      )}
+                    </div>
+
+                    <details>
+                      <summary>{en ? "Technical details" : "Détails techniques"}</summary>
+                      <dl className="log-detail-grid">
+                        <div>
+                          <dt>{en ? "Request ID" : "Référence"}</dt>
+                          <dd><code>{row.request_id}</code></dd>
+                        </div>
+                        <div>
+                          <dt>{en ? "Provider code" : "Code fournisseur"}</dt>
+                          <dd>{row.provider_code || "—"}</dd>
+                        </div>
+                        <div>
+                          <dt>{en ? "Error type" : "Type d’erreur"}</dt>
+                          <dd>{row.error_type || "—"}</dd>
+                        </div>
+                        <div>
+                          <dt>{en ? "Retry after" : "Délai de reprise"}</dt>
+                          <dd>{row.retry_after_seconds === null ? "—" : `${row.retry_after_seconds} s`}</dd>
+                        </div>
+                        <div>
+                          <dt>{en ? "Deployment / region" : "Déploiement / région"}</dt>
+                          <dd>{row.deployment || "—"} / {row.region || "—"}</dd>
+                        </div>
+                        {row.client_context && (
+                          <div>
+                            <dt>{en ? "Browser" : "Navigateur"}</dt>
                             <dd>
-                              <code>{row.request_id}</code>
+                              {row.client_context.browser} / {row.client_context.platform} ·{" "}
+                              {row.client_context.viewport_width}×{row.client_context.viewport_height}
                             </dd>
-                            <dt>{en ? "Provider code" : "Code fournisseur"}</dt>
-                            <dd>{row.provider_code || "—"}</dd>
-                            <dt>{en ? "Error type" : "Type d’erreur"}</dt>
-                            <dd>{row.error_type || "—"}</dd>
-                            <dt>{en ? "Retry after" : "Délai de reprise"}</dt>
-                            <dd>
-                              {row.retry_after_seconds === null
-                                ? "—"
-                                : `${row.retry_after_seconds} s`}
-                            </dd>
-                            <dt>
-                              {en
-                                ? "Deployment / region"
-                                : "Déploiement / région"}
-                            </dt>
-                            <dd>
-                              {row.deployment || "—"} / {row.region || "—"}
-                            </dd>
-                            <dt>
-                              {en
-                                ? "Browser context"
-                                : "Contexte du navigateur"}
-                            </dt>
-                            <dd>
-                              {row.client_context
-                                ? `${row.client_context.browser} / ${row.client_context.platform} · ${row.client_context.viewport_width}×${row.client_context.viewport_height} · ${row.client_context.online ? "online" : "offline"}`
-                                : "—"}
-                            </dd>
-                          </dl>
-                        </details>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                          </div>
+                        )}
+                      </dl>
+                    </details>
+                  </article>
+                );
+              })}
             </div>
           )}
+
           <div className="row between">
             <button
               className="text-button"
@@ -307,10 +279,11 @@ export function ErrorLogPanel() {
           </div>
         </>
       )}
+
       <p className="footnote">
         {en
-          ? "Logs contain technical diagnostics, with no API keys, writing, prompts or raw provider messages."
-          : "Le journal contient des diagnostics techniques, sans clés API, rédactions, consignes ou messages bruts du fournisseur."}
+          ? "Logs contain technical diagnostics only — no API keys, essays, or prompts."
+          : "Le journal contient uniquement des diagnostics techniques — aucune clé API, rédaction ou consigne."}
       </p>
     </section>
   );
