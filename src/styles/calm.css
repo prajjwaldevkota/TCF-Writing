@@ -203,6 +203,12 @@ body {
   box-shadow: var(--shadow-card);
 }
 
+.lab-main .stat-grid .stat-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .lab-main .button {
   min-height: 37px;
   padding: 0.45rem 0.95rem;
@@ -383,27 +389,45 @@ body {
   margin-bottom: 0;
   width: 100%;
   justify-items: stretch;
-  padding: 0.95rem 1.2rem;
+  padding: 1.1rem 1.35rem;
 }
 
-/* Full-width Recent Writing list */
+/* Full-width Recent Writing list — unified padded card matching Mistake Trainer & Journal */
+.lab-main .simple-recent {
+  padding: 1.1rem 1.35rem 0.5rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+}
+
 .simple-recent .section-head {
-  margin-bottom: 0.55rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.35rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .simple-recent .section-head h2 {
   font-family: var(--heading-font);
   font-size: 1.05rem;
   font-weight: 700;
+  margin: 0;
 }
 
 .simple-recent .session-list {
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-card);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .session-list .session-row {
-  padding: 0.9rem 0.25rem;
+  padding: 0.9rem 0;
 }
 
 /* ==========================================================================
