@@ -53,19 +53,11 @@ export function Progress({
   return (
     <div className="page-enter student-progress">
       <div className="page-heading">
-        <div>
-          <h1>{en ? "My progress" : "Ma progression"}</h1>
-          <p>{en ? "Track your readiness, practice balance, and writing journal." : "Suivez votre préparation, l’équilibre par tâche et votre journal de rédaction."}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button className="text-button" onClick={() => document.getElementById("journal")?.scrollIntoView()}>
-            {en ? "Writing journal" : "Mes rédactions"} ↓
-          </button>
-          <button className="button primary" onClick={onPractice}>
-          <FilePenLine size={16} />
+        <h1>{en ? "My progress" : "Ma progression"}</h1>
+        <button className="button primary" onClick={onPractice}>
+          <FilePenLine size={15} />
           {en ? "New practice" : "Nouvelle séance"}
         </button>
-        </div>
       </div>
       <nav className="progress-subnav" aria-label={en ? "Progress views" : "Vues de progression"}>
         <a href="#/dashboard" aria-current="page" className="active">

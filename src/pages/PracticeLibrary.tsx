@@ -56,21 +56,19 @@ export function PracticeLibrary(props: LibraryProps) {
     if (task !== "exam") remember(task);
   }, [task, remember]);
   return <div className="page-enter browse-page">
-    <div className="page-heading">
+    <div className="browse-header-row">
       <h1>{en ? "Topic library" : "Bibliothèque de sujets"}</h1>
-    </div>
-    <div className="browse-bar">
-      <PracticeModes exam={task === "exam"} onChange={exam => {
-        if (exam !== (task === "exam")) setTask(exam ? "exam" : lastTask);
-      }} />
-      {task === "exam" ? <span className="exam-summary">
-        {en ? "3 tasks · 60 minutes · No writing aids" : "3 tâches · 60 minutes · Sans aide à la rédaction"}
-      </span> : <div className="task-switch" role="group" aria-label={en ? "Task" : "Tâche"}>
-        {(["task1", "task2", "task3"] as const).map(k =>
-          <button key={k} aria-pressed={task === k} onClick={() => setTask(k)}>
-            {en ? "Task" : "Tâche"} {TASK_INFO[k].number}
-          </button>)}
-      </div>}
+      <div className="browse-controls-inline">
+        <PracticeModes exam={task === "exam"} onChange={exam => {
+          if (exam !== (task === "exam")) setTask(exam ? "exam" : lastTask);
+        }} />
+        {task !== "exam" && <div className="task-switch" role="group" aria-label={en ? "Task" : "Tâche"}>
+          {(["task1", "task2", "task3"] as const).map(k =>
+            <button key={k} aria-pressed={task === k} onClick={() => setTask(k)}>
+              {en ? "Task" : "Tâche"} {TASK_INFO[k].number}
+            </button>)}
+        </div>}
+      </div>
     </div>
     <TopicList key={task} {...props} />
   </div>;

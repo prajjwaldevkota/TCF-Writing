@@ -1,9 +1,6 @@
-import { DailyCoach } from "../components/StudyCoach";
-import { TaskArt } from "../components/TaskArt";
 import React, { useState } from "react";
 import {
   ArrowRight,
-  ArrowUpRight,
   Clock3,
   RotateCcw,
   Shuffle,
@@ -44,7 +41,6 @@ export const Home: React.FC<{
   onResume,
   onPractice,
   onLibrary,
-  onProgress,
   onStart,
   onOpen,
 }) => {
@@ -53,28 +49,42 @@ export const Home: React.FC<{
   const en = language === "en";
   const [selected, setSelected] = useState<QuestionEntry | null>(null);
   const progress = selected ? progressBySet.get(selected.id) : undefined;
-  const [hasDrill, setHasDrill] = useState(false);
   const [drawError, setDrawError] = useState(false);
+
   const draw = async () => {
     try {
       const pool = await loadQuestions();
       setSelected(drawPracticeCombination(pool, progressBySet, store));
       setDrawError(false);
-    } catch { setDrawError(true); }
+    } catch {
+      setDrawError(true);
+    }
   };
+
   return (
-    <div className="page-enter study-home">
-      <div className="page-heading">
-        <div>
-          <span className="course-label">TCF Canada · Expression écrite</span>
-          <h1>{name ? (en ? "Hello, " : "Bonjour, ") + name.split(" ")[0] : (en ? "Writing practice" : "À vos plumes")}</h1>
-          <p>{en ? "How much time do you have today?" : "Combien de temps avez-vous aujourd’hui ?"}</p>
-        </div>
+    <div className="page-enter calm-home">
+      <div className="calm-home-head">
+        <h1>
+          {name
+            ? (en ? "Hello, " : "Bonjour, ") + name.split(" ")[0]
+            : en ? "Writing practice" : "Expression écrite"}
+        </h1>
+        <button
+          type="button"
+          className="button secondary random-combination-button"
+          onClick={draw}
+        >
+          <Shuffle size={15} />
+          {selected
+            ? en ? "Shuffle again" : "Autre série"
+            : en ? "Random set" : "Série au hasard"}
+        </button>
       </div>
+
       {draft && (
         <div className="resume-banner">
           <span className="resume-icon">
-            <RotateCcw size={20} />
+            <RotateCcw size={18} />
           </span>
           <div>
             <strong>
@@ -82,94 +92,135 @@ export const Home: React.FC<{
             </strong>
             <p>
               {draft.mode === "exam"
-                ? en
-                  ? "Full mock exam"
-                  : "Examen blanc"
+                ? en ? "Full mock exam" : "Examen blanc"
                 : `${en ? "Task" : "Tâche"} ${TASK_INFO[draft.activeTask].number}`}{" "}
               · {draft.month} {draft.year}
             </p>
           </div>
           <button className="button primary" onClick={onResume}>
             {en ? "Continue" : "Reprendre"}
-            <ArrowRight size={16} />
+            <ArrowRight size={15} />
           </button>
         </div>
       )}
-      <DailyCoach submissions={submissions} en={en} drill={hasDrill} onPractice={onPractice} onProgress={onProgress} />
-      <div className="study-options">
-        <section className="study-tasks">
-          <header>
-            <h2>{en ? "Choose a session" : "Choisir une séance"}</h2>
-            <button type="button" className="text-button random-combination-button" onClick={draw}>
-              <Shuffle size={16} />{selected ? (en ? "Shuffle again" : "Autre série") : (en ? "Random set" : "Série au hasard")}
+
+      {(drawError || selected) && (
+        <div className="draw-note" role="status" data-combination-id={selected?.id}>
+          {drawError
+            ? en ? "Could not load topics. Try again." : "Chargement impossible. Réessayez."
+            : selected && (
+                <>
+                  {selected.month} {selected.year} · {en ? "Set" : "Série"}{" "}
+                  {selected.combination.combinationNumber}
+                  <CombinationStatus progress={progress} en={en} />
+                  <button className="text-button" onClick={() => setSelected(null)}>
+                    {en ? "Clear" : "Annuler"}
+                  </button>
+                </>
+              )}
+        </div>
+      )}
+
+      <section className="calm-practice-grid" aria-label={en ? "Practice modes" : "Modes d’entraînement"}>
+        {TASK_KEYS.map((key) => {
+          const info = TASK_INFO[key];
+          const examPacing = { task1: "~12m", task2: "~20m", task3: "~28m" }[key];
+          const shortDesc = en
+            ? {
+                task1: "Everyday message with all requested details.",
+                task2: "Article or blog post with personal reaction.",
+                task3: "Compare 2 documents + argue your stance.",
+              }[key]
+            : {
+                task1: "Message du quotidien avec tous les détails.",
+                task2: "Article ou récit avec réaction personnelle.",
+                task3: "Synthèse de 2 documents + avis argumenté.",
+              }[key];
+
+          return (
+            <article className="calm-task-card" key={key}>
+              <div className="calm-task-top">
+                <span className="calm-task-label">
+                  {en ? "Task" : "Tâche"} {info.number}
+                </span>
+                <span className="calm-task-meta">
+                  <Clock3 size={12} aria-hidden="true" />
+                  {info.min}–{info.max}w · {examPacing}
+                </span>
+              </div>
+              <h3>{en ? info.en : info.fr}</h3>
+              <p>{shortDesc}</p>
+              {selected && (
+                <p className="calm-task-preview" lang="fr">
+                  {normalizeParagraphText(selected.combination.tasks[key].instruction)}
+                </p>
+              )}
+              <div className="calm-task-actions">
+                <button
+                  className="button primary"
+                  onClick={() => (selected ? onStart(selected, key) : onPractice(key))}
+                >
+                  {progress?.tasks.has(key)
+                    ? en ? "Repeat" : "Refaire"
+                    : en ? "Start" : "Écrire"}
+                  <ArrowRight size={14} />
+                </button>
+                <button className="text-button" onClick={() => onLibrary(key)}>
+                  {en ? "Topics" : "Sujets"}
+                </button>
+              </div>
+            </article>
+          );
+        })}
+
+        <article className="calm-task-card is-exam">
+          <div className="calm-task-top">
+            <span className="calm-task-label">
+              {en ? "Full exam" : "Examen complet"}
+            </span>
+            <span className="calm-task-meta">
+              <Clock3 size={12} aria-hidden="true" />
+              60 min · 3 {en ? "tasks" : "tâches"}
+            </span>
+          </div>
+          <h3>{en ? "Full mock exam" : "Examen blanc"}</h3>
+          <p>
+            {selected
+              ? `${selected.month} ${selected.year} · ${en ? "Set" : "Série"} ${selected.combination.combinationNumber}`
+              : en
+                ? "Timed 60-minute simulation with no writing aids."
+                : "Simulation chronométrée de 60 min sans aide."}
+          </p>
+          <div className="calm-task-actions">
+            <button
+              className="button primary"
+              onClick={() => (selected ? onStart(selected, "exam") : onPractice("exam"))}
+            >
+              {progress?.mockCompleted
+                ? en ? "Retake" : "Refaire"
+                : en ? "Start exam" : "Commencer"}
+              <ArrowRight size={14} />
             </button>
-          </header>
-          {(drawError || selected) && <div className="draw-note" role="status" data-combination-id={selected?.id}>
-            {drawError ? (en ? "Could not load topics. Try again." : "Chargement impossible. Réessayez.") : selected && <>
-              {selected.month} {selected.year} · {en ? "Set" : "Série"} {selected.combination.combinationNumber}
-              <CombinationStatus progress={progress} en={en} />
-              <button className="text-button" onClick={() => setSelected(null)}>{en ? "Clear" : "Annuler"}</button>
-            </>}
-          </div>}
-          {TASK_KEYS.map(key => {
-            const info = TASK_INFO[key];
-            const examPacing = { task1: "~12 min", task2: "~20 min", task3: "~28 min" }[key];
-            const roleHint = en
-              ? {
-                  task1: "Everyday message · cover every requested detail",
-                  task2: "Blog or article · story + personal reaction",
-                  task3: "2 documents · synthesis (40–60w) + argument (80–120w)",
-                }[key]
-              : {
-                  task1: "Message du quotidien · inclure chaque détail demandé",
-                  task2: "Article ou billet · récit + impressions personnelles",
-                  task3: "2 documents · synthèse (40–60 mots) + avis (80–120 mots)",
-                }[key];
-            return <div className={`study-task ${info.color}`} key={key}>
-              <div className="task-cover">
-                <div><strong>{en ? "Task" : "Tâche"} {info.number}</strong>
-                <span><Clock3 size={15} />{examPacing} {en ? "in exam" : "à l’examen"}</span></div>
-                <TaskArt task={key} />
-              </div>
-              <div>
-                <h3>{en ? info.en : info.fr}</h3>
-                <p><strong>{info.min}–{info.max} {en ? "words" : "mots"}</strong> · {roleHint}</p>
-                {selected && <p lang="fr">{normalizeParagraphText(selected.combination.tasks[key].instruction)}</p>}
-              </div>
-              <div className="task-actions">
-                <button className="study-start" onClick={() => selected ? onStart(selected, key) : onPractice(key)}>
-                  {progress?.tasks.has(key) ? (en ? "Repeat" : "Refaire") : (en ? "Start" : "Écrire")}
-                  <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span><ArrowRight size={16}/>
-                </button>
-                <button className="text-button task-browse" onClick={() => onLibrary(key)}>
-                  {en ? "Choose a topic" : "Choisir un sujet"} <ArrowUpRight size={14}/>
-                  <span className="sr-only">{en ? "Task" : "Tâche"} {info.number}</span>
-                </button>
-              </div>
-            </div>;
-          })}
-        </section>
-        <section className="study-exam">
-          <img src="/exam-paper.svg" width="220" height="128" alt="" />
-          <h2>{en ? "Full mock exam" : "Examen blanc"}</h2>
-          <p><Clock3 size={17}/>60 min · {en ? "3 tasks" : "3 tâches"}</p>
-          <p>{selected ? (en ? "Use the selected set" : "Série sélectionnée") + " · " + selected.month + " " + selected.year + " / " + selected.combination.combinationNumber
-            : en ? "One timer for all three tasks. No templates or writing hints." : "Un seul chrono pour les trois tâches, sans modèle ni aide à la rédaction."}</p>
-          <button className="button" onClick={() => selected ? onStart(selected, "exam") : onPractice("exam")}>
-            {progress?.mockCompleted ? (en ? "Retake exam" : "Refaire l’examen") : (en ? "Start exam" : "Commencer l’examen")} <ArrowRight size={17} />
-          </button>
-          <button className="browse-exams" onClick={() => onLibrary("exam")}>
-            {en ? "Browse full exams" : "Choisir un examen"} <ArrowUpRight size={15}/>
-          </button>
-        </section>
-      </div>
-      <CorrectionDrill en={en} onReady={setHasDrill} />
+            <button className="text-button" onClick={() => onLibrary("exam")}>
+              {en ? "Browse" : "Choisir"}
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <CorrectionDrill en={en} />
+
       {!!submissions.length && (
         <section className="panel simple-recent">
           <div className="section-head">
-            <h2>{en ? "Your recent writing" : "Vos dernières rédactions"}</h2>
-            <button className="text-button" onClick={() => { location.hash = "/dashboard/journal"; }}>
-              {en ? "View all writings" : "Voir toutes les rédactions"} ({submissions.length})
+            <h2>{en ? "Recent writing" : "Dernières rédactions"}</h2>
+            <button
+              className="text-button"
+              onClick={() => {
+                location.hash = "/dashboard/journal";
+              }}
+            >
+              {en ? "View all" : "Tout voir"} ({submissions.length})
               <ArrowRight size={15} />
             </button>
           </div>

@@ -1,0 +1,339 @@
+/* Calm Studio — unified, uncluttered design layer across every page. */
+:root {
+  --heading-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --reading-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --radius-panel: 12px;
+  --radius-control: 8px;
+}
+
+/* 1. Breathable centered container on every page (no 2560px sprawl) */
+.lab-main:not(.lab-main-editor) {
+  max-width: 1080px;
+  width: 100%;
+  margin-inline: auto;
+  padding: clamp(18px, 2.2vw, 30px) clamp(16px, 2.5vw, 32px) 48px;
+}
+
+.lab-main.lab-main-editor {
+  max-width: 1360px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+/* 2. Refined, quieter 54px top bar */
+.lab-body .lab-topbar {
+  height: 54px;
+  min-height: 54px;
+  padding-inline: clamp(16px, 2.5vw, 32px);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+}
+
+.lab-topbar .masthead-brand {
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  gap: 0.4rem;
+}
+
+.top-links {
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.nav-item {
+  height: auto;
+  padding: 0.42rem 0.72rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 520;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.nav-item svg {
+  width: 15px;
+  height: 15px;
+  opacity: 0.75;
+}
+
+.nav-item:hover {
+  background: var(--surface-muted);
+}
+
+.nav-item.active {
+  background: var(--sage-surface);
+  color: var(--accent);
+  font-weight: 620;
+}
+
+.nav-item.active svg {
+  opacity: 1;
+}
+
+.nav-item.active::after {
+  display: none;
+}
+
+/* 3. Clean typography & restrained page headers */
+.lab-main .page-heading {
+  margin-bottom: 1.15rem;
+  gap: 0.75rem;
+}
+
+.lab-main .page-heading h1 {
+  font-family: var(--heading-font);
+  font-size: clamp(1.4rem, 2.1vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.lab-main .page-heading p {
+  font-size: 0.92rem;
+  margin: 0.25rem 0 0;
+}
+
+/* 4. Calmer panels, cards, badges & buttons */
+.lab-main .panel {
+  border-radius: var(--radius-panel);
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  box-shadow: none;
+}
+
+.lab-main .button {
+  min-height: 36px;
+  padding: 0.46rem 0.9rem;
+  border-radius: var(--radius-control);
+  font-size: 0.875rem;
+  font-weight: 580;
+  gap: 0.4rem;
+}
+
+.lab-main .text-button {
+  font-size: 0.86rem;
+  font-weight: 560;
+}
+
+.lab-main .badge {
+  font-size: 0.76rem;
+  font-weight: 580;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+}
+
+.lab-main .segmented {
+  border-radius: 9px;
+  padding: 3px;
+}
+
+.lab-main .segmented button {
+  border-radius: 7px;
+  font-size: 0.85rem;
+  padding: 0.36rem 0.75rem;
+}
+
+.lab-main input:not([type="checkbox"]):not([type="radio"]),
+.lab-main select {
+  min-height: 36px;
+  border-radius: var(--radius-control);
+  font-size: 0.88rem;
+}
+
+.lab-main .notice {
+  border-radius: 10px;
+  padding: 0.7rem 0.95rem;
+  font-size: 0.89rem;
+}
+
+/* 5. Calm Home — crisp 4-card practice grid */
+.calm-home {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.calm-home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.calm-home-head h1 {
+  font-size: clamp(1.45rem, 2.1vw, 1.8rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+
+.calm-practice-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.calm-task-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1rem 1.05rem;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  border-radius: var(--radius-panel);
+  transition: border-color 0.14s ease;
+}
+
+.calm-task-card:hover {
+  border-color: var(--teal);
+}
+
+.calm-task-card.is-exam {
+  background: var(--brand-background);
+  border-color: transparent;
+  color: #f4f5ee;
+}
+
+.calm-task-card.is-exam .calm-task-meta,
+.calm-task-card.is-exam p {
+  color: #d6dcd2;
+}
+
+.calm-task-card.is-exam h3 {
+  color: #ffffff;
+}
+
+.calm-task-card.is-exam .button.primary {
+  background: #faf6eb;
+  color: #21352b;
+  border-color: transparent;
+}
+
+.calm-task-card.is-exam .text-button {
+  color: #e2e8dc;
+}
+
+.calm-task-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.calm-task-label {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.calm-task-card.is-exam .calm-task-label {
+  color: #c5dec8;
+}
+
+.calm-task-meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.calm-task-card h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.calm-task-card p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.calm-task-preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.82rem;
+  padding-top: 0.2rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+
+.calm-task-actions {
+  margin-top: auto;
+  padding-top: 0.45rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* 6. Tighter Topics, Notebook, Progress & Results */
+.browse-page .browse-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.browse-page .browse-header-row h1 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.1vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.browse-page .browse-controls-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.browse-page .topic-search {
+  margin-bottom: 0.75rem;
+}
+
+.student-progress .stat-grid {
+  gap: 0.75rem;
+}
+
+.student-progress .stat-grid > * {
+  padding: 0.85rem 1rem;
+}
+
+.writing-report .task-report-panes {
+  gap: 1.15rem;
+}
+
+.writing-report .review-original,
+.writing-report .feedback-level,
+.writing-report .feedback-box,
+.writing-report .correction-card {
+  padding: 1rem 1.1rem;
+}
+
+.writing-report .feedback-column {
+  gap: 0.85rem;
+}
+
+.writing-report .correction-grid {
+  gap: 0.75rem;
+}
+
+@media (max-width: 960px) {
+  .calm-practice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .calm-practice-grid {
+    grid-template-columns: 1fr;
+  }
+}
