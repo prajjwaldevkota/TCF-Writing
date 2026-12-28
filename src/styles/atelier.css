@@ -365,6 +365,20 @@ button, input, textarea, select { accent-color: var(--teal); }
 .french-voice-toggle { font-size: .72rem; font-weight: 600; padding: .18rem .42rem; border-radius: 6px; border: 1px solid var(--line); background: var(--surface-muted); color: var(--muted); cursor: pointer; }
 .french-voice-toggle:hover { color: var(--ink); border-color: var(--teal); }
 
+.examiner-drawer { padding: .85rem 1.05rem; }
+.examiner-drawer > summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 600; color: var(--ink); list-style: none; }
+.examiner-drawer > summary::-webkit-details-marker { display: none; }
+.examiner-drawer[open] > summary svg { transform: rotate(180deg); }
+.examiner-drawer-body { display: grid; gap: .9rem; margin-top: .85rem; padding-top: .85rem; border-top: 1px solid var(--line); }
+.examiner-drawer-body h4 { margin: 0 0 .35rem; font-size: .88rem; color: var(--muted); font-weight: 650; }
+.examiner-drawer-body h5 { margin: .45rem 0 .2rem; font-size: .84rem; color: var(--ink); }
+.examiner-notices { padding-top: .5rem; border-top: 1px solid var(--line); }
+
+.correction-diff-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .55rem; padding: .5rem .65rem; border-radius: 8px; background: var(--surface-muted); font-size: .93rem; line-height: 1.45; }
+.correction-before { color: var(--danger-text); text-decoration: line-through; background: color-mix(in srgb, var(--danger-text) 10%, transparent); padding: .08rem .32rem; border-radius: 5px; }
+.correction-after { color: var(--teal); text-decoration: none; font-weight: 600; background: color-mix(in srgb, var(--teal) 11%, transparent); padding: .08rem .32rem; border-radius: 5px; }
+.correction-explain { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+
 .learning-analytics > .segmented { width: fit-content; max-width: 100%; flex-wrap: wrap; margin-bottom: 1rem; }
 .analytics-grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 1rem; }
 .learning-analytics .panel { padding: clamp(1rem,2vw,1.65rem); min-width: 0; }

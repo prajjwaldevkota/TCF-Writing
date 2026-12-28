@@ -1,7 +1,6 @@
 import { useOnline } from "../utils/offline";
 import { SavePhrase } from "../components/PhraseBank";
 import { taskGrade } from "../utils/taskGrade";
-import { CorrectionPassage } from "../components/CorrectionPassage";
 import { useWorkspace } from "../context/WorkspaceContext";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
@@ -519,61 +518,60 @@ export function Results({
                   </div>
                 </div>
               )}
-              {!!feedback.validation_warnings?.length && (
-                <div className="notice warning">
-                  <div>
-                    {feedback.validation_warnings.map((w, i) => (
-                      <p key={i}>{w}</p>
-                    ))}
-                  </div>
-                </div>
-              )}
-              <div className="panel feedback-evidence">
-                <h3>{en ? "Evidence from your text" : "Observations sur votre texte"}</h3>
-                {feedback.level_evidence?.map((e, i) => (
-                  <div className="evidence-item" key={i}>
-                    <blockquote>« {e.quote} »</blockquote>
-                    <p>{e.explanation}</p>
-                    <small>{assessmentLabels[e.domain] || e.domain}</small>
-                  </div>
-                ))}
-                {feedback.source_checks && (
-                  <details className="source-reading">
-                    <summary>{en ? "Compare your text with the documents" : "Comparer votre texte aux documents"}<ChevronDown size={14} /></summary>
-                    {(["document1", "document2"] as const).map(key => {
-                      const pair = feedback.source_evidence?.[key];
-                      return <section key={key}>
-                        <h4>{assessmentLabels[key]}</h4>
-                        {pair && <div className="source-pair">
-                          <blockquote lang="fr">{pair.source}</blockquote>
-                          <strong>{en ? "Your wording" : "Votre formulation"}</strong>
-                          <blockquote lang="fr">{pair.answer}</blockquote>
-                        </div>}
-                        <p>{feedback.source_checks?.[key]}</p>
-                      </section>;
-                    })}
-                    {(["comparison", "reformulation"] as const).map(key => feedback.source_checks?.[key] && (
-                      <p key={key}><strong>{assessmentLabels[key]}</strong> · {feedback.source_checks[key]}</p>
-                    ))}
-                  </details>
-                )}
-                <details>
-                  <summary>
-                    {en
-                      ? "Read the full assessment"
-                      : "Lire les observations détaillées"}
-                    <ChevronDown size={14} />
-                  </summary>
-                  {!!feedback.task_fulfilment_audit?.length && <div className="task-audit">
-                    <h4>{en ? "Prompt requirements" : "Respect de la consigne"}</h4>
-                    {feedback.task_fulfilment_audit.map((item, i) => <div key={i}>
-                      <strong>{item.requirement}</strong>
-                      <small>{item.met ? (en ? "Met" : "Respecté") : (en ? "To revisit" : "À revoir")}</small>
-                      <p>{item.finding}</p>
-                    </div>)}
-                  </div>}
-                  {feedback.communication_pass && <><h4>Communication</h4><p>{feedback.communication_pass}</p></>}
-                  {feedback.language_pass && <><h4>{en ? "Language control" : "Maîtrise de la langue"}</h4><p>{feedback.language_pass}</p></>}
+              <details className="panel feedback-evidence examiner-drawer">
+                <summary>
+                  <span>{en ? "Detailed examiner notes" : "Notes détaillées du correcteur"}</span>
+                  <ChevronDown size={15} />
+                </summary>
+                <div className="examiner-drawer-body">
+                  {!!feedback.task_fulfilment_audit?.length && (
+                    <div className="task-audit">
+                      <h4>{en ? "Prompt requirements" : "Respect de la consigne"}</h4>
+                      {feedback.task_fulfilment_audit.map((item, i) => (
+                        <div key={i}>
+                          <strong>{item.requirement}</strong>
+                          <small>{item.met ? (en ? "Met" : "Respecté") : (en ? "To revisit" : "À revoir")}</small>
+                          <p>{item.finding}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {!!feedback.level_evidence?.length && (
+                    <div>
+                      <h4>{en ? "Supporting quotes from your text" : "Passages justificatifs"}</h4>
+                      {feedback.level_evidence.map((e, i) => (
+                        <div className="evidence-item" key={i}>
+                          <blockquote>« {e.quote} »</blockquote>
+                          <p>{e.explanation}</p>
+                          <small>{assessmentLabels[e.domain] || e.domain}</small>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {feedback.source_checks && (
+                    <div className="source-reading">
+                      <h4>{en ? "Task 3 document comparison" : "Comparaison avec les documents (Tâche 3)"}</h4>
+                      {(["document1", "document2"] as const).map(key => {
+                        const pair = feedback.source_evidence?.[key];
+                        return (
+                          <section key={key}>
+                            <h5>{assessmentLabels[key]}</h5>
+                            {pair && (
+                              <div className="source-pair">
+                                <blockquote lang="fr">{pair.source}</blockquote>
+                                <strong>{en ? "Your wording" : "Votre formulation"}</strong>
+                                <blockquote lang="fr">{pair.answer}</blockquote>
+                              </div>
+                            )}
+                            <p>{feedback.source_checks?.[key]}</p>
+                          </section>
+                        );
+                      })}
+                      {(["comparison", "reformulation"] as const).map(key => feedback.source_checks?.[key] && (
+                        <p key={key}><strong>{assessmentLabels[key]}</strong> · {feedback.source_checks[key]}</p>
+                      ))}
+                    </div>
+                  )}
                   {Object.entries(feedback.domains).map(([domain, text]) => (
                     <div key={domain}>
                       <h4>{assessmentLabels[domain] || domain}</h4>
@@ -581,37 +579,25 @@ export function Results({
                     </div>
                   ))}
                   {!!feedback.limiting_evidence.length && (
-                    <ul>
-                      {feedback.limiting_evidence.map((item, i) => (
-                        <li key={i}>{item}</li>
+                    <div>
+                      <h4>{en ? "What held the level back" : "Points limitants"}</h4>
+                      <ul>
+                        {feedback.limiting_evidence.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {!!feedback.validation_warnings?.length && (
+                    <div className="examiner-notices">
+                      <h4>{en ? "Verification notes" : "Notes de vérification"}</h4>
+                      {feedback.validation_warnings.map((w, i) => (
+                        <p key={i} className="muted text-small">{w}</p>
                       ))}
-                    </ul>
+                    </div>
                   )}
-                </details>
-              </div>
-              <div className="panel review-next-steps">
-                <h3>{en ? "Next steps for this task" : "Prochaines étapes pour cette tâche"}</h3>
-                <div className="next-steps-actions">
-                  {corrections.length > 0 && (
-                    <button type="button" className="button secondary" onClick={() => setSection("corrections")}>
-                      {en ? `Review ${corrections.length} correction${corrections.length === 1 ? "" : "s"}` : `Voir les ${corrections.length} correction${corrections.length === 1 ? "" : "s"}`}
-                      <ArrowRight size={15} />
-                    </button>
-                  )}
-                  {feedback.model_answer && (
-                    <button type="button" className="button secondary" onClick={() => setSection("examples")}>
-                      {feedback.model_answer_level
-                        ? en ? `Read ${feedback.model_answer_level} example` : `Lire l’exemple ${feedback.model_answer_level}`
-                        : en ? "Read study example" : "Lire l’exemple"}
-                      <ArrowRight size={15} />
-                    </button>
-                  )}
-                  <button type="button" className="button primary" disabled={busy} onClick={() => onStartAttempt(result, active, true)}>
-                    <FilePenLine size={15} />
-                    {en ? "Rewrite this task" : "Réécrire cette tâche"}
-                  </button>
                 </div>
-              </div>
+              </details>
             </>
           ) : chosen && !chosen.pedagogical ? (
             <Suspense fallback={<p className="muted text-small" role="status">{en ? "Loading legacy review…" : "Chargement de l’ancien bilan…"}</p>}>
@@ -664,12 +650,12 @@ export function Results({
                         </button>
                       )}
                     </div>
-                    <CorrectionPassage card={m} answer={result.answers[active]} />
-                    <p className="after-text">
-                      <ArrowRight size={14} />
-                      {m.corrected_text}
-                    </p>
-                    <p>{m.explanation}</p>
+                    <div className="correction-diff-row" lang="fr">
+                      <del className="correction-before">{m.original_text}</del>
+                      <ArrowRight size={14} aria-hidden="true" />
+                      <ins className="correction-after">{m.corrected_text}</ins>
+                    </div>
+                    <p className="correction-explain">{m.explanation}</p>
                     <SavePhrase key={m.corrected_text} text={m.corrected_text} en={en} />
                   </article>
                 );
