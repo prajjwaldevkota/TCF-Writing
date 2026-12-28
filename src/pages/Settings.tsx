@@ -258,7 +258,7 @@ export function Settings({
 
             <div className="account-settings">
               <strong>
-                {user?.email || (en ? "Guest session" : "Session invitée")}
+                {user?.email || (en ? "Not signed in" : "Non connecté")}
               </strong>
               <p className="muted text-small" style={{ margin: ".25rem 0 .75rem" }}>
                 {user

@@ -142,7 +142,12 @@ const ExamStatusBanner: React.FC<{
   session: PracticeSession;
   en: boolean;
 }> = React.memo(({ session, en }) => {
-  const timeLeft = Math.max(0, 3600 - useSessionElapsed(session));
+  const elapsed = useSessionElapsed(session);
+  const timeLeft = Math.max(0, 3600 - elapsed);
+  const taskTimes = sessionTaskTimes(session, Date.now());
+  const activeSpentMin = Math.floor((taskTimes[session.activeTask] || 0) / 60);
+  const activeBudgetMin = TASK_INFO[session.activeTask].minutes;
+  const overTaskBudget = activeSpentMin >= activeBudgetMin && timeLeft > 300;
 
   if (session.runningSince == null) {
     return (
@@ -163,13 +168,14 @@ const ExamStatusBanner: React.FC<{
         <span className="exam-badge">
           <ShieldCheck size={15} aria-hidden="true" />
           <span>
-            {en ? "TCF Canada mock conditions" : "Conditions d’examen TCF Canada"}
+            {en ? "TCF Canada mock" : "Examen blanc TCF"}
           </span>
         </span>
-        <span className="exam-conditions-tag">
+        <span className={`exam-pacing-pill ${overTaskBudget ? "is-over" : ""}`}>
+          <Clock3 size={13} aria-hidden="true" />
           {en
-            ? "60 min shared · Spell-check & paste disabled"
-            : "60 min globales · Correcteur et collage désactivés"}
+            ? `Task ${TASK_INFO[session.activeTask].number}: ${activeSpentMin}/${activeBudgetMin} min target`
+            : `Tâche ${TASK_INFO[session.activeTask].number} : ${activeSpentMin}/${activeBudgetMin} min conseillées`}
         </span>
       </div>
       <div className="exam-banner-right">
@@ -180,6 +186,15 @@ const ExamStatusBanner: React.FC<{
               {en
                 ? "Final 5 minutes — check agreements and accents."
                 : "Dernières 5 minutes — relisez les accords et accents."}
+            </span>
+          </span>
+        ) : overTaskBudget && session.activeTask !== "task3" ? (
+          <span className="exam-urgency-alert">
+            <Clock3 size={14} aria-hidden="true" />
+            <span>
+              {en
+                ? "Past suggested pace — save ~30 min for Task 3."
+                : "Temps conseillé dépassé — gardez ~30 min pour la tâche 3."}
             </span>
           </span>
         ) : timeLeft <= 900 ? (
@@ -194,8 +209,8 @@ const ExamStatusBanner: React.FC<{
         ) : (
           <span className="exam-hint">
             {en
-              ? "Divide your 60 minutes freely across all three tasks."
-              : "Répartissez librement vos 60 minutes entre les trois tâches."}
+              ? "Suggested pacing: 10 min T1 · 20 min T2 · 30 min T3."
+              : "Rythme conseillé : 10 min T1 · 20 min T2 · 30 min T3."}
           </span>
         )}
       </div>
@@ -634,7 +649,7 @@ export function Simulator({
                 >
                   {en ? "Task" : "Tâche"} {TASK_INFO[key].number}
                   <small>
-                    {n} {en ? "words" : "mots"}
+                    {n} {en ? "w" : "mots"} · {TASK_INFO[key].minutes}m
                   </small>
                   {n >= r.minWords && n <= r.maxWords ? (
                     <Check

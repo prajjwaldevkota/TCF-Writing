@@ -335,6 +335,8 @@ export function Results({
               before={original.answers[active]}
               after={result.answers[active]}
               priorities={original.aiEvaluation?.pedagogical?.tasks[active]?.priorities}
+              beforeFeedback={original.aiEvaluation?.pedagogical?.tasks[active]}
+              afterFeedback={feedback}
               en={en}
             />
           )}

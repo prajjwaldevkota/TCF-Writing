@@ -602,3 +602,319 @@ body {
 .writing-report .correction-grid {
   gap: 0.75rem;
 }
+
+/* ==========================================================================
+   5. Visual QA Fixes (Verified in Brave Light & Dark Modes)
+   ========================================================================== */
+
+/* 5.1 Select dropdowns: clean right padding so chevron never touches text */
+.lab-main select {
+  padding-right: 1.9rem;
+}
+
+.lab-main .select-field {
+  padding: 0.42rem 0.65rem 0.42rem 0.75rem;
+  border-radius: var(--radius-control);
+}
+
+.lab-main .select-field select {
+  padding: 0.1rem 1.45rem 0.1rem 0.15rem;
+  color: var(--ink);
+}
+
+/* 5.2 Results tabs (.report-sections): crisp underline tabs, no boxy green fill */
+.writing-report .report-sections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.35rem;
+  border-bottom: 1px solid var(--line);
+  margin: 0 0 0.85rem;
+  padding: 0;
+  background: transparent;
+}
+
+.writing-report .report-sections button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 0.55rem 0.15rem;
+  margin-bottom: -1px;
+  font-size: 0.9rem;
+  font-weight: 560;
+  color: var(--muted);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.writing-report .report-sections button:hover {
+  color: var(--ink);
+  background: transparent;
+}
+
+.writing-report .report-sections button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 680;
+}
+
+.writing-report .report-sections button span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 650;
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.writing-report .report-sections button[aria-pressed="true"] span {
+  background: var(--sage-surface);
+  color: var(--accent);
+}
+
+/* 5.3 SavePhrase inside Results: remove raw disclosure triangle & oversized text */
+.save-phrase > summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 580;
+  color: var(--accent);
+  padding: 0.28rem 0.58rem;
+  margin-top: 0.35rem;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--sage-surface) 55%, transparent);
+  transition: background-color 0.14s ease;
+}
+
+.save-phrase > summary::-webkit-details-marker {
+  display: none;
+}
+
+.save-phrase > summary::marker {
+  display: none;
+  content: "";
+}
+
+.save-phrase > summary:hover {
+  background: var(--sage-surface);
+}
+
+.save-phrase > summary svg {
+  margin-right: 0;
+  width: 14px;
+  height: 14px;
+}
+
+/* 5.4 Dark-mode Home task card covers: crisp botanical tints instead of muddy filter */
+:root[data-theme="dark"] .task-cover {
+  filter: none;
+}
+
+:root[data-theme="dark"] .study-task {
+  --tint: #233529;
+  --pen: #d2e6d6;
+}
+
+:root[data-theme="dark"] .study-task.sand {
+  --tint: #362c20;
+  --pen: #edd5b8;
+}
+
+:root[data-theme="dark"] .study-task.lavender {
+  --tint: #33272e;
+  --pen: #e6d1dc;
+}
+
+/* 5.5 Templates active nav item: clean pill without lopsided left border */
+.template-library nav button.active {
+  border-inline-start: 0;
+  border-radius: 9px;
+}
+
+/* 5.6 Progress PracticeTracker: balance across full width on wide screens */
+@media (min-width: 1100px) {
+  .student-progress .practice-tracker {
+    justify-content: space-between;
+  }
+}
+
+/* 5.7 Analytics: remove orphaned bottom border on last history row */
+.analytics-history > button:last-child {
+  border-bottom: 0;
+}
+
+/* 5.8 Notebook: fit-content compact AccentBar & centered footer */
+.writing-accents.is-compact {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+.revision-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
+.revision-card-footer .footer-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* 5.9 Simulator: clean footer meter (no nested box), smooth bottom scroll padding & jump pills */
+.writing-reference-scroll {
+  padding-bottom: 1.75rem;
+}
+
+.source-shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+.source-shortcuts button:not(.source-toggle) {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.79rem;
+  font-weight: 560;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.source-shortcuts button:not(.source-toggle):hover {
+  color: var(--ink);
+  border-color: var(--sage-border);
+}
+
+.writing-editor-footer.unified-desk-footer .writing-word-count {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  gap: 0.4rem;
+}
+
+.writing-editor-footer.unified-desk-footer .word-range-meter {
+  margin: 0;
+  padding: 0;
+}
+
+/* 5.10 Settings: remove redundant blank horizontal rules inside Account card */
+.settings-workspace .account-settings {
+  border-top: 1px solid var(--line);
+  padding-top: 0.95rem;
+  margin-top: 0.25rem;
+}
+
+.settings-workspace .settings-section .section-head {
+  border-bottom: 0;
+  padding-bottom: 0;
+  margin-bottom: 0.15rem;
+}
+
+/* 5.11 Mock exam pacing pill & Notebook weakness chips & Rewrite progress badge */
+.exam-pacing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.18rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.exam-pacing-pill.is-over {
+  background: var(--warning-surface);
+  border-color: var(--warning-border);
+  color: var(--warning-text);
+}
+
+.weakness-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: -0.35rem 0 0.95rem;
+}
+
+.weakness-chips-label {
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 0.15rem;
+}
+
+.weakness-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.26rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 560;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.weakness-chip:hover {
+  border-color: var(--sage-border);
+  color: var(--ink);
+}
+
+.weakness-chip.active {
+  background: var(--sage-surface);
+  border-color: var(--sage-border);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.weakness-chip span {
+  font-size: 0.74rem;
+  opacity: 0.78;
+}
+
+.rewrite-progress-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0.9rem;
+  padding: 0.55rem 0.85rem;
+  margin-bottom: 0.65rem;
+  border-radius: 10px;
+  background: var(--sage-surface);
+  border: 1px solid var(--sage-border);
+  color: var(--sage-text);
+  font-size: 0.84rem;
+}
+
+.rewrite-progress-strip strong {
+  color: var(--ink);
+}

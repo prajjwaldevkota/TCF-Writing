@@ -93,7 +93,13 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
       (!onlyPending || !reviewed.includes(m.id)),
   );
   const current = entries[Math.min(index, Math.max(0, entries.length - 1))];
-  const categories = [...new Set(mistakes.map((m) => m.category))];
+  const categoryCounts = Object.entries(
+    mistakes.reduce<Record<string, number>>((acc, m) => {
+      acc[m.category] = (acc[m.category] || 0) + 1;
+      return acc;
+    }, {}),
+  ).sort((a, b) => b[1] - a[1]);
+  const categories = categoryCounts.map(([cat]) => cat);
   const mastered = mistakes.filter((m) => reviewed.includes(m.id)).length;
 
   const resetCardState = () => {
@@ -336,6 +342,39 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
             </div>
           </div>
 
+          {categoryCounts.length > 1 && (
+            <div className="weakness-chips" role="group" aria-label={en ? "Filter by recurring weakness" : "Filtrer par point faible"}>
+              <span className="weakness-chips-label">
+                {en ? "Top weaknesses:" : "Points à travailler :"}
+              </span>
+              <button
+                type="button"
+                className={`weakness-chip ${category === "all" ? "active" : ""}`}
+                onClick={() => {
+                  setCategory("all");
+                  setIndex(0);
+                  resetCardState();
+                }}
+              >
+                {en ? "All" : "Toutes"} <span>{mistakes.length}</span>
+              </button>
+              {categoryCounts.slice(0, 5).map(([cat, count]) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`weakness-chip ${category === cat ? "active" : ""}`}
+                  onClick={() => {
+                    setCategory(cat);
+                    setIndex(0);
+                    resetCardState();
+                  }}
+                >
+                  {cat} <span>{count}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {quizMode ? (
             <CorrectionQuiz
               key={JSON.stringify([category, onlyPending, revision])}
@@ -509,13 +548,15 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
                 >
                   <ArrowLeft size={18} />
                 </button>
-                <span>
-                  {current.task_name} · {current.date}
-                </span>
-                <button className="text-button" onClick={() => remove([current.id])}>
-                  <Trash2 size={14} />
-                  {en ? "Delete" : "Supprimer"}
-                </button>
+                <div className="footer-meta">
+                  <span>
+                    {current.task_name} · {current.date}
+                  </span>
+                  <button className="text-button" onClick={() => remove([current.id])}>
+                    <Trash2 size={14} />
+                    {en ? "Delete" : "Supprimer"}
+                  </button>
+                </div>
                 <button
                   className="icon-button"
                   disabled={index >= entries.length - 1}
