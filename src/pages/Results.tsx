@@ -37,6 +37,7 @@ import { FeiGradeCard } from "../components/FeiGradeCard";
 import { RewriteDeltaCard } from "../components/RewriteDeltaCard";
 import { RevisionComparison } from "../components/RevisionComparison";
 import { AnnotatedAnswer } from "../components/AnnotatedAnswer";
+import { FrenchAudioButton } from "../components/FrenchAudioButton";
 import { SubmissionExport } from "../components/SubmissionExport";
 import { EvaluationStepper } from "../components/EvaluationStepper";
 
@@ -716,20 +717,27 @@ export function Results({
                       {exampleWords} / {requirement.minWords}–{requirement.maxWords} {en ? "words" : "mots"}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(normalizeParagraphText(feedback.model_answer));
-                      setCopiedExample(true);
-                      window.setTimeout(() => setCopiedExample(false), 2000);
-                    }}
-                  >
-                    {copiedExample ? <Check size={14} /> : <Copy size={14} />}
-                    {copiedExample
-                      ? en ? "Copied" : "Copié"
-                      : en ? "Copy example" : "Copier l’exemple"}
-                  </button>
+                  <div className="row wrap">
+                    <FrenchAudioButton
+                      text={normalizeParagraphText(feedback.model_answer)}
+                      en={en}
+                      label={en ? "Listen" : "Écouter"}
+                    />
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(normalizeParagraphText(feedback.model_answer));
+                        setCopiedExample(true);
+                        window.setTimeout(() => setCopiedExample(false), 2000);
+                      }}
+                    >
+                      {copiedExample ? <Check size={14} /> : <Copy size={14} />}
+                      {copiedExample
+                        ? en ? "Copied" : "Copié"
+                        : en ? "Copy example" : "Copier l’exemple"}
+                    </button>
+                  </div>
                 </div>
                 <p className="footnote">
                   {en

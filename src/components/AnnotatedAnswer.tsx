@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import type { MistakeItem } from "../types/aiEvaluation";
+import { FrenchAudioButton } from "./FrenchAudioButton";
 
 export function AnnotatedAnswer({
   answer,
@@ -105,27 +106,41 @@ export function AnnotatedAnswer({
   });
   const trailingFixed = answer.slice(fixCursor);
 
+  const fixedPlainText = (() => {
+    let c = 0;
+    let out = "";
+    for (const { start, end, mistake } of nonOverlapping) {
+      out += answer.slice(c, start);
+      c = end;
+      const applyChange = errorCount === 0 || mistake.kind !== "improvement";
+      out += applyChange ? mistake.corrected_text : answer.slice(start, end);
+    }
+    return out + answer.slice(c);
+  })();
+
   return (
     <>
-      {nonOverlapping.length > 0 && (
+      {(nonOverlapping.length > 0 || answer.trim().length > 0) && (
         <div className="annotation-toolbar">
-          <div className="annotation-mode-toggle" role="group" aria-label={en ? "Draft view" : "Affichage du texte"}>
-            <button
-              type="button"
-              aria-pressed={mode === "annotated"}
-              onClick={() => setMode("annotated")}
-            >
-              {en ? "Highlighted draft" : "Brouillon annoté"}
-            </button>
-            <button
-              type="button"
-              aria-pressed={mode === "fixed"}
-              onClick={() => { setMode("fixed"); setSelected(null); }}
-            >
-              {en ? "My text with fixes" : "Mon texte corrigé"}
-            </button>
-          </div>
-          {mode === "annotated" && (
+          {nonOverlapping.length > 0 && (
+            <div className="annotation-mode-toggle" role="group" aria-label={en ? "Draft view" : "Affichage du texte"}>
+              <button
+                type="button"
+                aria-pressed={mode === "annotated"}
+                onClick={() => setMode("annotated")}
+              >
+                {en ? "Highlighted draft" : "Brouillon annoté"}
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === "fixed"}
+                onClick={() => { setMode("fixed"); setSelected(null); }}
+              >
+                {en ? "My text with fixes" : "Mon texte corrigé"}
+              </button>
+            </div>
+          )}
+          {mode === "annotated" && nonOverlapping.length > 0 && (
             <div className="annotation-legend">
               {errorCount > 0 && (
                 <span className="legend-error">
@@ -141,6 +156,11 @@ export function AnnotatedAnswer({
               )}
             </div>
           )}
+          <FrenchAudioButton
+            text={mode === "fixed" ? fixedPlainText : answer}
+            en={en}
+            label={en ? "Listen" : "Écouter"}
+          />
         </div>
       )}
       {mode === "annotated" ? (
