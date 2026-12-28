@@ -6,18 +6,16 @@
   --radius-control: 8px;
 }
 
-/* 1. Breathable centered container on every page (no 2560px sprawl) */
+/* 1. Full-width responsive workspace with clean, consistent edge gutters */
 .lab-main:not(.lab-main-editor) {
-  max-width: 1080px;
+  max-width: none;
   width: 100%;
-  margin-inline: auto;
-  padding: clamp(18px, 2.2vw, 30px) clamp(16px, 2.5vw, 32px) 48px;
+  padding: clamp(18px, 2vw, 28px) clamp(20px, 2.5vw, 40px) 48px;
 }
 
 .lab-main.lab-main-editor {
-  max-width: 1360px;
+  max-width: none;
   width: 100%;
-  margin-inline: auto;
 }
 
 /* 2. Refined, quieter 54px top bar */
@@ -223,6 +221,7 @@
   font-size: 0.78rem;
   font-weight: 650;
   color: var(--accent);
+  white-space: nowrap;
 }
 
 .calm-task-card.is-exam .calm-task-label {
@@ -235,6 +234,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  white-space: nowrap;
 }
 
 .calm-task-card h3 {
