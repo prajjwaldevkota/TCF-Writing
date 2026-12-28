@@ -50,6 +50,7 @@ export const Home: React.FC<{
   const [selected, setSelected] = useState<QuestionEntry | null>(null);
   const progress = selected ? progressBySet.get(selected.id) : undefined;
   const [drawError, setDrawError] = useState(false);
+  const [hasDrill, setHasDrill] = useState(false);
 
   const draw = async () => {
     try {
@@ -208,25 +209,26 @@ export const Home: React.FC<{
         </article>
       </section>
 
-      <CorrectionDrill en={en} />
-
-      {!!submissions.length && (
-        <section className="panel simple-recent">
-          <div className="section-head">
-            <h2>{en ? "Recent writing" : "Dernières rédactions"}</h2>
-            <button
-              className="text-button"
-              onClick={() => {
-                location.hash = "/dashboard/journal";
-              }}
-            >
-              {en ? "View all" : "Tout voir"} ({submissions.length})
-              <ArrowRight size={15} />
-            </button>
-          </div>
-          <SessionList sessions={submissions.slice(0, 3)} onOpen={onOpen} />
-        </section>
-      )}
+      <div className={`home-bento-row ${!hasDrill || !submissions.length ? "is-single" : ""}`}>
+        <CorrectionDrill en={en} onReady={setHasDrill} />
+        {!!submissions.length && (
+          <section className="panel simple-recent">
+            <div className="section-head">
+              <h2>{en ? "Recent writing" : "Dernières rédactions"}</h2>
+              <button
+                className="text-button"
+                onClick={() => {
+                  location.hash = "/dashboard/journal";
+                }}
+              >
+                {en ? "View all" : "Tout voir"} ({submissions.length})
+                <ArrowRight size={15} />
+              </button>
+            </div>
+            <SessionList sessions={submissions.slice(0, 5)} onOpen={onOpen} />
+          </section>
+        )}
+      </div>
     </div>
   );
 };
