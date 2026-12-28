@@ -304,7 +304,14 @@ function TopicList({ task, onStart, progressBySet }: LibraryProps) {
                         </li>;
                       })}
                     </ol>
-                  ) : <h3 lang="fr">{normalizeParagraphText(requirement.title || requirement.instruction)}</h3>}
+                  ) : (
+                    <h3
+                      lang="fr"
+                      title={normalizeParagraphText(requirement.title || requirement.instruction)}
+                    >
+                      {normalizeParagraphText(requirement.title || requirement.instruction)}
+                    </h3>
+                  )}
                   {unavailable && (
                     <p className="text-small error-text">
                       {en

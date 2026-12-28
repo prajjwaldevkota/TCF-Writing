@@ -237,6 +237,7 @@ export function Simulator({
     return typeof window !== "undefined" && window.innerWidth >= 768;
   });
   const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [refTab, setRefTab] = useState<"prompt" | "aides" | "plan">("prompt");
   const [templates, setTemplates] = useState(false);
   const [finish, setFinish] = useState(false);
   const [saveFailure, setSaveFailure] = useState(false);
@@ -289,11 +290,6 @@ export function Simulator({
   const words = wordCounts[task];
   const inRange =
     words >= requirement.minWords && words <= requirement.maxWords;
-  const withinRangeCount = session.keys.filter((key) => {
-    const count = wordCounts[key];
-    const target = session.combination.tasks[key];
-    return count >= target.minWords && count <= target.maxWords;
-  }).length;
 
   const cleanedPrompt = useMemo(
     () => normalizeParagraphText(requirement.instruction || requirement.title),
@@ -345,24 +341,6 @@ export function Simulator({
     const prev = sessionRef.current.task3Outline ?? { doc1: "", doc2: "", contrast: "", stance: "" };
     update({ task3Outline: { ...prev, [field]: value } }, false);
   };
-
-  const responseHint = en
-    ? {
-        task1:
-          "Write the message requested in the prompt. Adapt your greeting, details and closing to the reader.",
-        task2:
-          "Write the text requested in the prompt. Describe the experience in a clear order and include your impressions.",
-        task3:
-          "Compare the two documents in your own words, then explain and support your opinion. Write one connected response.",
-      }[task]
-    : {
-        task1:
-          "Rédigez le message demandé. Adaptez votre formule d’appel, vos détails et votre conclusion au destinataire.",
-        task2:
-          "Rédigez le texte demandé. Racontez l’expérience dans un ordre clair et donnez vos impressions.",
-        task3:
-          "Comparez les deux documents avec vos propres mots, puis expliquez et justifiez votre opinion. Rédigez un seul texte structuré.",
-      }[task];
 
   const update = useCallback(
     (patch: Partial<PracticeSession>, immediate = true) => {
@@ -512,6 +490,7 @@ export function Simulator({
   const switchTask = useCallback((nextTask: TaskKey) => {
     const current = sessionRef.current;
     if (current.activeTask === nextTask) return;
+    setRefTab("prompt");
     const now = Date.now();
     update(
       {
@@ -694,30 +673,6 @@ export function Simulator({
         </span>
       </div>
       {saveStatus === "failed" && <div className="notice warning">{downloadButton}</div>}
-      {isExam && (
-        <div className="session-progress">
-          <span>
-            {en ? "Word targets" : "Objectifs de longueur"}:{" "}
-            <strong>
-              {withinRangeCount}/{session.keys.length}
-            </strong>
-          </span>
-          <progress
-            max={session.keys.length}
-            value={withinRangeCount}
-            aria-label={
-              en
-                ? "Tasks within the word range"
-                : "Tâches respectant la plage de mots"
-            }
-          />
-          <small>
-            {en
-              ? "Remember to review your content too."
-              : "Pensez aussi à relire le contenu."}
-          </small>
-        </div>
-      )}
       <div className="writing-layout">
         {!focusWriting && (
           <aside
@@ -727,15 +682,47 @@ export function Simulator({
             }
           >
             <div className="writing-reference-header">
-              <h2>
-                {task === "task3"
-                  ? en
-                    ? "Prompt & documents"
-                    : "Consigne et documents"
-                  : en
-                    ? "Your prompt"
-                    : "La consigne"}
-              </h2>
+              {!isExam ? (
+                <div className="segmented simulator-ref-tabs" role="tablist" aria-label={en ? "Reference tabs" : "Onglets d’aide"}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={refTab === "prompt"}
+                    aria-pressed={refTab === "prompt"}
+                    onClick={() => setRefTab("prompt")}
+                  >
+                    {task === "task3"
+                      ? en ? "Prompt & docs" : "Consigne & docs"
+                      : en ? "Prompt" : "Consigne"}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={refTab === "aides"}
+                    aria-pressed={refTab === "aides"}
+                    onClick={() => setRefTab("aides")}
+                  >
+                    {en ? "Aids & phrases" : "Aides & expressions"}
+                  </button>
+                  {task === "task3" && (
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={refTab === "plan"}
+                      aria-pressed={refTab === "plan"}
+                      onClick={() => setRefTab("plan")}
+                    >
+                      {en ? "Plan" : "Plan"}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <h2>
+                  {task === "task3"
+                    ? en ? "Prompt & documents" : "Consigne et documents"
+                    : en ? "Your prompt" : "La consigne"}
+                </h2>
+              )}
               {!isExam && (
                 <button
                   className="text-button"
@@ -746,7 +733,7 @@ export function Simulator({
                 </button>
               )}
             </div>
-            {task === "task3" ? (
+            {task === "task3" && (isExam || refTab === "prompt") ? (
               <div className="source-shortcuts" role="group" aria-label={en ? "Jump to" : "Accès rapide"}>
                 <button onClick={() => showReference(".writing-prompt")}>{en ? "Prompt" : "Consigne"}</button>
                 {[1, 2].map(number => (
@@ -760,10 +747,8 @@ export function Simulator({
                   onClick={() => setSourcesCollapsed(!sourcesCollapsed)}>
                   <ChevronDown size={16} />
                 </button>
-                {!isExam && <button className="compact-templates" onClick={() => setTemplates(true)}
-                  aria-label={en ? "Templates" : "Modèles"}><BookOpen size={16} /></button>}
               </div>
-            ) : (
+            ) : task !== "task3" ? (
               <div className="mobile-prompt-tools">
                 <button
                   aria-expanded={mobilePromptOpen}
@@ -771,12 +756,8 @@ export function Simulator({
                   onClick={() => setMobilePromptOpen(!mobilePromptOpen)}
                 >
                   {mobilePromptOpen
-                    ? en
-                      ? "Collapse prompt"
-                      : "Réduire la consigne"
-                    : en
-                      ? "Read the prompt"
-                      : "Lire la consigne"}
+                    ? en ? "Collapse prompt" : "Réduire la consigne"
+                    : en ? "Read the prompt" : "Lire la consigne"}
                   <ChevronDown size={15} />
                 </button>
                 <button
@@ -790,71 +771,44 @@ export function Simulator({
                   <ArrowRight size={15} />
                 </button>
               </div>
-            )}
-            <div key={task} ref={referenceRef} className={`writing-reference-scroll ${task === "task3" && sourcesCollapsed ? "sources-hidden" : ""}`} id="task-prompt-content" tabIndex={0}>
-              <section className="writing-prompt">
-                <h3 className={isExam || task === "task3" ? undefined : "sr-only"}>
-                  {task === "task3"
-                    ? en
-                      ? "Topic"
-                      : "Le sujet"
-                    : en
-                      ? "Read the prompt"
-                      : "Lisez la consigne"}
-                </h3>
-                <p lang="fr">
-                  {cleanedPrompt}
-                </p>
-              </section>
-              {!isExam && (
-                <div className="task-brief study-brief">
-                  <p>{responseHint}</p>
-                </div>
-              )}
-              {task === "task3" && (
-                <div className="writing-source-documents">
-                  <p className="source-intro">
-                    {en
-                      ? "Compare the two views in your own words, then defend your position. Sample format · 40–60 words for the comparison and 80–120 for your opinion."
-                      : "Comparez les deux points de vue avec vos propres mots, puis défendez votre position. Format type · 40 à 60 mots pour la comparaison et 80 à 120 pour votre avis."}
-                  </p>
-                  {[cleanedDoc1, cleanedDoc2].map(
-                    (doc, i) => (
-                      <section key={i} id={`source-${i + 1}`}>
-                        <h3>
-                          <span>{i + 1}</span>Document {i + 1}
-                        </h3>
-                        <p lang="fr">
-                          {doc ||
-                            (en
-                              ? "This source document is missing. Source comparison cannot be graded."
-                              : "Document manquant : la comparaison des sources ne peut pas être évaluée.")}
-                        </p>
-                      </section>
-                    ),
+            ) : null}
+            <div key={`${task}-${refTab}`} ref={referenceRef} className={`writing-reference-scroll ${task === "task3" && sourcesCollapsed && refTab === "prompt" ? "sources-hidden" : ""}`} id="task-prompt-content" tabIndex={0}>
+              {(isExam || refTab === "prompt") && (
+                <>
+                  <section className="writing-prompt">
+                    <h3 className={isExam || task === "task3" ? undefined : "sr-only"}>
+                      {task === "task3"
+                        ? en ? "Topic" : "Le sujet"
+                        : en ? "Read the prompt" : "Lisez la consigne"}
+                    </h3>
+                    <p lang="fr">{cleanedPrompt}</p>
+                  </section>
+                  {task === "task3" && (
+                    <div className="writing-source-documents">
+                      {[cleanedDoc1, cleanedDoc2].map((doc, i) => (
+                        <section key={i} id={`source-${i + 1}`}>
+                          <h3>
+                            <span>{i + 1}</span>Document {i + 1}
+                          </h3>
+                          <p lang="fr">
+                            {doc ||
+                              (en
+                                ? "This source document is missing. Source comparison cannot be graded."
+                                : "Document manquant : la comparaison des sources ne peut pas être évaluée.")}
+                          </p>
+                        </section>
+                      ))}
+                    </div>
                   )}
-                </div>
+                </>
               )}
-              {!isExam && (
-                <details className="writing-help">
-                  <summary>
-                    {en ? "Need a little guidance?" : "Besoin d’un repère ?"}
-                    <ChevronDown size={15} />
-                  </summary>
-                  <p>
-                    {en
-                      ? task === "task3"
-                        ? "Reformulate both viewpoints, compare them, then defend your position with a reason or example."
-                        : task === "task2"
-                          ? "Set the scene, recount the experience, then explain what you think about it."
-                          : "Identify the reader, include every requested detail, and finish with a suitable closing."
-                      : task === "task3"
-                        ? "Reformulez les deux points de vue, comparez-les, puis défendez votre position avec une raison ou un exemple."
-                        : task === "task2"
-                          ? "Plantez le décor, racontez l’expérience, puis expliquez ce que vous en pensez."
-                          : "Identifiez le destinataire, incluez chaque détail demandé et terminez avec une formule adaptée."}
-                  </p>
+
+              {!isExam && refTab === "aides" && (
+                <div className="simulator-aides-stack">
                   <div className="writing-checklist">
+                    <strong className="aides-section-title">
+                      {en ? "Task checklist" : "Points à vérifier"}
+                    </strong>
                     {(en ? CHECKS_EN : CHECKS)[task].map((text, i) => (
                       <label key={`${task}-${i}`}>
                         <input
@@ -871,35 +825,7 @@ export function Simulator({
                       </label>
                     ))}
                   </div>
-                </details>
-              )}
-              {!isExam && (watchlist.length > 0 || savedPhrases.length > 0) && (
-                <details className="writing-help watchlist-drawer">
-                  <summary>
-                    {en
-                      ? "Errors to watch & saved phrases"
-                      : "Points de vigilance et expressions"}
-                    <ChevronDown size={15} />
-                  </summary>
-                  {watchlist.length > 0 && (
-                    <div className="watchlist-section">
-                      <strong>
-                        {en
-                          ? "Double-check your recurring patterns"
-                          : "Vérifiez vos erreurs récurrentes"}
-                      </strong>
-                      <ul className="watchlist-items">
-                        {watchlist.map((pattern) => (
-                          <li key={pattern.name}>
-                            <span>{pattern.name}</span>
-                            <small lang="fr">
-                              <del>{pattern.original}</del> → <b>{pattern.correction}</b>
-                            </small>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+
                   {savedPhrases.length > 0 && (
                     <div className="watchlist-section">
                       <strong>
@@ -915,7 +841,7 @@ export function Simulator({
                             className="phrase-chip"
                             lang="fr"
                             onClick={() => insert(phrase.text)}
-                            title={phrase.cue ? `${phrase.cue} — ${en ? "click to insert" : "cliquer pour insérer"}` : en ? "Insert at cursor" : "Insérer au curseur"}
+                            title={phrase.cue || (en ? "Insert at cursor" : "Insérer au curseur")}
                           >
                             <Plus size={13} aria-hidden="true" />
                             <span>{phrase.text}</span>
@@ -924,25 +850,93 @@ export function Simulator({
                       </div>
                     </div>
                   )}
-                </details>
-              )}
-              {!isExam && session.revisionOf && (
-                <details className="writing-help revision-reference">
-                  <summary>
-                    {en
-                      ? "Previous version & priorities"
-                      : "Version précédente et priorités"}
-                    <ChevronDown size={15} />
-                  </summary>
-                  {!!session.priorities?.length && (
-                    <ul>
-                      {session.priorities.map((priority, i) => (
-                        <li key={i}>{priority}</li>
-                      ))}
-                    </ul>
+
+                  {watchlist.length > 0 && (
+                    <div className="watchlist-section">
+                      <strong>
+                        {en ? "Recurring patterns to watch" : "Erreurs récurrentes à surveiller"}
+                      </strong>
+                      <ul className="watchlist-items">
+                        {watchlist.map((pattern) => (
+                          <li key={pattern.name}>
+                            <span>{pattern.name}</span>
+                            <small lang="fr">
+                              <del>{pattern.original}</del> → <b>{pattern.correction}</b>
+                            </small>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
-                  <p>{session.previousAnswer}</p>
-                </details>
+
+                  {session.revisionOf && (
+                    <div className="watchlist-section revision-reference">
+                      <strong>
+                        {en ? "Previous draft & priorities" : "Version précédente et priorités"}
+                      </strong>
+                      {!!session.priorities?.length && (
+                        <ul>
+                          {session.priorities.map((priority, i) => (
+                            <li key={i}>{priority}</li>
+                          ))}
+                        </ul>
+                      )}
+                      <p className="muted text-small" lang="fr">{session.previousAnswer}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!isExam && task === "task3" && refTab === "plan" && (
+                <div className="simulator-plan-pane">
+                  <p className="muted text-small" style={{ margin: "0 0 0.75rem" }}>
+                    {en
+                      ? "3-minute outline (not graded) — jot key ideas in your own words before drafting."
+                      : "Plan rapide en 3 minutes (non évalué) — notez les idées clés avec vos propres mots."}
+                  </p>
+                  <div className="scratchpad-grid" style={{ gridTemplateColumns: "1fr" }}>
+                    <label>
+                      <span>{en ? "Doc 1 claim (your words)" : "Idée du doc 1 (vos mots)"}</span>
+                      <input
+                        type="text"
+                        lang="fr"
+                        value={session.task3Outline?.doc1 || ""}
+                        onChange={(e) => updateOutline("doc1", e.target.value)}
+                        placeholder={en ? "Main point of document 1…" : "Idée principale du document 1…"}
+                      />
+                    </label>
+                    <label>
+                      <span>{en ? "Doc 2 claim (your words)" : "Idée du doc 2 (vos mots)"}</span>
+                      <input
+                        type="text"
+                        lang="fr"
+                        value={session.task3Outline?.doc2 || ""}
+                        onChange={(e) => updateOutline("doc2", e.target.value)}
+                        placeholder={en ? "Main point of document 2…" : "Idée principale du document 2…"}
+                      />
+                    </label>
+                    <label>
+                      <span>{en ? "Shared tension / contrast" : "Lien ou opposition entre les deux"}</span>
+                      <input
+                        type="text"
+                        lang="fr"
+                        value={session.task3Outline?.contrast || ""}
+                        onChange={(e) => updateOutline("contrast", e.target.value)}
+                        placeholder={en ? "How they agree or conflict…" : "En quoi ils convergent ou s’opposent…"}
+                      />
+                    </label>
+                    <label>
+                      <span>{en ? "Your stance + 2 reasons" : "Votre position + 2 arguments"}</span>
+                      <input
+                        type="text"
+                        lang="fr"
+                        value={session.task3Outline?.stance || ""}
+                        onChange={(e) => updateOutline("stance", e.target.value)}
+                        placeholder={en ? "Position + concrete example…" : "Position + exemple concret…"}
+                      />
+                    </label>
+                  </div>
+                </div>
               )}
             </div>
           </aside>
@@ -952,11 +946,16 @@ export function Simulator({
           aria-label={en ? "Your writing" : "Votre rédaction"}
         >
           <div className="writing-editor-header">
-            <h2>
-              <label htmlFor="task-response">
-                {en ? "Your response" : "Votre réponse"}
-              </label>
-            </h2>
+            <div className="row" style={{ alignItems: "baseline", gap: "0.6rem" }}>
+              <h2>
+                <label htmlFor="task-response">
+                  {en ? "Your response" : "Votre réponse"}
+                </label>
+              </h2>
+              <span className="muted text-small" id="response-instructions">
+                {requirement.minWords}–{requirement.maxWords} {en ? "words" : "mots"}
+              </span>
+            </div>
             <div className="row">
               <button
                 className="writing-tool-button writing-accent-toggle"
@@ -990,74 +989,13 @@ export function Simulator({
                 <span>
                   {focusWriting
                     ? task === "task3"
-                      ? en
-                        ? "Documents"
-                        : "Documents"
-                      : en
-                        ? "Prompt"
-                        : "Consigne"
-                    : en
-                      ? "Expand"
-                      : "Agrandir"}
+                      ? "Documents"
+                      : en ? "Prompt" : "Consigne"
+                    : en ? "Expand" : "Agrandir"}
                 </span>
               </button>
             </div>
           </div>
-          <p className="response-instructions" id="response-instructions">
-            {requirement.minWords}–{requirement.maxWords} {en ? "words in French" : "mots en français"}
-          </p>
-          {!isExam && task === "task3" && (
-            <details className="writing-help scratchpad-drawer">
-              <summary>
-                {en
-                  ? "3-minute plan (scratchpad — not graded)"
-                  : "Plan en 3 minutes (brouillon — non évalué)"}
-                <ChevronDown size={15} />
-              </summary>
-              <div className="scratchpad-grid">
-                <label>
-                  <span>{en ? "Doc 1 claim (your words)" : "Idée du doc 1 (vos mots)"}</span>
-                  <input
-                    type="text"
-                    lang="fr"
-                    value={session.task3Outline?.doc1 || ""}
-                    onChange={(e) => updateOutline("doc1", e.target.value)}
-                    placeholder={en ? "Main point of document 1…" : "Idée principale du document 1…"}
-                  />
-                </label>
-                <label>
-                  <span>{en ? "Doc 2 claim (your words)" : "Idée du doc 2 (vos mots)"}</span>
-                  <input
-                    type="text"
-                    lang="fr"
-                    value={session.task3Outline?.doc2 || ""}
-                    onChange={(e) => updateOutline("doc2", e.target.value)}
-                    placeholder={en ? "Main point of document 2…" : "Idée principale du document 2…"}
-                  />
-                </label>
-                <label>
-                  <span>{en ? "Shared tension / contrast" : "Lien ou opposition entre les deux"}</span>
-                  <input
-                    type="text"
-                    lang="fr"
-                    value={session.task3Outline?.contrast || ""}
-                    onChange={(e) => updateOutline("contrast", e.target.value)}
-                    placeholder={en ? "How they agree or conflict…" : "En quoi ils convergent ou s’opposent…"}
-                  />
-                </label>
-                <label>
-                  <span>{en ? "Your stance + 2 reasons" : "Votre position + 2 arguments"}</span>
-                  <input
-                    type="text"
-                    lang="fr"
-                    value={session.task3Outline?.stance || ""}
-                    onChange={(e) => updateOutline("stance", e.target.value)}
-                    placeholder={en ? "Position + concrete example…" : "Position + exemple concret…"}
-                  />
-                </label>
-              </div>
-            </details>
-          )}
           {accentsOpen && (
             <AccentBar id="writing-accents" en={en} onInsert={insert} />
           )}
@@ -1140,69 +1078,58 @@ export function Simulator({
             </div>
           )}
           <div
-            className={`word-target ${words > requirement.maxWords ? "is-over" : inRange ? "is-valid" : ""}`}
+            className={`writing-editor-footer unified-desk-footer word-target ${words > requirement.maxWords ? "is-over" : inRange ? "is-valid" : ""}`}
             id="word-target-status"
           >
-            {(() => {
-              const scaleMax = Math.max(requirement.maxWords + 20, Math.round(requirement.maxWords * 1.15));
-              const minPct = (requirement.minWords / scaleMax) * 100;
-              const maxPct = (requirement.maxWords / scaleMax) * 100;
-              const fillPct = Math.min(100, (words / scaleMax) * 100);
-              return (
-                <div
-                  className="word-range-meter"
-                  role="progressbar"
-                  aria-label={en ? "Response word count" : "Nombre de mots de la réponse"}
-                  aria-valuenow={words}
-                  aria-valuemin={0}
-                  aria-valuemax={requirement.maxWords}
-                >
-                  <div className="word-range-track">
-                    <span
-                      className="word-range-sweet"
-                      style={{ left: `${minPct}%`, width: `${maxPct - minPct}%` }}
-                      title={`${requirement.minWords}–${requirement.maxWords}`}
-                    />
-                    <span className="word-range-fill" style={{ width: `${fillPct}%` }} />
-                    <span className="word-range-marker" style={{ left: `${fillPct}%` }} />
-                  </div>
-                  <div className="word-range-ticks" aria-hidden="true">
-                    <span style={{ left: `${minPct}%` }}>{requirement.minWords}</span>
-                    <span style={{ left: `${maxPct}%` }}>{requirement.maxWords}</span>
-                  </div>
-                </div>
-              );
-            })()}
-            <span>
-              {words > requirement.maxWords
-                ? en
-                  ? `Remove at least ${words - requirement.maxWords} ${words - requirement.maxWords === 1 ? "word" : "words"} to stay within the limit.`
-                  : `Retirez au moins ${words - requirement.maxWords} ${words - requirement.maxWords === 1 ? "mot" : "mots"} pour respecter la limite.`
-                : inRange
-                  ? en
-                    ? `Word target reached (${requirement.minWords}–${requirement.maxWords} words).`
-                    : `Objectif de longueur atteint (${requirement.minWords}–${requirement.maxWords} mots).`
-                  : en
-                    ? `${requirement.minWords - words} more to reach the minimum of ${requirement.minWords} words.`
-                    : `Encore ${requirement.minWords - words} mots pour atteindre le minimum de ${requirement.minWords} mots.`}
-            </span>
-          </div>
-          <div className="writing-editor-footer">
-            <div
-              className={`writing-word-count ${inRange ? "valid" : words > requirement.maxWords ? "over" : ""}`}
-            >
-              <strong>{words}</strong>
-              <span>{en ? "words" : "mots"}</span>
-              <small>
+            <div className="desk-meter-group">
+              <div
+                className={`writing-word-count ${inRange ? "valid" : words > requirement.maxWords ? "over" : ""}`}
+              >
+                <strong>{words}</strong>
+                <span>
+                  / {requirement.minWords}–{requirement.maxWords} {en ? "words" : "mots"}
+                </span>
                 {inRange ? (
-                  <>
+                  <small>
                     <Check size={12} />
-                    {en ? "Within range" : "Dans la plage"}
-                  </>
+                    {en ? "In range" : "Dans la plage"}
+                  </small>
+                ) : words > requirement.maxWords ? (
+                  <small>
+                    −{words - requirement.maxWords} {en ? "over" : "en trop"}
+                  </small>
                 ) : (
-                  `${requirement.minWords}–${requirement.maxWords} ${en ? "expected" : "attendus"}`
+                  <small>
+                    +{requirement.minWords - words} {en ? "to min" : "manquants"}
+                  </small>
                 )}
-              </small>
+              </div>
+              {(() => {
+                const scaleMax = Math.max(requirement.maxWords + 20, Math.round(requirement.maxWords * 1.15));
+                const minPct = (requirement.minWords / scaleMax) * 100;
+                const maxPct = (requirement.maxWords / scaleMax) * 100;
+                const fillPct = Math.min(100, (words / scaleMax) * 100);
+                return (
+                  <div
+                    className="word-range-meter"
+                    role="progressbar"
+                    aria-label={en ? "Response word count" : "Nombre de mots de la réponse"}
+                    aria-valuenow={words}
+                    aria-valuemin={0}
+                    aria-valuemax={requirement.maxWords}
+                  >
+                    <div className="word-range-track">
+                      <span
+                        className="word-range-sweet"
+                        style={{ left: `${minPct}%`, width: `${maxPct - minPct}%` }}
+                        title={`${requirement.minWords}–${requirement.maxWords}`}
+                      />
+                      <span className="word-range-fill" style={{ width: `${fillPct}%` }} />
+                      <span className="word-range-marker" style={{ left: `${fillPct}%` }} />
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
             <button
               ref={finishButtonRef}
@@ -1210,12 +1137,8 @@ export function Simulator({
               onClick={() => setFinish(true)}
             >
               {isExam
-                ? en
-                  ? "Finish mock"
-                  : "Terminer l’examen"
-                : en
-                  ? "Finish writing"
-                  : "Terminer la rédaction"}
+                ? en ? "Finish mock" : "Terminer l’examen"
+                : en ? "Finish writing" : "Terminer la rédaction"}
               <ArrowRight size={16} />
             </button>
           </div>

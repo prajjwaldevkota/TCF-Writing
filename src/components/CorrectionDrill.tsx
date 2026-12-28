@@ -164,43 +164,34 @@ export function CorrectionDrill({
   if (!cards.length && (focus || !queue.next)) return null;
 
   return (
-    <section className="correction-drill panel" aria-labelledby="drill-heading">
-      <div className="drill-heading">
-        <RotateCcw size={20} aria-hidden="true" />
-        <h2 id="drill-heading">
-          {focus
-            ? en ? "Practise this next" : "À travailler en priorité"
-            : en ? "Your mistake trainer" : "Révision personnalisée"}
-        </h2>
-      </div>
-
-      {stage === "ready" && (
-        <>
-          {focus ? (
-            <>
-              <p>{focus.description}</p>
-              <CorrectionPassage card={cards[0]} answer={focus.cards[0].answer} />
-            </>
-          ) : queue.total ? (
-            <>
-              <strong>
-                {en ? "Due for review" : "À revoir"} · {queue.reviews} &nbsp;
-                {en ? "New" : "Nouvelles"} · {queue.total - queue.reviews}
-              </strong>
-              <p>
-                {en
-                  ? "Fix highlighted passages from your own essays. Each pass spaces the next review to 1, 3, 7, then 14 days (synced to your account)."
-                  : "Corrigez les passages surlignés de vos propres textes. Chaque réussite espace la révision à 1, 3, 7 puis 14 jours (synchronisé sur votre compte)."}
-              </p>
-            </>
-          ) : (
-            queue.next && (
-              <p>
-                {en ? "All caught up. Next review" : "Vous êtes à jour. Prochaine révision"} ·{" "}
-                {date(queue.next)}
-              </p>
-            )
-          )}
+    <section
+      className={`correction-drill panel ${stage === "ready" && !focus ? "is-compact-bar" : ""}`}
+      aria-labelledby="drill-heading"
+    >
+      {stage === "ready" && !focus ? (
+        <div className="drill-bar-inner">
+          <div className="drill-bar-left">
+            <RotateCcw size={18} aria-hidden="true" className="drill-bar-icon" />
+            <div>
+              <div className="row wrap" style={{ alignItems: "baseline", gap: "0.6rem" }}>
+                <h2 id="drill-heading" style={{ margin: 0, fontSize: "1.02rem" }}>
+                  {en ? "Your mistake trainer" : "Révision personnalisée"}
+                </h2>
+                {queue.total > 0 ? (
+                  <span className="muted text-small">
+                    {en ? "Due" : "À revoir"} · <strong>{queue.reviews}</strong> &nbsp;
+                    {en ? "New" : "Nouvelles"} · <strong>{queue.total - queue.reviews}</strong>
+                  </span>
+                ) : (
+                  queue.next && (
+                    <span className="muted text-small">
+                      {en ? "All caught up · Next:" : "À jour · Prochaine :"} {date(queue.next)}
+                    </span>
+                  )
+                )}
+              </div>
+            </div>
+          </div>
           {cards.length > 0 && (
             <button
               className="button secondary"
@@ -212,10 +203,37 @@ export function CorrectionDrill({
                 setSaveError(false);
               }}
             >
-              {focus
-                ? en ? "Start drill" : "Commencer la révision"
-                : en ? "Start review" : "Commencer"}{" "}
-              ({cards.length}) <ArrowRight size={15} />
+              {en ? "Start review" : "Commencer"} ({cards.length}) <ArrowRight size={15} />
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="drill-heading">
+          <RotateCcw size={20} aria-hidden="true" />
+          <h2 id="drill-heading">
+            {focus
+              ? en ? "Practise this next" : "À travailler en priorité"
+              : en ? "Your mistake trainer" : "Révision personnalisée"}
+          </h2>
+        </div>
+      )}
+
+      {stage === "ready" && focus && (
+        <>
+          <p>{focus.description}</p>
+          <CorrectionPassage card={cards[0]} answer={focus.cards[0].answer} />
+          {cards.length > 0 && (
+            <button
+              className="button secondary"
+              onClick={() => {
+                setStage("active");
+                setIndex(0);
+                setScore(0);
+                setOutcomes([]);
+                setSaveError(false);
+              }}
+            >
+              {en ? "Start drill" : "Commencer la révision"} ({cards.length}) <ArrowRight size={15} />
             </button>
           )}
         </>

@@ -196,7 +196,7 @@ body {
   color: var(--muted);
 }
 
-.lab-main .panel {
+:where(.lab-main) .panel {
   border-radius: var(--radius-panel);
   border: 1px solid var(--line);
   background: var(--surface);
@@ -207,6 +207,24 @@ body {
   border: 0;
   border-radius: 0;
   box-shadow: none;
+}
+
+.student-progress .daily-coach {
+  margin-bottom: 1rem;
+}
+
+/* Prevent atelier.css 2-col settings-section rule from chopping 2-col settings-grid cards */
+.settings-workspace.settings-page .settings-section {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+  padding: 1.25rem 1.4rem;
+}
+
+.settings-workspace.settings-page .settings-section > .section-head,
+.settings-workspace.settings-page .settings-section > :not(.section-head) {
+  grid-column: auto;
+  grid-row: auto;
 }
 
 .lab-main .button {
@@ -392,6 +410,30 @@ body {
   padding: 1.1rem 1.35rem;
 }
 
+.correction-drill.is-compact-bar {
+  padding: 0.8rem 1.35rem;
+}
+
+.drill-bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  width: 100%;
+}
+
+.drill-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.drill-bar-icon {
+  color: var(--teal);
+  flex: none;
+}
+
 /* Full-width Recent Writing list — unified padded card matching Mistake Trainer & Journal */
 .lab-main .simple-recent {
   padding: 1.1rem 1.35rem 0.5rem;
@@ -462,6 +504,9 @@ body {
 }
 
 .topic-list .topic-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-card);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -474,8 +519,54 @@ body {
 
 .topic-list .topic-card h3 {
   font-family: var(--editorial-serif);
-  font-size: 1.08rem;
-  line-height: 1.5;
+  font-size: 1.05rem;
+  line-height: 1.48;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+
+.topic-list .topic-card .topic-meta {
+  margin-top: auto;
+}
+
+/* Simulator Clean Split Desk */
+.simulator-ref-tabs button {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.81rem;
+}
+
+.simulator-aides-stack {
+  display: grid;
+  gap: 1.15rem;
+  padding: 0.25rem 0;
+}
+
+.aides-section-title {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--ink);
+  margin-bottom: 0.45rem;
+}
+
+.writing-editor-footer.unified-desk-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.desk-meter-group {
+  flex: 1;
+  min-width: 220px;
+  max-width: 440px;
+  display: grid;
+  gap: 0.32rem;
 }
 
 .notebook-toolbar {
