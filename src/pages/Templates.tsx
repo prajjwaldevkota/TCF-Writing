@@ -28,17 +28,10 @@ export function Templates({ onPractice }: { onPractice: (task?: TaskKey) => void
   return (
     <div className="page-enter">
       <div className="page-heading">
-        <div>
-          <h1>{en ? "Writing templates" : "Modèles de rédaction"}</h1>
-          <p>
-            {en
-              ? "Pick a task, then choose a model to study."
-              : "Sélectionnez une tâche, puis un exemple à étudier."}
-          </p>
-        </div>
+        <h1>{en ? "Writing templates" : "Modèles de rédaction"}</h1>
         <button className="button secondary" onClick={() => onPractice(TASK_KEYS[(active?.task || task) - 1])}>
           {en ? "Choose a topic" : "Choisir un sujet"}
-          <ArrowUpRight size={16} />
+          <ArrowUpRight size={15} />
         </button>
       </div>
       <div className="template-library panel">

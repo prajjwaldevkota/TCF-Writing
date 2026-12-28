@@ -1,25 +1,40 @@
 import { PhraseBank } from "../components/PhraseBank";
 import { CorrectionQuiz } from "../components/CorrectionQuiz";
 import { CorrectionPassage } from "../components/CorrectionPassage";
+import { AccentBar } from "../components/AccentBar";
 import { useWorkspace } from "../context/WorkspaceContext";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
   CheckCheck,
+  CheckCircle2,
   Eye,
   NotebookPen,
   RotateCcw,
   Trash2,
+  XCircle,
   Zap,
 } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
-
+import { evaluateAttempt, type AttemptVerdict } from "../utils/correctionDrill";
 import { type CleanupDays } from "../utils/mistakeLifecycle";
+
 export function Notebook({ onPractice }: { onPractice: () => void }) {
-  const { getReviewedMistakeIds, markMistakeReviewed, getMistakeLifecycle, setMistakeCleanupDays, getCleanupCandidates, postponeMistakeCleanup, initializeReviewedMistakeDates, getStoredMistakes, deleteStoredMistakes } = useWorkspace();
+  const {
+    getReviewedMistakeIds,
+    markMistakeReviewed,
+    getMistakeLifecycle,
+    setMistakeCleanupDays,
+    getCleanupCandidates,
+    postponeMistakeCleanup,
+    initializeReviewedMistakeDates,
+    getStoredMistakes,
+    deleteStoredMistakes,
+  } = useWorkspace();
   const { language } = useLanguage();
   const en = language === "en";
   const [mistakes, setMistakes] = useState(() => getStoredMistakes());
@@ -36,22 +51,42 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
   const [revision, setRevision] = useState(0);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [verdict, setVerdict] = useState<AttemptVerdict | null>(null);
+  const [overridden, setOverridden] = useState(false);
   const [attempt, setAttempt] = useState("");
   const [notice, setNotice] = useState("");
   const [cleanupDays, setCleanupDays] = useState<CleanupDays>(() => {
-    try { initializeReviewedMistakeDates(); return getMistakeLifecycle().askAfterDays; } catch { return 30; }
+    try {
+      initializeReviewedMistakeDates();
+      return getMistakeLifecycle().askAfterDays;
+    } catch {
+      return 30;
+    }
   });
   const [cleanupIds, setCleanupIds] = useState<string[]>([]);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
+
   useEffect(() => {
     const check = () => {
-      try { setCleanupIds(getCleanupCandidates(mistakes).map(m => m.id)); }
-      catch { setNotice(en ? "Cleanup reminders could not be read." : "Impossible de lire les rappels de nettoyage."); }
+      try {
+        setCleanupIds(getCleanupCandidates(mistakes).map((m) => m.id));
+      } catch {
+        setNotice(
+          en
+            ? "Cleanup reminders could not be read."
+            : "Impossible de lire les rappels de nettoyage.",
+        );
+      }
     };
     check();
     const timer = window.setInterval(check, 60 * 60_000);
     window.addEventListener("focus", check);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", check); };
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
   }, [mistakes, reviewed, cleanupDays, en]);
+
   const entries = mistakes.filter(
     (m) =>
       (category === "all" || m.category === category) &&
@@ -60,11 +95,19 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
   const current = entries[Math.min(index, Math.max(0, entries.length - 1))];
   const categories = [...new Set(mistakes.map((m) => m.category))];
   const mastered = mistakes.filter((m) => reviewed.includes(m.id)).length;
-  const move = (offset: number) => {
-    setIndex(Math.max(0, Math.min(entries.length - 1, index + offset)));
+
+  const resetCardState = () => {
     setRevealed(false);
+    setVerdict(null);
+    setOverridden(false);
     setAttempt("");
   };
+
+  const move = (offset: number) => {
+    setIndex(Math.max(0, Math.min(entries.length - 1, index + offset)));
+    resetCardState();
+  };
+
   const mark = () => {
     if (!current) return;
     try {
@@ -77,163 +120,230 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
       );
       return;
     }
-    setRevealed(false);
-    setAttempt("");
+    resetCardState();
     if (!onlyPending) setIndex(Math.min(index + 1, entries.length - 1));
   };
+
   const remove = (ids: string[]) => {
     try {
       const next = deleteStoredMistakes(ids);
       setMistakes(next);
-      setRevision(v => v + 1);
+      setRevision((v) => v + 1);
       setReviewed(getReviewedMistakeIds());
       setIndex(0);
-      setRevealed(false);
-      setAttempt("");
-      if (category !== "all" && !next.some(m => m.category === category)) setCategory("all");
-      setNotice(en ? `${ids.length} correction(s) removed from this notebook.` : `${ids.length} correction(s) supprimée(s) de ce carnet.`);
+      resetCardState();
+      if (category !== "all" && !next.some((m) => m.category === category)) setCategory("all");
+      setNotice(
+        en
+          ? `${ids.length} correction(s) removed from this notebook.`
+          : `${ids.length} correction(s) supprimée(s) de ce carnet.`,
+      );
     } catch {
-      setNotice(en ? "The corrections could not be deleted. Please try again." : "Impossible de supprimer les corrections. Réessayez.");
+      setNotice(
+        en
+          ? "The corrections could not be deleted. Please try again."
+          : "Impossible de supprimer les corrections. Réessayez.",
+      );
     }
   };
+
+  const checkCard = () => {
+    if (!current || !attempt.trim()) return;
+    const res = evaluateAttempt(attempt, current.corrected_text, current.original_text);
+    setVerdict(res);
+    if (res.status !== "almost") setRevealed(true);
+  };
+
+  const insertAccent = (char: string) => {
+    const el = fieldRef.current;
+    if (!el) {
+      setAttempt((prev) => prev + char);
+      return;
+    }
+    const start = el.selectionStart ?? attempt.length;
+    const end = el.selectionEnd ?? attempt.length;
+    setAttempt(attempt.slice(0, start) + char + attempt.slice(end));
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + char.length, start + char.length);
+    });
+  };
+
+  const isPass = overridden || verdict?.status === "correct";
+
   return (
     <div className="page-enter">
       <div className="page-heading">
-        <div>
+        <div className="row wrap" style={{ alignItems: "center", gap: "0.75rem" }}>
           <h1>{en ? "Correction notebook" : "Carnet de corrections"}</h1>
-          <p>
-            {en
-              ? "Try correcting the highlighted text before you reveal the answer."
-              : "Essayez de corriger le passage surligné avant de voir la réponse."}
-          </p>
+          <span className="badge sage">
+            <CheckCheck size={13} />
+            {mastered} / {mistakes.length} {en ? "reviewed" : "revues"}
+          </span>
         </div>
-        <span className="outline-badge">
-          <CheckCheck size={16} />
-          {mastered} / {mistakes.length} {en ? "reviewed" : "revues"}
-        </span>
+        {mistakes.length > 0 && (
+          <div className="segmented">
+            <button
+              type="button"
+              aria-pressed={!quizMode}
+              onClick={() => {
+                setQuizMode(false);
+                resetCardState();
+              }}
+            >
+              <BookOpen size={14} />
+              {en ? "Flashcards" : "Mode fiche"}
+            </button>
+            <button
+              type="button"
+              aria-pressed={quizMode}
+              onClick={() => {
+                setQuizMode(true);
+                setIndex(0);
+                resetCardState();
+              }}
+            >
+              <Zap size={14} />
+              {en ? "Quiz sprint" : "Mode quiz"}
+            </button>
+          </div>
+        )}
       </div>
+
       <PhraseBank en={en} />
-      {notice && <p className="notice" role="status">{notice}</p>}
-      {!!mistakes.length && <details className="study-details">
-        <summary>{en ? "Manage reviewed corrections" : "Gérer les corrections revues"}</summary>
-      <div className="filter-bar">
-        <label className="select-field">
-          <span>{en ? "Ask before cleanup" : "Demander avant de nettoyer"}</span>
-          <select
-            aria-label={en ? "Cleanup reminder" : "Rappel de nettoyage"}
-            value={cleanupDays}
-            onChange={event => {
-              const days = Number(event.target.value) as CleanupDays;
-              try { setMistakeCleanupDays(days); setCleanupDays(days); }
-              catch { setNotice(en ? "The reminder preference could not be saved." : "Impossible d’enregistrer ce réglage."); }
-            }}
-          >
-            <option value={0}>{en ? "Off" : "Désactivé"}</option>
-            <option value={30}>{en ? "30 days after review" : "30 jours après révision"}</option>
-            <option value={90}>{en ? "90 days after review" : "90 jours après révision"}</option>
-          </select>
-        </label>
-        <button className="button secondary" disabled={!mastered} onClick={() => {
-          const ids = mistakes.filter(m => reviewed.includes(m.id)).map(m => m.id);
-          if (window.confirm(en ? `Delete ${ids.length} reviewed correction(s) from this notebook?` : `Supprimer ${ids.length} correction(s) revue(s) de ce carnet ?`)) remove(ids);
-        }}>
-          <Trash2 size={15} />{en ? "Delete reviewed" : "Supprimer les corrections revues"}
-        </button>
-      </div>
-      <p className="footnote">{en
-        ? "Cleanup asks first. Removing a notebook correction keeps the original writing and feedback."
-        : "Le nettoyage demande votre accord. Supprimer une correction du carnet conserve la rédaction et son bilan."}</p>
-      </details>}
+      {notice && (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      )}
+
       {cleanupIds.length > 0 && (
         <div className="notice" role="status">
           <div>
-            <p>{en ? `${cleanupIds.length} correction(s) were reviewed at least ${cleanupDays} days ago. Remove them from your notebook?`
-              : `${cleanupIds.length} correction(s) ont été revues il y a au moins ${cleanupDays} jours. Les supprimer du carnet ?`}</p>
+            <p>
+              {en
+                ? `${cleanupIds.length} correction(s) were reviewed at least ${cleanupDays} days ago. Remove them from your notebook?`
+                : `${cleanupIds.length} correction(s) ont été revues il y a au moins ${cleanupDays} jours. Les supprimer du carnet ?`}
+            </p>
             <div className="row wrap">
-              <button className="button secondary" onClick={() => remove(cleanupIds)}>{en ? "Yes, delete these corrections" : "Oui, supprimer ces corrections"}</button>
-              <button className="text-button" onClick={() => {
-                try { postponeMistakeCleanup(); setCleanupIds([]); }
-                catch { setNotice(en ? "The reminder could not be postponed." : "Impossible de reporter le rappel."); }
-              }}>{en ? "Keep them · remind me in 7 days" : "Les garder · me rappeler dans 7 jours"}</button>
+              <button className="button secondary" onClick={() => remove(cleanupIds)}>
+                {en ? "Yes, delete these corrections" : "Oui, supprimer ces corrections"}
+              </button>
+              <button
+                className="text-button"
+                onClick={() => {
+                  try {
+                    postponeMistakeCleanup();
+                    setCleanupIds([]);
+                  } catch {
+                    setNotice(
+                      en
+                        ? "The reminder could not be postponed."
+                        : "Impossible de reporter le rappel.",
+                    );
+                  }
+                }}
+              >
+                {en ? "Keep them · remind me in 7 days" : "Les garder · me rappeler dans 7 jours"}
+              </button>
             </div>
           </div>
         </div>
       )}
+
       {mistakes.length ? (
         <>
-          <div className="notebook-mode-row">
-            <div className="segmented">
-              <button
-                type="button"
-                aria-pressed={!quizMode}
-                onClick={() => {
-                  setQuizMode(false);
-                  setRevealed(false);
+          <div className="notebook-toolbar">
+            <div className="notebook-toolbar-left">
+              <label className="select-field">
+                <NotebookPen size={16} />
+                <select
+                  aria-label={en ? "Correction category" : "Catégorie de correction"}
+                  value={category}
+                  onChange={(e) => {
+                    setCategory(e.target.value);
+                    setIndex(0);
+                    resetCardState();
+                  }}
+                >
+                  <option value="all">
+                    {en ? "All categories" : "Toutes les catégories"}
+                  </option>
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="checkbox-inline">
+                <input
+                  type="checkbox"
+                  checked={onlyPending}
+                  onChange={(e) => {
+                    setOnlyPending(e.target.checked);
+                    setIndex(0);
+                    resetCardState();
+                  }}
+                />
+                {en ? "Pending only" : "Non revues"}
+              </label>
+              <span className="muted text-small">
+                {entries.length} {en ? (entries.length === 1 ? "card" : "cards") : (entries.length === 1 ? "fiche" : "fiches")}
+              </span>
+            </div>
+
+            <div className="notebook-toolbar-right">
+              <select
+                aria-label={en ? "Cleanup reminder" : "Rappel de nettoyage"}
+                value={cleanupDays}
+                onChange={(event) => {
+                  const days = Number(event.target.value) as CleanupDays;
+                  try {
+                    setMistakeCleanupDays(days);
+                    setCleanupDays(days);
+                  } catch {
+                    setNotice(
+                      en
+                        ? "The reminder preference could not be saved."
+                        : "Impossible d’enregistrer ce réglage.",
+                    );
+                  }
                 }}
               >
-                <BookOpen size={15} />
-                {en ? "Flashcards" : "Mode fiche"}
-              </button>
-              <button
-                type="button"
-                aria-pressed={quizMode}
-                onClick={() => {
-                  setQuizMode(true);
-                  setIndex(0);
-                  setAttempt("");
-                  setRevealed(false);
-                }}
-              >
-                <Zap size={15} />
-                {en ? "Quiz sprint" : "Mode quiz"}
-              </button>
+                <option value={0}>{en ? "Auto-cleanup: Off" : "Nettoyage : Désactivé"}</option>
+                <option value={30}>{en ? "Cleanup: 30d" : "Nettoyage : 30j"}</option>
+                <option value={90}>{en ? "Cleanup: 90d" : "Nettoyage : 90j"}</option>
+              </select>
+              {mastered > 0 && (
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    const ids = mistakes.filter((m) => reviewed.includes(m.id)).map((m) => m.id);
+                    if (
+                      window.confirm(
+                        en
+                          ? `Delete ${ids.length} reviewed correction(s) from this notebook?`
+                          : `Supprimer ${ids.length} correction(s) revue(s) de ce carnet ?`,
+                      )
+                    ) {
+                      remove(ids);
+                    }
+                  }}
+                >
+                  <Trash2 size={14} />
+                  {en ? "Clear reviewed" : "Vider les revues"}
+                </button>
+              )}
             </div>
           </div>
-          <div className="filter-bar">
-            <label className="select-field">
-              <NotebookPen size={17} />
-              <select
-                aria-label={
-                  en ? "Correction category" : "Catégorie de correction"
-                }
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  setIndex(0);
-                  setRevealed(false);
-                  setAttempt("");
-                }}
-              >
-                <option value="all">
-                  {en ? "All categories" : "Toutes les catégories"}
-                </option>
-                {categories.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </label>
-            <label className="checkbox-inline">
-              <input
-                type="checkbox"
-                checked={onlyPending}
-                onChange={(e) => {
-                  setOnlyPending(e.target.checked);
-                  setIndex(0);
-                  setRevealed(false);
-                  setAttempt("");
-                }}
-              />
-              {en ? "Not yet reviewed" : "Pas encore revues"}
-            </label>
-            <span className="muted text-small">
-              {entries.length} {en ? "corrections" : "corrections"}
-            </span>
-          </div>
+
           {quizMode ? (
-            <CorrectionQuiz key={JSON.stringify([category, onlyPending, revision])}
-              entries={entries} reviewed={reviewed}
-              onReview={id => setReviewed(markMistakeReviewed(id))}
-              onExit={() => setQuizMode(false)} />
+            <CorrectionQuiz
+              key={JSON.stringify([category, onlyPending, revision])}
+              entries={entries}
+              reviewed={reviewed}
+              onReview={(id) => setReviewed(markMistakeReviewed(id))}
+              onExit={() => setQuizMode(false)}
+            />
           ) : current ? (
             <div className="revision-card panel">
               <div className="row between">
@@ -242,84 +352,169 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
                   {Math.min(index + 1, entries.length)} / {entries.length}
                 </span>
               </div>
-              <p className="eyebrow revision-label">
-                {en
-                  ? "WHICH WORDS WOULD YOU USE HERE?"
-                  : "QUELS MOTS EMPLOIERIEZ-VOUS ICI ?"}
-              </p>
+
               <CorrectionPassage card={current} />
-              <label className="field-label">
-                {en ? "Rewrite the highlighted text" : "Réécrivez le passage surligné"}
+
+              <div className="field-label">
+                <span>
+                  {en
+                    ? "Fix the highlighted phrase (or rewrite the sentence)"
+                    : "Corrigez le passage surligné (ou réécrivez la phrase)"}
+                </span>
+                {!revealed && <AccentBar compact en={en} onInsert={insertAccent} />}
                 <textarea
+                  ref={fieldRef}
                   value={attempt}
-                  onChange={(e) => setAttempt(e.target.value)}
+                  readOnly={revealed}
+                  spellCheck={false}
+                  onChange={(e) => {
+                    setAttempt(e.target.value);
+                    if (verdict?.status === "almost") setVerdict(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      if (revealed) move(1);
+                      else if (attempt.trim()) checkCard();
+                    }
+                  }}
                   lang="fr"
                   placeholder={
                     en
-                      ? "Try rewriting before revealing the answer…"
-                      : "Essayez de corriger avant de révéler la réponse…"
+                      ? "Type your correction and press Enter…"
+                      : "Tapez votre correction puis Entrée…"
                   }
                 />
-              </label>
-              {revealed ? (
-                <div className="revealed-correction">
-                  <span className="eyebrow">
-                    {en ? "THE SAVED CORRECTION" : "LA CORRECTION ENREGISTRÉE"}
-                  </span>
-                  <p className="after-text">
-                    <Check size={18} />
-                    {current.corrected_text}
+              </div>
+
+              {verdict?.status === "almost" && !revealed && (
+                <div className="drill-feedback is-almost" role="status">
+                  <div className="drill-feedback-head">
+                    <AlertTriangle size={17} aria-hidden="true" />
+                    <strong>
+                      {en
+                        ? "Almost! Check the French accent(s) and try again."
+                        : "Presque ! Vérifiez les accents et réessayez."}
+                    </strong>
+                  </div>
+                  <p className="drill-diff" lang="fr">
+                    {verdict.diff.map((tok, i) => (
+                      <span key={i} className={`diff-tok is-${tok.kind}`}>
+                        {tok.text}{" "}
+                      </span>
+                    ))}
                   </p>
-                  <p>{current.explanation}</p>
-                  <p className="footnote">
-                    {en
-                      ? "Other phrasings can be correct. Compare the grammar and meaning, not just the exact words."
-                      : "D’autres formulations peuvent être correctes. Comparez la grammaire et le sens, pas seulement les mots exacts."}
-                  </p>
+                </div>
+              )}
+
+              {!revealed ? (
+                <div className="row wrap">
+                  <button
+                    className="button primary"
+                    disabled={!attempt.trim()}
+                    onClick={checkCard}
+                  >
+                    <Check size={15} />
+                    {en ? "Check answer" : "Vérifier"}
+                  </button>
+                  <button
+                    className="button secondary"
+                    type="button"
+                    onClick={() => {
+                      setVerdict(null);
+                      setRevealed(true);
+                    }}
+                  >
+                    <Eye size={15} />
+                    {en ? "Show correction" : "Voir la correction"}
+                  </button>
+                </div>
+              ) : (
+                <div className="revealed-correction" style={{ display: "grid", gap: "0.75rem" }}>
+                  <div
+                    className={`drill-feedback ${verdict ? (isPass ? "is-correct" : "is-different") : ""}`}
+                    role="status"
+                  >
+                    {verdict && (
+                      <div className="drill-feedback-head">
+                        {isPass ? (
+                          <CheckCircle2 size={18} aria-hidden="true" />
+                        ) : (
+                          <XCircle size={18} aria-hidden="true" />
+                        )}
+                        <strong>
+                          {overridden
+                            ? en ? "Counted as valid alternative" : "Validé comme formulation correcte"
+                            : isPass
+                              ? verdict.reason === "in_sentence"
+                                ? en ? "Correct — fix matched in your sentence" : "Correct — correction repérée dans votre phrase"
+                                : en ? "Correct!" : "Correct !"
+                              : en ? "Different from the saved fix" : "Différent de la correction enregistrée"}
+                        </strong>
+                      </div>
+                    )}
+
+                    {verdict && !isPass && verdict.diff.length > 0 && (
+                      <div className="drill-diff-block">
+                        <small className="muted">
+                          {en
+                            ? "Comparison (red = yours, green = saved fix)"
+                            : "Comparaison (rouge = votre saisie, vert = correction)"}
+                        </small>
+                        <p className="drill-diff" lang="fr">
+                          {verdict.diff.map((tok, i) => (
+                            <span key={i} className={`diff-tok is-${tok.kind}`}>
+                              {tok.text}{" "}
+                            </span>
+                          ))}
+                        </p>
+                      </div>
+                    )}
+
+                    <p className="drill-target" lang="fr">
+                      {current.corrected_text}
+                    </p>
+                    <p className="drill-explanation">{current.explanation}</p>
+                  </div>
+
                   <div className="row wrap">
                     <button className="button primary" onClick={mark}>
-                      <CheckCheck size={16} />
-                      {en
-                        ? "I understand · Mark reviewed"
-                        : "J’ai compris · Marquer comme revue"}
+                      <CheckCheck size={15} />
+                      {en ? "Mark reviewed & next" : "Marquer comme revue"}
                     </button>
-                    <button className="button secondary" onClick={() => remove([current.id])}>
-                      <Trash2 size={16} />{en ? "I’ve learned this · Remove" : "J’ai appris cette règle · Supprimer"}
-                    </button>
-                    <button
-                      className="button secondary"
-                      onClick={() => move(1)}
-                    >
-                      <RotateCcw size={15} />
-                      {en ? "Keep for another pass" : "À revoir plus tard"}
+                    {verdict && !isPass && attempt.trim() && (
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => setOverridden(true)}
+                      >
+                        <Check size={15} />
+                        {en ? "My wording is also correct" : "Ma formulation est aussi correcte"}
+                      </button>
+                    )}
+                    <button className="button secondary" onClick={() => move(1)}>
+                      <RotateCcw size={14} />
+                      {en ? "Keep for later" : "Revoir plus tard"}
                     </button>
                   </div>
                 </div>
-              ) : (
-                <button
-                  className="button primary"
-                  onClick={() => setRevealed(true)}
-                >
-                  <Eye size={16} />
-                  {en ? "Reveal the correction" : "Révéler la correction"}
-                </button>
               )}
+
               <div className="revision-card-footer">
                 <button
                   className="icon-button"
                   disabled={index === 0}
                   onClick={() => move(-1)}
-                  aria-label={
-                    en ? "Previous correction" : "Correction précédente"
-                  }
+                  aria-label={en ? "Previous correction" : "Correction précédente"}
                 >
-                  <ArrowLeft size={19} />
+                  <ArrowLeft size={18} />
                 </button>
                 <span>
                   {current.task_name} · {current.date}
                 </span>
                 <button className="text-button" onClick={() => remove([current.id])}>
-                  <Trash2 size={15} />{en ? "Delete correction" : "Supprimer la correction"}
+                  <Trash2 size={14} />
+                  {en ? "Delete" : "Supprimer"}
                 </button>
                 <button
                   className="icon-button"
@@ -327,13 +522,13 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
                   onClick={() => move(1)}
                   aria-label={en ? "Next correction" : "Correction suivante"}
                 >
-                  <ArrowRight size={19} />
+                  <ArrowRight size={18} />
                 </button>
               </div>
             </div>
           ) : (
             <div className="empty-state panel">
-              <CheckCheck size={33} />
+              <CheckCheck size={32} />
               <h2>{en ? "All caught up." : "Tout est revu."}</h2>
               <p>
                 {en
@@ -345,28 +540,19 @@ export function Notebook({ onPractice }: { onPractice: () => void }) {
               </button>
             </div>
           )}
-          <p className="footnote">
-            {en
-              ? "Reviewed means you marked the correction yourself. It is not a measured mastery score."
-              : "Le statut « revue » correspond à votre propre appréciation. Il ne s’agit pas d’un score de maîtrise."}
-          </p>
         </>
       ) : (
         <div className="empty-state panel notebook-empty">
-          <NotebookPen size={36} />
-          <h2>
-            {en
-              ? "No corrections yet"
-              : "Aucune correction pour le moment"}
-          </h2>
+          <NotebookPen size={34} />
+          <h2>{en ? "No corrections yet" : "Aucune correction pour le moment"}</h2>
           <p>
             {en
-              ? "Finish a writing practice and request feedback. Verified corrections will be saved here for you to revisit."
-              : "Terminez une rédaction et demandez un bilan. Les corrections vérifiées seront enregistrées ici pour vos révisions."}
+              ? "Finish a writing practice and request feedback. Verified corrections will be saved here."
+              : "Terminez une rédaction et demandez un bilan. Les corrections vérifiées apparaîtront ici."}
           </p>
           <button className="button primary" onClick={onPractice}>
             {en ? "Choose a topic" : "Choisir un sujet"}
-            <ArrowRight size={16} />
+            <ArrowRight size={15} />
           </button>
         </div>
       )}

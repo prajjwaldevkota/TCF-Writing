@@ -1,4 +1,4 @@
-import { Readiness } from "../components/StudyCoach";
+import { DailyCoach, Readiness } from "../components/StudyCoach";
 import { useBrowseScroll, useBrowseState } from "../utils/browseState";
 import { PracticeModes } from "../components/PracticeModes";
 import { useState } from "react";
@@ -53,21 +53,24 @@ export function Progress({
   return (
     <div className="page-enter student-progress">
       <div className="page-heading">
-        <h1>{en ? "My progress" : "Ma progression"}</h1>
+        <div className="row wrap" style={{ alignItems: "center", gap: "0.85rem" }}>
+          <h1>{en ? "My progress" : "Ma progression"}</h1>
+          <nav className="progress-subnav" aria-label={en ? "Progress views" : "Vues de progression"}>
+            <a href="#/dashboard" aria-current="page" className="active">
+              {en ? "Overview & journal" : "Vue d’ensemble et journal"}
+            </a>
+            <a href="#/analytics">
+              {en ? "Error trends" : "Analyse des erreurs"}
+            </a>
+          </nav>
+        </div>
         <button className="button primary" onClick={onPractice}>
           <FilePenLine size={15} />
           {en ? "New practice" : "Nouvelle séance"}
         </button>
       </div>
-      <nav className="progress-subnav" aria-label={en ? "Progress views" : "Vues de progression"}>
-        <a href="#/dashboard" aria-current="page" className="active">
-          {en ? "Overview & journal" : "Vue d’ensemble et journal"}
-        </a>
-        <a href="#/analytics">
-          {en ? "Error trends" : "Analyse des erreurs"}
-        </a>
-      </nav>
       <div id="practice-summary"><PracticeTracker submissions={submissions} /></div>
+      <DailyCoach submissions={submissions} en={en} drill={false} onPractice={onPractice} onProgress={() => document.getElementById("journal")?.scrollIntoView({ behavior: "smooth" })} />
       <Readiness submissions={submissions} en={en} onOpen={onOpen} />
       <div className="stat-grid">
         {[
