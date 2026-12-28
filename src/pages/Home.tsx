@@ -23,7 +23,6 @@ import { loadQuestions } from "../utils/questionsLoader";
 import { normalizeParagraphText } from "../utils/cleanText";
 import { SessionList } from "../components/SessionList";
 import { CorrectionDrill } from "../components/CorrectionDrill";
-import { PracticeTracker } from "../components/PracticeTracker";
 import { CombinationStatus } from "../components/CombinationStatus";
 
 export const Home: React.FC<{
@@ -54,12 +53,6 @@ export const Home: React.FC<{
   const en = language === "en";
   const [selected, setSelected] = useState<QuestionEntry | null>(null);
   const progress = selected ? progressBySet.get(selected.id) : undefined;
-  const [backupDue, setBackupDue] = useState(() => {
-    try {
-      const after = Number(store.getItem("backup_prompt_after"));
-      return after ? Date.now() >= after : submissions.length >= 5;
-    } catch { return false; }
-  });
   const [hasDrill, setHasDrill] = useState(false);
   const [drawError, setDrawError] = useState(false);
   const draw = async () => {
@@ -170,16 +163,7 @@ export const Home: React.FC<{
           </button>
         </section>
       </div>
-      {backupDue && !!submissions.length && <div className="row wrap notice">
-        <span>{en ? "Keep a copy of your writing and study progress." : "Gardez une copie de vos rédactions et de votre progression."}</span>
-        <a href="#/settings" className="text-button">{en ? "Backup settings" : "Réglages de sauvegarde"}</a>
-        <button className="text-button" onClick={() => {
-          setBackupDue(false);
-          try { store.setItem("backup_prompt_after", String(Date.now() + 7 * 86400000)); } catch { /* Dismiss for this visit. */ }
-        }}>{en ? "Remind me in a week" : "Me le rappeler dans une semaine"}</button>
-      </div>}
       <CorrectionDrill en={en} onReady={setHasDrill} />
-      <PracticeTracker submissions={submissions} onProgress={onProgress} />
       {!!submissions.length && (
         <section className="panel simple-recent">
           <div className="section-head">

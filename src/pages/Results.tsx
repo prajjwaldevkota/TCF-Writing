@@ -31,7 +31,6 @@ import { reviewSubmission, resumeSubmissionReview } from "../services/reviewWork
 import { hasPendingEvaluationJob } from "../services/evaluationJobs";
 import { mockProjectionEligibility } from "../services/pedagogicalAssessment";
 import { LEVEL_UP_DATA } from "../data/levelUpPhrases";
-import { ExamPacingCard } from "../components/ExamPacingCard";
 import { FeiGradeCard } from "../components/FeiGradeCard";
 import { RewriteDeltaCard } from "../components/RewriteDeltaCard";
 import { RevisionComparison } from "../components/RevisionComparison";
@@ -184,83 +183,63 @@ export function Results({
   const requirement = result.combination.tasks[active];
   const { word_count: words, whitespace_count, borderline } = taskWordCount(result.answers[active], requirement.minWords, requirement.maxWords);
   const fullMock = !result.isPracticeMode && TASK_KEYS.every(key => chosen?.evaluated_tasks?.includes(key));
-  const projectionNote = en
-    ? "This is an uncalibrated AI readiness projection. It is not an official result and not the product of an official scoring formula."
-    : "Cette projection IA non calibrée estime votre préparation. Elle ne constitue ni un résultat officiel ni le produit d’une formule de notation officielle.";
   return (
     <div className="page-enter writing-report">
       <button className="text-button back-link" onClick={onHomeClick}>
         <ArrowLeft size={15} />
         {backLabel ?? (en ? "Back to my practice" : "Retour à mon entraînement")}
       </button>
-      <div className="page-heading">
+      <div className="page-heading results-header-compact">
         <div>
           <h1>{en ? "Writing review" : "Bilan de rédaction"}</h1>
-          <p>{result.revisionOf ? (en ? "Revision" : "Réécriture") : result.isPracticeMode ? (en ? "Guided practice" : "Pratique guidée") : (en ? "Full mock" : "Examen blanc")}{Number.isFinite(result.timeUsedSeconds) && " · " + formatTime(result.timeUsedSeconds)} · {result.month} {result.year} · {en ? "Set" : "Série"} {result.combination.combinationNumber}</p>
-          {chosen && <details className="review-details">
-            <summary>{en ? "Review details" : "Détails du bilan"}</summary>
-            <p className="review-grader">
-            {en ? "Grading model" : "Modèle de correction"} · <strong>{gradingModel || unknown}</strong>
-            {" · "}{en ? "Graded on" : "Date de correction"} · {Number.isFinite(gradedAt)
-              ? <time dateTime={chosen.created_at}>{new Intl.DateTimeFormat(en ? "en-CA" : "fr-CA", { dateStyle: "medium" }).format(gradedAt)}</time> : unknown}
-            {" · "}{en ? "Rubric" : "Grille"} · {chosen.rubric_version?.trim() || unknown}
-          </p></details>}
+          <p className="muted">
+            {result.revisionOf ? (en ? "Revision" : "Réécriture") : result.isPracticeMode ? (en ? "Guided practice" : "Pratique guidée") : (en ? "Full mock" : "Examen blanc")}
+            {Number.isFinite(result.timeUsedSeconds) && " · " + formatTime(result.timeUsedSeconds)} · {result.month} {result.year} · {en ? "Set" : "Série"} {result.combination.combinationNumber}
+          </p>
         </div>
-        <span className="outline-badge">
-          <Check size={15} />
-          {en ? "Saved in this browser" : "Enregistré dans ce navigateur"}
-        </span>
+        {(chosen || !result.isPracticeMode) && (
+          <div className="row wrap" role="group" aria-label={en ? "Submission actions" : "Actions sur la copie"}>
+            {chosen && (
+              <button className="button primary" disabled={!online || busy || authLoading}
+                onClick={() => void review(true)}>
+                {busy ? <Loader2 size={15} className="spin" /> : <Sparkles size={15} />}
+                {busy ? (en ? "Reviewing…" : "Analyse…")
+                  : result.isPracticeMode ? (en ? "Regrade" : "Réévaluer")
+                  : (en ? "Regrade all 3" : "Réévaluer les 3")}
+              </button>
+            )}
+            {!result.isPracticeMode && <>
+              <button className="button secondary" disabled={busy} onClick={() => onStartAttempt(result, "exam", true)}>
+                <FilePenLine size={15} />{en ? "Edit all 3" : "Modifier"}
+              </button>
+              <button className="text-button" disabled={busy} onClick={() => onStartAttempt(result, "exam", false)}>
+                <RotateCcw size={15} />{en ? "Redo" : "Refaire"}
+              </button>
+            </>}
+          </div>
+        )}
       </div>
-      {(chosen || !result.isPracticeMode) && (
-        <div className="submission-actions" role="group" aria-label={en ? "Submission actions" : "Actions sur la copie"}>
-          {chosen && (
-            <button className="button primary" disabled={!online || busy || authLoading}
-              onClick={() => void review(true)}>
-              {busy ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />}
-              {busy ? (en ? "Reviewing…" : "Analyse en cours…")
-                : !user ? (en ? "Sign in to regrade" : "Se connecter pour réévaluer")
-                : result.isPracticeMode ? (en ? "Regrade my work" : "Réévaluer ma copie")
-                : (en ? "Regrade all 3 tasks" : "Réévaluer les 3 tâches")}
-            </button>
-          )}
-          {!result.isPracticeMode && <>
-            <button className="button secondary" disabled={busy} onClick={() => onStartAttempt(result, "exam", true)}>
-              <FilePenLine size={16} />{en ? "Edit all 3 answers" : "Modifier les 3 réponses"}
-            </button>
-            <button className="button secondary" disabled={busy} onClick={() => onStartAttempt(result, "exam", false)}>
-              <RotateCcw size={16} />{en ? "Redo exam from scratch" : "Refaire l’examen à zéro"}
-            </button>
-            <small className="muted">{en
-              ? "Editing or starting over creates a new 60-minute attempt. Your original answers stay saved."
-              : "Modifier ou refaire l’examen ouvre une nouvelle session de 60 minutes. Votre copie initiale reste enregistrée."}</small>
-          </>}
-        </div>
-      )}
       {fullMock && projection && (
-        <section className="exam-estimate" aria-labelledby="estimate-heading">
+        <section className="exam-estimate compact-estimate" aria-labelledby="estimate-heading">
           <div className="estimate-range">
-            <h2 id="estimate-heading">{en ? "NCLC writing projection:" : "Projection NCLC en expression écrite :"}</h2>
-            <div className="estimate-score"><span>NCLC</span> <strong>{projection.lower === 3 ? "<4" : projection.lower}–{projection.upper === 10 ? "10+" : projection.upper}</strong></div>
-          </div>
-          <div className="estimate-reading">
-            <h3>{en ? "Basis for the estimate" : "Justification de l’estimation"}</h3>
-            <p>{projection.rationale}</p>
-            <div className="ircc-reference-bar" aria-label={en ? "Official IRCC TCF Canada /20 reference table" : "Table officielle IRCC /20 TCF Canada"}>
-              <span><strong>IRCC /20:</strong></span>
-              <span>4–5 → NCLC 4</span>
-              <span>6 → NCLC 5</span>
-              <span>7–9 → NCLC 6</span>
-              <span className="is-target">10–11 → NCLC 7</span>
-              <span>12–13 → NCLC 8</span>
-              <span>14–15 → NCLC 9</span>
-              <span>16–20 → NCLC 10+</span>
+            <span className="muted text-small" id="estimate-heading">{en ? "Estimated NCLC" : "Projection NCLC"}</span>
+            <div className="estimate-score">
+              <strong>{projection.lower === 3 ? "<4" : projection.lower}–{projection.upper === 10 ? "10+" : projection.upper}</strong>
             </div>
-            <small className="estimate-note">{projectionNote}</small>
           </div>
+          <p className="estimate-rationale">{projection.rationale}</p>
         </section>
       )}
       {!result.isPracticeMode && result.taskTimeSeconds && (
-        <ExamPacingCard taskTimeSeconds={result.taskTimeSeconds} en={en} />
+        <div className="pacing-inline muted text-small">
+          {en ? "Time split:" : "Temps par tâche :"}{" "}
+          {TASK_KEYS.map((k, i) => (
+            <span key={k}>
+              {i > 0 ? " · " : ""}
+              T{TASK_INFO[k].number}: {formatTime(result.taskTimeSeconds?.[k] || 0)}
+            </span>
+          ))}
+        </div>
       )}
       {busy && (
         <EvaluationStepper en={en} isBackground={background} retryAttempt={retryAttempt} stage={reviewStage} />
@@ -596,6 +575,13 @@ export function Results({
                       ))}
                     </div>
                   )}
+                  {chosen && (
+                    <p className="muted text-small" style={{ margin: 0 }}>
+                      {en ? "Model" : "Modèle"}: {gradingModel || unknown}
+                      {Number.isFinite(gradedAt) ? ` · ${new Intl.DateTimeFormat(en ? "en-CA" : "fr-CA", { dateStyle: "medium" }).format(gradedAt)}` : ""}
+                      {chosen.rubric_version?.trim() ? ` · ${chosen.rubric_version.trim()}` : ""}
+                    </p>
+                  )}
                 </div>
               </details>
             </>
@@ -800,7 +786,9 @@ export function Results({
                         : "Demandez le bilan de cet examen blanc pour consulter sa plage estimée.")}
               </p>
             <p className="footnote">
-              {projectionNote}
+              {en
+                ? "AI readiness estimate only, not an official TCF Canada score."
+                : "Estimation IA uniquement, sans valeur officielle au TCF Canada."}
             </p>
           </div>
         </details>
